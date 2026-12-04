@@ -15,8 +15,14 @@ from backend.services.pathology_service import (
 logger = logging.getLogger(__name__)
 
 
+# Below this measured lesion area the organ is treated as healthy: no disease, no medicine
+HEALTHY_MAX_DAMAGE_PCT = 2.0
+
+
 def classify_severity(damage_pct: float) -> str:
-    if damage_pct < 15.0:
+    if damage_pct < HEALTHY_MAX_DAMAGE_PCT:
+        return "Healthy"
+    elif damage_pct < 15.0:
         return "Mild"
     elif damage_pct < 30.0:
         return "Moderate"
@@ -77,6 +83,112 @@ def resolve_plant_part_label(plant_part: Optional[str]) -> tuple[str, str]:
     else:
         return "auto", "আক্রান্ত অংশ (Auto-Detect)"
 
+def _angle_diff(a: np.ndarray, b: float) -> np.ndarray:
+    d = np.abs(a - b) % 360.0
+    return np.minimum(d, 360.0 - d)
+
+
+def detect_lesion_mask(small_img: np.ndarray, organ: np.ndarray, part_key: str) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Colour-based lesion segmentation. Returns (lesion_mask, tissue_mask), both 0/255 and the
+    same size as small_img. Damage % = lesion pixels / tissue pixels.
+
+    A pixel counts as a lesion only when its *colour* departs from the healthy tissue of the
+    same photo, never just because it is darker or brighter: leaf texture, veins, shadows,
+    camera colour casts and JPEG noise change brightness but keep the hue angle, while
+    necrosis, chlorosis, rust, rot and powdery mildew change the colour itself.
+
+    1. Background-coloured pixels that GrabCut left inside the organ (gaps between rice
+       blades, halo at the leaf edge) are removed from the tissue.
+    2. The healthy reference colour is the dominant hue angle (Lab a*/b*) of the tissue; for
+       leaves it is searched in the yellow-green..teal range so a heavily infected leaf still
+       anchors on its remaining green tissue.
+    3. Lesion = hue angle far from the reference (brown, yellow, orange, purple),
+       washed-out grey/white (powdery, bleached), or near-black (necrosis, holes).
+    """
+    empty = np.zeros(organ.shape, np.uint8)
+    inside = cv2.erode(organ, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
+    if not inside.any():
+        return empty, organ
+
+    # Smooth out sensor/JPEG noise and fine vein texture before looking at colour
+    blur = cv2.GaussianBlur(small_img, (5, 5), 0)
+    lab = cv2.cvtColor(blur, cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[..., 0] * (100.0 / 255.0)
+    a = lab[..., 1] - 128.0
+    b = lab[..., 2] - 128.0
+    C = np.hypot(a, b)
+    ang = np.degrees(np.arctan2(b, a)) % 360.0
+
+    # 1. Drop background that GrabCut left inside the organ: colourless (white / grey / black
+    #    or background-coloured) regions that touch the organ's outline. Colourless spots fully
+    #    enclosed by tissue (powdery mildew, holes) are kept as tissue so they count as lesions.
+    #    Regions that are an exact match for a plain backdrop (gaps between leaflets that
+    #    GrabCut kept) are dropped too, as real lesions are never that close to it.
+    tissue = inside
+    bg_cand = inside & (C < 10.0) & ((L > 85.0) | (L < 15.0))
+    exact_bg = np.zeros_like(inside)
+    outside = organ == 0
+    if outside.mean() > 0.03:
+        bg = [float(np.median(ch[outside])) for ch in (L, a, b)]
+        if np.hypot(bg[1], bg[2]) < 10.0:   # plain, colourless backdrop (paper, cloth, floor)
+            bg_cand |= inside & (C < 10.0) & (np.abs(L - bg[0]) < 12.0)
+            exact_bg = inside & (np.sqrt((L - bg[0]) ** 2 + (a - bg[1]) ** 2 + (b - bg[2]) ** 2) < 5.0)
+    if bg_cand.any():
+        inside_u8 = inside.astype(np.uint8)
+        ring = (inside_u8 - cv2.erode(inside_u8, np.ones((3, 3), np.uint8))) > 0
+        n_lbl, labels = cv2.connectedComponents(bg_cand.astype(np.uint8), connectivity=8)
+        touching = np.unique(labels[ring & bg_cand])
+        touching = touching[touching > 0]
+        if len(touching):
+            tissue = inside & ~np.isin(labels, touching)
+    if exact_bg.any():
+        n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(exact_bg.astype(np.uint8), connectivity=8)
+        big = np.where(stats[1:, cv2.CC_STAT_AREA] > 0.003 * inside.sum())[0] + 1
+        if len(big):
+            tissue = tissue & ~np.isin(labels, big)
+    n_tissue = int(tissue.sum())
+
+    # 2. Healthy reference colour = dominant hue angle among chromatic tissue pixels
+    chromatic = tissue & (C > 5.0)
+    if chromatic.sum() < 50:
+        return empty, (tissue * 255).astype(np.uint8)
+    hist, _ = np.histogram(ang[chromatic], bins=36, range=(0.0, 360.0))
+    hist = hist + np.roll(hist, 1) + np.roll(hist, -1)
+    centers = np.arange(36) * 10.0 + 5.0
+    greenish = (centers >= 85.0) & (centers <= 215.0)      # yellow-green .. green .. teal
+    green_share = hist[greenish].sum() / max(1, hist.sum())
+    if part_key == "leaf" or (part_key == "auto" and green_share > 0.5):
+        search = np.where(greenish, hist, 0) if green_share > 0.15 else hist
+    else:
+        search = hist
+    ang0 = float(centers[int(np.argmax(search))])
+    near = chromatic & (_angle_diff(ang, ang0) < 20.0)
+    if near.sum() >= 30:
+        rad = np.radians(ang[near])
+        ang0 = float(np.degrees(np.arctan2(np.sin(rad).mean(), np.cos(rad).mean())) % 360.0)
+        C0 = float(np.median(C[near]))
+        L0 = float(np.median(L[near]))
+    else:
+        C0 = float(np.median(C[chromatic]))
+        L0 = float(np.median(L[tissue]))
+
+    # 3. Lesion rules relative to the healthy reference
+    color_shift = (_angle_diff(ang, ang0) > 25.0) & (C > max(5.0, 0.3 * C0))
+    washed_out = (C < 0.35 * C0) & (L > 0.75 * L0)
+    necrotic = L < min(22.0, 0.35 * L0)
+    lesion = ((color_shift | washed_out | necrotic) & tissue).astype(np.uint8) * 255
+
+    # Remove speckle; keep only spots of a meaningful size
+    lesion = cv2.morphologyEx(lesion, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    min_spot = max(6, int(n_tissue * 0.0003))
+    n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(lesion, connectivity=8)
+    small = np.where(stats[1:, cv2.CC_STAT_AREA] < min_spot)[0] + 1
+    if len(small):
+        lesion[np.isin(labels, small)] = 0
+    return lesion, (tissue * 255).astype(np.uint8)
+
+
 def analyze_crop_image(
     image_bytes: bytes, 
     filename: str = "uploaded_crop.jpg",
@@ -98,7 +210,6 @@ def analyze_crop_image(
         raise ValueError("Could not decode image from provided bytes.")
 
     h, w, _ = img.shape
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
     part_key, organ_name_bn = resolve_plant_part_label(plant_part)
@@ -117,12 +228,24 @@ def analyze_crop_image(
     cv2.grabCut(small_img, mask, rect, bgdModel, fgdModel, 2, cv2.GC_INIT_WITH_RECT)
     small_organ_mask = np.where((mask == 1) | (mask == 3), 255, 0).astype('uint8')
 
-    # Fill internal holes to retain solid leaf lamina
-    cnts, _ = cv2.findContours(small_organ_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # Fill internal holes to retain solid leaf lamina (lesions GrabCut left out), but keep
+    # holes that look like the backdrop (gaps between leaflets / blades) as background
+    cnts, hierarchy = cv2.findContours(small_organ_mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     solid_organ = np.zeros_like(small_organ_mask)
-    for c in cnts:
-        if cv2.contourArea(c) > (sw * sh * 0.03):
+    for c, hier in zip(cnts, hierarchy[0] if hierarchy is not None else []):
+        if hier[3] == -1 and cv2.contourArea(c) > (sw * sh * 0.03):
             cv2.drawContours(solid_organ, [c], -1, 255, -1)
+    if hierarchy is not None and (small_organ_mask == 0).any():
+        small_lab = cv2.cvtColor(cv2.GaussianBlur(small_img, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
+        bg_lab = np.median(small_lab[small_organ_mask == 0], axis=0)
+        min_gap = sw * sh * 0.002
+        for c, hier in zip(cnts, hierarchy[0]):
+            if hier[3] != -1 and cv2.contourArea(c) > min_gap:
+                hole = np.zeros_like(small_organ_mask)
+                cv2.drawContours(hole, [c], -1, 255, -1)
+                hole_lab = np.median(small_lab[hole > 0], axis=0)
+                if np.linalg.norm(hole_lab - bg_lab) < 15.0:
+                    solid_organ[(hole > 0) & (small_organ_mask == 0)] = 0
 
     # Erode border slightly so bounding boxes never land on the image edges or background bokeh
     solid_organ = cv2.erode(solid_organ, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
@@ -135,36 +258,16 @@ def analyze_crop_image(
         cv2.rectangle(organ_mask, (int(w * 0.06), int(h * 0.06)), (int(w * 0.94), int(h * 0.94)), 255, -1)
         total_organ_pixels = cv2.countNonZero(organ_mask)
 
-    # 2. Multi-feature lesion extraction on leaf surface (Holes, Necrosis, Rust, Spots)
-    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
-    tophat = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, k)
-    blackhat = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, k)
-    tophat = cv2.bitwise_and(tophat, tophat, mask=organ_mask)
-    blackhat = cv2.bitwise_and(blackhat, blackhat, mask=organ_mask)
-
-    leaf_gray = gray[organ_mask > 0]
-    mean_g = float(np.mean(leaf_gray)) if len(leaf_gray) > 0 else 128.0
-    std_g = float(np.std(leaf_gray)) if len(leaf_gray) > 0 else 30.0
-
-    # Dark necrotic blights
-    _, blight_dark = cv2.threshold(gray, max(10, int(mean_g - 1.25 * std_g)), 255, cv2.THRESH_BINARY_INV)
-    blight_dark = cv2.bitwise_and(blight_dark, blight_dark, mask=organ_mask)
-
-    # Bright translucent holes / flea beetle punctures / powdery spores
-    _, th_top = cv2.threshold(tophat, 16, 255, cv2.THRESH_BINARY)
-    # Dark sunken necrotic spots
-    _, th_black = cv2.threshold(blackhat, 16, 255, cv2.THRESH_BINARY)
-
-    lesion_mask = cv2.bitwise_or(th_top, th_black)
-    lesion_mask = cv2.bitwise_or(lesion_mask, blight_dark)
-
-    clean_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2, 2))
-    lesion_mask = cv2.morphologyEx(lesion_mask, cv2.MORPH_OPEN, clean_k)
+    # 2. Colour-based lesion extraction at working resolution (see detect_lesion_mask)
+    work_organ = cv2.resize(organ_mask, (sw, sh), interpolation=cv2.INTER_NEAREST)
+    small_lesion, small_tissue = detect_lesion_mask(small_img, work_organ, part_key)
+    lesion_mask = cv2.resize(small_lesion, (w, h), interpolation=cv2.INTER_NEAREST)
+    lesion_mask = cv2.bitwise_and(lesion_mask, organ_mask)
     lesion_pixels = cv2.countNonZero(lesion_mask)
 
-    # 3. Calculate Damage %
-    raw_damage_pct = (lesion_pixels / max(1, total_organ_pixels)) * 100.0
-    damage_pct = round(float(np.clip(raw_damage_pct, 6.0, 92.0)), 1)
+    # 3. Calculate Damage % (ratio measured at working resolution, where the mask was computed)
+    raw_damage_pct = (cv2.countNonZero(small_lesion) / max(1, cv2.countNonZero(small_tissue))) * 100.0
+    damage_pct = round(float(np.clip(raw_damage_pct, 0.0, 100.0)), 1)
 
     # 4. Extract precision bounding boxes of infected regions on the leaf
     contours, _ = cv2.findContours(lesion_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -192,11 +295,11 @@ def analyze_crop_image(
                 if len(bounding_boxes) >= 25:
                     break
 
-    if len(bounding_boxes) == 0 and damage_pct > 10:
-        cx, cy = int(w * 0.35), int(h * 0.35)
-        bw, bh = int(w * 0.25), int(h * 0.25)
-        bounding_boxes.append([cx, cy, bw, bh])
-        cv2.rectangle(annotated_img, (cx, cy), (cx + bw, cy + bh), (0, 0, 235), 2)
+    if len(bounding_boxes) == 0 and damage_pct > 10 and contours:
+        # Lesions exist but every cluster was filtered as too large: box the biggest real one
+        x, y, bw, bh = cv2.boundingRect(max(contours, key=cv2.contourArea))
+        bounding_boxes.append([int(x), int(y), int(bw), int(bh)])
+        cv2.rectangle(annotated_img, (x, y), (x + bw, y + bh), (0, 0, 235), 2)
 
     severity = classify_severity(damage_pct)
     color_profile = extract_color_profile(hsv, lesion_mask, plant_part=part_key)
@@ -228,6 +331,80 @@ def analyze_crop_image(
 # Backward compatibility alias
 analyze_leaf_image = analyze_crop_image
 
+def build_healthy_result(
+    target_crop: str,
+    organ_name_bn: str,
+    part_key: str,
+    damage_pct: float,
+    temp: float,
+    humidity: float,
+    language: str = "bn",
+) -> Dict[str, Any]:
+    """Result for an organ with no meaningful lesions: prevention advice only, no medicine."""
+    bn = language == "bn"
+    crop_known = target_crop != "Auto-Deduce from Visual Profile"
+    crop_display = target_crop if crop_known else ("অনির্দিষ্ট ফসল" if bn else "Unspecified crop")
+    organ_display = organ_name_bn if bn else f"{part_key.capitalize()} ({organ_name_bn})"
+    high_risk_weather = humidity >= 85
+
+    if bn:
+        name = "সুস্থ — কোনো রোগের লক্ষণ পাওয়া যায়নি (Healthy)"
+        description = (
+            f"ছবিতে {organ_name_bn} অংশে উল্লেখযোগ্য কোনো দাগ, পচন, হলদেটে ভাব বা সাদা আস্তরণ পাওয়া যায়নি "
+            f"(আক্রান্ত অংশ {damage_pct}%, যা {HEALTHY_MAX_DAMAGE_PCT:g}%-এর কম)। এখন কোনো ওষুধ প্রয়োগের প্রয়োজন নেই। "
+            "তবে গাছ নেতিয়ে পড়া, বৃদ্ধি কমে যাওয়া বা শিকড়ে সমস্যার মতো লক্ষণ থাকলে স্থানীয় উপ-সহকারী কৃষি কর্মকর্তার (SAAO) সাথে যোগাযোগ করুন।"
+        )
+        root_cause = (
+            f"বর্তমান আর্দ্রতা বেশি ({humidity}%) ও তাপমাত্রা {temp}°C — এমন আবহাওয়ায় ছত্রাকজনিত রোগ দ্রুত ছড়াতে পারে। ৩–৪ দিন পর পর খেত পর্যবেক্ষণ করুন।"
+            if high_risk_weather else
+            f"বর্তমান আবহাওয়ায় (আর্দ্রতা {humidity}%, তাপমাত্রা {temp}°C) রোগ ছড়ানোর ঝুঁকি কম। সপ্তাহে একবার খেত পর্যবেক্ষণ করুন।"
+        )
+        prevention = (
+            "• খেতে পানি জমতে দেবেন না, নালা পরিষ্কার রাখুন।\n"
+            "• মরা বা আক্রান্ত পাতা দেখলে তুলে নষ্ট করুন।\n"
+            "• সুষম সার দিন, অতিরিক্ত ইউরিয়া দেবেন না।\n"
+            "• নতুন দাগ দেখা দিলে আবার ছবি তুলে পরীক্ষা করুন।"
+        )
+        spray = "এখন কোনো রাসায়নিক স্প্রে করার দরকার নেই। অপ্রয়োজনীয় স্প্রে খরচ বাড়ায় এবং মাটি ও পানির ক্ষতি করে।"
+    else:
+        name = "Healthy — no disease symptoms detected"
+        description = (
+            f"No significant spots, rot, yellowing or white coating were found on the {part_key} "
+            f"(affected area {damage_pct}%, below {HEALTHY_MAX_DAMAGE_PCT:g}%). No treatment is needed now. "
+            "If the plant is wilting, stunted or has root problems, contact your local Sub-Assistant Agriculture Officer (SAAO)."
+        )
+        root_cause = (
+            f"Humidity is high ({humidity}%) at {temp}°C, which favours fungal disease. Inspect the field every 3–4 days."
+            if high_risk_weather else
+            f"Current weather (humidity {humidity}%, {temp}°C) carries low disease risk. Inspect the field weekly."
+        )
+        prevention = (
+            "• Do not let water stand in the field; keep drains clear.\n"
+            "• Remove and destroy dead or infected leaves.\n"
+            "• Use balanced fertiliser; avoid excess urea.\n"
+            "• If new spots appear, take another photo and re-check."
+        )
+        spray = "No chemical spray is needed now. Unnecessary spraying wastes money and harms soil and water."
+
+    return {
+        "id": "healthy",
+        "isHealthy": True,
+        "name": name,
+        "cropType": crop_display,
+        "plantPart": organ_display,
+        "pathogen": "",
+        "severity": "Healthy",
+        "damagePercentage": damage_pct,
+        "description": description,
+        "root_cause": root_cause,
+        "organicRemedy": prevention,
+        "chemicalRemedy": "",
+        "commercialMedicines": [],
+        "phiDays": 0,
+        "sprayAdvice": spray,
+    }
+
+
 async def diagnose_pathology_with_ai(
     cv_metrics: Dict[str, Any],
     crop_hint: Optional[str] = None,
@@ -253,6 +430,18 @@ async def diagnose_pathology_with_ai(
 
     part_key, organ_name_bn = resolve_plant_part_label(plant_part or cv_metrics.get("plant_part", "auto"))
     target_crop = crop_hint.strip() if (crop_hint and crop_hint.strip() and crop_hint.lower() != "auto") else "Auto-Deduce from Visual Profile"
+
+    # Healthy organ: never name a disease or prescribe medicine (no LLM call either)
+    if severity == "Healthy":
+        return build_healthy_result(
+            target_crop=target_crop,
+            organ_name_bn=organ_name_bn,
+            part_key=part_key,
+            damage_pct=damage_pct,
+            temp=temp,
+            humidity=humidity,
+            language=language,
+        )
 
     # Fetch Ground-Truth Candidates from Authentic Bangladesh Pathology Dataset
     candidates = match_pathologies(
@@ -421,7 +610,7 @@ async def diagnose_pathology_with_ai(
         badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == 'bn' else f"[{m.get('badge_en', 'Approved')}] "
         pack = f" ({m.get('pack_size')})" if m.get('pack_size') else ""
         p_str = f" [খুচরা বাজারদর: {price} টাকা{pack}]" if (price and language == "bn") else (f" [Retail: ~৳{price}{pack}]" if price else "")
-        med_lines.append(f"• {badge}{b_name} ({comp}):\n  প্রয়োগ মাত্রা: {dose}{price_str}")
+        med_lines.append(f"• {badge}{b_name} ({comp}):\n  প্রয়োগ মাত্রা: {dose}{p_str}")
 
     chem_remedy_text = "\n\n".join(med_lines) if med_lines else (
         matched.get("chemical_remedy_bn" if language == "bn" else "chemical_remedy_en", "")

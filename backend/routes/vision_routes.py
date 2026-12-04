@@ -1,4 +1,5 @@
 import shutil
+import uuid
 from typing import Optional
 from pathlib import Path
 from fastapi import APIRouter, Depends, UploadFile, File, Form
@@ -27,7 +28,12 @@ async def diagnose_leaf_image_endpoint(
 
     # 1. Resolve image bytes from upload or sample
     if image and image.filename:
-        filename = image.filename
+        # Never trust the client filename: generate a unique, safe name
+        # (prevents path traversal and one user's upload overwriting another's)
+        ext = Path(image.filename).suffix.lower()
+        if ext not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+            ext = ".jpg"
+        filename = f"{uuid.uuid4().hex}{ext}"
         image_bytes = await image.read()
         saved_file = UPLOADS_DIR / filename
         with open(saved_file, "wb") as f:
@@ -115,6 +121,7 @@ async def diagnose_leaf_image_endpoint(
         "plantPart": diagnosis.get("plantPart", cv_result.get("plant_part_display", "পাতা (Leaf)")),
         "pathogen": diagnosis.get("pathogen"),
         "severity": diagnosis.get("severity"),
+        "isHealthy": bool(diagnosis.get("isHealthy", False)),
         "damagePercentage": cv_result.get("damagePercentage"),
         "union": target_union,
         "plantingDate": "15 days ago",

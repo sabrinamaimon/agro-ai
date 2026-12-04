@@ -71,7 +71,11 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
       return;
     }
 
-    const textToSpeak = language === 'bn'
+    const healthyText = language === 'bn'
+      ? `কৃষি পরামর্শ: আপনার ${activeDiagnosis.cropType} খেতের পরীক্ষিত অংশ সুস্থ, কোনো রোগের লক্ষণ পাওয়া যায়নি। এখন কোনো ওষুধ স্প্রে করার দরকার নেই। রোগ প্রতিরোধের পরামর্শ: ${activeDiagnosis.organicRemedy}`
+      : `Advisory: The inspected part of your ${activeDiagnosis.cropType} is healthy, no disease symptoms were found. No spray is needed now. Preventive care: ${activeDiagnosis.organicRemedy}`;
+
+    const textToSpeak = activeDiagnosis.isHealthy ? healthyText : language === 'bn'
       ? `জরুরী কৃষি পরামর্শ: আপনার ${activeDiagnosis.cropType} খেতে ${activeDiagnosis.name} শনাক্ত হয়েছে। পাতার ক্ষতির পরিমাণ শতকরা ${activeDiagnosis.damagePercentage} ভাগ। প্রস্তাবিত প্রতিকার: ${activeDiagnosis.chemicalRemedy}। স্প্রে পরামর্শ: ${activeDiagnosis.sprayAdvice}। ফসল কাটার পূর্বে ন্যূনতম ${activeDiagnosis.phiDays} দিন স্প্রে বন্ধ রাখুন।`
       : `Critical Advisory: Diagnosed ${activeDiagnosis.name} on ${activeDiagnosis.cropType} with ${activeDiagnosis.damagePercentage}% surface damage. Recommended chemical treatment: ${activeDiagnosis.chemicalRemedy}. ${activeDiagnosis.sprayAdvice}. Maintain mandatory ${activeDiagnosis.phiDays} days pre-harvest interval.`;
 
@@ -119,7 +123,9 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
   };
 
   const shareViaWhatsApp = () => {
-    const text = `*অঙ্কুর (Onkur) Field Health Card*%0A🌾 Crop: ${activeDiagnosis.cropType}%0A🦠 Pathology: ${activeDiagnosis.name}%0A⚠️ Damage: ${activeDiagnosis.damagePercentage}%%0A💊 Chemical: ${activeDiagnosis.chemicalRemedy}%0A🕒 Spray: ${activeDiagnosis.sprayAdvice}`;
+    const text = activeDiagnosis.isHealthy
+      ? `*অঙ্কুর (Onkur) Field Health Card*%0A🌾 Crop: ${activeDiagnosis.cropType}%0A✅ Status: Healthy (${activeDiagnosis.damagePercentage}%)%0A🌿 Prevention: ${encodeURIComponent(activeDiagnosis.organicRemedy || '')}%0A🕒 Spray: ${activeDiagnosis.sprayAdvice}`
+      : `*অঙ্কুর (Onkur) Field Health Card*%0A🌾 Crop: ${activeDiagnosis.cropType}%0A🦠 Pathology: ${activeDiagnosis.name}%0A⚠️ Damage: ${activeDiagnosis.damagePercentage}%%0A💊 Chemical: ${activeDiagnosis.chemicalRemedy}%0A🕒 Spray: ${activeDiagnosis.sprayAdvice}`;
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
 
@@ -196,17 +202,17 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
 
           <div className="p-item">
             <span className="p-label">DIAGNOSED PATHOGEN & ORGAN</span>
-            <span className="p-val danger">{activeDiagnosis.name} {activeDiagnosis.plantPart ? `[${activeDiagnosis.plantPart}]` : ''}</span>
+            <span className={`p-val ${activeDiagnosis.isHealthy ? 'success' : 'danger'}`}>{activeDiagnosis.name} {activeDiagnosis.plantPart ? `[${activeDiagnosis.plantPart}]` : ''}</span>
           </div>
 
           <div className="p-item">
             <span className="p-label">DAMAGE SEVERITY</span>
-            <span className="p-val warning">{activeDiagnosis.severity} ({activeDiagnosis.damagePercentage}% Surface Area)</span>
+            <span className={`p-val ${activeDiagnosis.isHealthy ? 'success' : 'warning'}`}>{activeDiagnosis.severity} ({activeDiagnosis.damagePercentage}% Surface Area)</span>
           </div>
 
           <div className="p-item">
             <span className="p-label">PRE-HARVEST INTERVAL</span>
-            <span className="p-val success">{activeDiagnosis.phiDays} Days Mandatory PHI</span>
+            <span className="p-val success">{activeDiagnosis.isHealthy ? 'Not applicable (no spray needed)' : `${activeDiagnosis.phiDays} Days Mandatory PHI`}</span>
           </div>
         </div>
 
@@ -222,9 +228,9 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
         )}
 
         <div className="passport-box mt-3">
-          <h5>DOSAGE & WEATHER SPRAY SCHEDULE</h5>
-          <p className="text-sm">{activeDiagnosis.chemicalRemedy}</p>
-          <p className="text-xs text-danger mt-1">⚠️ {activeDiagnosis.sprayAdvice}</p>
+          <h5>{activeDiagnosis.isHealthy ? 'PREVENTIVE CARE' : 'DOSAGE & WEATHER SPRAY SCHEDULE'}</h5>
+          <p className="text-sm" style={{ whiteSpace: 'pre-line' }}>{activeDiagnosis.isHealthy ? activeDiagnosis.organicRemedy : activeDiagnosis.chemicalRemedy}</p>
+          <p className={`text-xs mt-1 ${activeDiagnosis.isHealthy ? 'text-emerald' : 'text-danger'}`}>{activeDiagnosis.isHealthy ? '✅' : '⚠️'} {activeDiagnosis.sprayAdvice}</p>
         </div>
 
         <div className="passport-footer mt-3">

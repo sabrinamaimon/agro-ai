@@ -2440,6 +2440,12 @@ select.input-field {
   letter-spacing: 0.5px;
 }
 
+.badge-severity-pill.severity-healthy {
+  background-color: #059669;
+  color: #FFFFFF;
+  border: 1px solid #047857;
+}
+
 .badge-severity-pill.severity-mild {
   background-color: #ECFDF5;
   color: #059669;

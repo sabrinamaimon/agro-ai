@@ -136,7 +136,9 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
 
   const getSeverityBadge = (severity) => {
     const s = severity?.toLowerCase();
-    if (s === 'mild') {
+    if (s === 'healthy') {
+      return { class: 'severity-healthy', labelBn: 'সুস্থ (Healthy)', labelEn: 'Healthy' };
+    } else if (s === 'mild') {
       return { class: 'severity-mild', labelBn: 'হালকা (Mild)', labelEn: 'Mild' };
     } else if (s === 'moderate') {
       return { class: 'severity-moderate', labelBn: 'মাঝারি (Moderate)', labelEn: 'Moderate' };
@@ -473,7 +475,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
 
             <div className="data-item">
               <span className="data-label">{language === 'bn' ? 'শারীরিক ক্ষতির মাত্রা (Surface Damage)' : 'Surface Area Damage'}</span>
-              <span className="data-value danger font-bold">
+              <span className={`data-value ${diagnosisResult.isHealthy ? 'success' : 'danger'} font-bold`}>
                 {diagnosisResult.damagePercentage}% {language === 'bn' ? 'ক্ষেত্রফল আক্রান্ত' : 'Surface Area'}
               </span>
             </div>
@@ -489,7 +491,11 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
 
             {diagnosisResult.description && (
               <div className="data-item full-width">
-                <span className="data-label">{language === 'bn' ? 'রোগের লক্ষণ ও বিবরণ' : 'Clinical Symptoms & Description'}</span>
+                <span className="data-label">
+                  {diagnosisResult.isHealthy
+                    ? (language === 'bn' ? 'পরীক্ষার ফলাফল' : 'Inspection Result')
+                    : (language === 'bn' ? 'রোগের লক্ষণ ও বিবরণ' : 'Clinical Symptoms & Description')}
+                </span>
                 <p className="text-sm mt-1 leading-relaxed text-gray-800">
                   {diagnosisResult.description}
                 </p>
@@ -498,7 +504,11 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
 
             {diagnosisResult.root_cause && (
               <div className="data-item full-width">
-                <span className="data-label">{language === 'bn' ? 'আবহাওয়া প্রভাব ও সংক্রমণের কারণ' : 'Climate Trigger & Root Cause'}</span>
+                <span className="data-label">
+                  {diagnosisResult.isHealthy
+                    ? (language === 'bn' ? 'আবহাওয়াজনিত রোগের ঝুঁকি' : 'Weather Disease Risk')
+                    : (language === 'bn' ? 'আবহাওয়া প্রভাব ও সংক্রমণের কারণ' : 'Climate Trigger & Root Cause')}
+                </span>
                 <p className="text-sm mt-1 leading-relaxed text-gray-800">
                   {diagnosisResult.root_cause}
                 </p>
@@ -513,7 +523,11 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                 <div className="remedy-card organic p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
                   <div className="remedy-title flex items-center gap-2 text-emerald-900 font-bold mb-2">
                     <Leaf size={18} className="text-emerald-600" />
-                    <span className="text-base font-bold">{language === 'bn' ? 'জৈব ও প্রাকৃতিক প্রতিকার' : 'Organic Control'}</span>
+                    <span className="text-base font-bold">
+                      {diagnosisResult.isHealthy
+                        ? (language === 'bn' ? 'রোগ প্রতিরোধে পরিচর্যা' : 'Preventive Care')
+                        : (language === 'bn' ? 'জৈব ও প্রাকৃতিক প্রতিকার' : 'Organic Control')}
+                    </span>
                   </div>
                   <p className="text-sm text-gray-800 whitespace-pre-line leading-relaxed font-medium">
                     {diagnosisResult.organicRemedy}

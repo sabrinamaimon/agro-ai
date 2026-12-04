@@ -751,12 +751,16 @@ export default function AdvisoryPanel({
                 <Leaf size={20} className="text-emerald" />
                 <div>
                   <h4>
-                    {language === 'bn' 
+                    {diagnosis.isHealthy
+                      ? (language === 'bn' ? `ফসল সুস্থ: ${diagnosis.cropType || ''} — কোনো রোগ শনাক্ত হয়নি` : `Crop healthy: ${diagnosis.cropType || ''} — no disease detected`)
+                      : language === 'bn' 
                       ? `শনাক্তকৃত রোগ: ${diagnosis.name} (${diagnosis.cropType || 'ফসলের চিকিৎসা'})` 
                       : `Target Diagnosis: ${diagnosis.name}`}
                   </h4>
                   <p className="subtext">
-                    {language === 'bn' 
+                    {diagnosis.isHealthy
+                      ? (language === 'bn' ? 'কোনো ওষুধের প্রয়োজন নেই — শুধু রোগ প্রতিরোধের পরিচর্যা' : 'No medicine needed — preventive care only')
+                      : language === 'bn' 
                       ? 'বর্তমান আবহাওয়ার ওপর ভিত্তি করে সুনির্দিষ্ট জৈব ও রাসায়নিক প্রতিকার ব্যবস্থা' 
                       : 'Weather-aligned organic & chemical treatment instructions'}
                   </p>
@@ -767,11 +771,12 @@ export default function AdvisoryPanel({
                 <div className="remedy-card organic">
                   <div className="remedy-title">
                     <Leaf size={18} color="#10B981" />
-                    <span>{language === 'bn' ? 'জৈব বা প্রাকৃতিক প্রতিকার (Organic Control)' : 'Non-Chemical Organic Control'}</span>
+                    <span>{diagnosis.isHealthy ? (language === 'bn' ? 'রোগ প্রতিরোধে পরিচর্যা (Preventive Care)' : 'Preventive Care') : language === 'bn' ? 'জৈব বা প্রাকৃতিক প্রতিকার (Organic Control)' : 'Non-Chemical Organic Control'}</span>
                   </div>
-                  <p>{diagnosis.organicRemedy}</p>
+                  <p style={{ whiteSpace: 'pre-line' }}>{diagnosis.organicRemedy}</p>
                 </div>
 
+                {!diagnosis.isHealthy && (
                 <div className="remedy-card chemical">
                   <div className="remedy-title">
                     <FlaskConical size={18} color="#3B82F6" />
@@ -779,6 +784,7 @@ export default function AdvisoryPanel({
                   </div>
                   <p>{diagnosis.chemicalRemedy}</p>
                 </div>
+                )}
               </div>
 
               <div className="safety-schedule-box mt-3">
@@ -790,7 +796,7 @@ export default function AdvisoryPanel({
                   <AlertTriangle size={18} />
                   <span>{diagnosis.sprayAdvice || weatherData.spraySafety}</span>
                 </div>
-                {diagnosis.phiDays && (
+                {diagnosis.phiDays > 0 && (
                   <div className="phi-badge mt-2">
                     <CheckCircle size={16} color="#10B981" />
                     <span>

@@ -1,4 +1,6 @@
 import shutil
+import logging
+import uuid
 from pathlib import Path
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, Request, UploadFile, File
@@ -8,6 +10,8 @@ from backend.models.schema import IntakeLog
 from backend.schemas.pydantic_models import VoiceIntakeResponse
 from backend.services.nlp_intake import extract_intent_nlp, transcribe_audio_with_groq
 from backend.config import UPLOADS_DIR, GROQ_API_KEY, GROQ_LLM_MODEL
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["Task 1: Voice & NLP Intake & AI Chat"])
 
@@ -28,7 +32,11 @@ async def intake_voice_or_text(
         lang = form.get("language", "bn")
         gps_location = form.get("gps_location") or form.get("gpsLocation")
         if audio_file and hasattr(audio_file, "filename") and audio_file.filename:
-            saved_audio = UPLOADS_DIR / audio_file.filename
+            # Never trust the client filename: unique, safe name (no path traversal / overwrite)
+            ext = Path(audio_file.filename).suffix.lower()
+            if ext not in {".webm", ".wav", ".mp3", ".m4a", ".ogg", ".flac", ".mp4", ".mpeg", ".mpga"}:
+                ext = ".webm"
+            saved_audio = UPLOADS_DIR / f"{uuid.uuid4().hex}{ext}"
             with open(saved_audio, "wb") as buffer:
                 shutil.copyfileobj(audio_file.file, buffer)
             transcript = await transcribe_audio_with_groq(str(saved_audio), language=lang)
