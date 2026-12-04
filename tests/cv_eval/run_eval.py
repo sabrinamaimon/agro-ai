@@ -156,7 +156,11 @@ def run_labelled(name, report):
         if truth_id not in known_ids:
             print(f"  unknown disease_id '{truth_id}' for {row['image']} (not in crop_disease_dataset.json)")
         part = row.get("plant_part") or "leaf"
-        r, cap = analyse(img_path.read_bytes(), plant_part=part)
+        try:
+            r, cap = analyse(img_path.read_bytes(), plant_part=part)
+        except ValueError as exc:      # undecodable / corrupt image in a third-party set
+            print(f"  skipped {row['image']}: {exc}")
+            continue
         diag = asyncio.run(ve.diagnose_pathology_with_ai(
             cv_metrics=r, crop_hint=row.get("crop") or None, weather_data=FIXED_WEATHER,
             union_name="Rangpur Sadar", language="en", plant_part=part))

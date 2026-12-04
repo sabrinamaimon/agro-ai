@@ -91,10 +91,11 @@ def _angle_diff(a: np.ndarray, b: float) -> np.ndarray:
 def _drop_leaked_background(inside: np.ndarray, organ: np.ndarray, L: np.ndarray,
                             a: np.ndarray, b: np.ndarray, C: np.ndarray) -> np.ndarray:
     """Remove background that GrabCut left inside the organ mask; returns the tissue mask."""
-    # (a) paper / sky / cream backdrop: bright, nearly colourless regions touching the image
-    #     border (e.g. gaps between rice blades). Powdery spots never touch the border.
-    pale = ((L > 85.0) & (C < 30.0)).astype(np.uint8)
-    _, cc = cv2.connectedComponents(pale, connectivity=8)
+    # (a) plain backdrop: bright paper / sky / cream, or a black cloth / night backdrop —
+    #     nearly colourless regions touching the image border (e.g. gaps between rice
+    #     blades). Powdery spots and necrotic spots sit on the leaf, not on the border.
+    plain = (((L > 85.0) & (C < 30.0)) | ((L < 18.0) & (C < 12.0))).astype(np.uint8)
+    _, cc = cv2.connectedComponents(plain, connectivity=8)
     border = np.unique(np.concatenate([cc[0], cc[-1], cc[:, 0], cc[:, -1]]))
     backdrop = np.isin(cc, border[border > 0]).astype(np.uint8)
     bg_pale = cv2.dilate(backdrop, np.ones((5, 5), np.uint8)) > 0   # plus its blurred edge
@@ -122,11 +123,12 @@ def _drop_leaked_background(inside: np.ndarray, organ: np.ndarray, L: np.ndarray
             big[1:] = st3[1:, cv2.CC_STAT_AREA] > 0.002 * inside.sum()
             bg_match |= big[cc3]
 
-    # Never let the clean-up eat most of the organ: fall back step by step
+    # Never let the clean-up eat (nearly) all of the organ: fall back step by step. A small
+    # leaf on a large plain backdrop legitimately loses most of a full-frame organ mask.
     tissue = inside
     for bg in (bg_pale | bg_match, bg_pale):
         candidate = inside & ~bg
-        if candidate.sum() >= 0.5 * inside.sum():
+        if candidate.sum() >= 0.10 * inside.sum():
             tissue = candidate
             break
     return cv2.morphologyEx(tissue.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
