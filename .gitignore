@@ -13,3 +13,7 @@ backend/static/annotated/*
 backend/static/audio/*
 !backend/static/audio/.gitkeep
 .DS_Store
+
+# CV evaluation: third-party datasets and generated reports stay out of git
+tests/cv_eval/data/
+tests/cv_eval/reports/
