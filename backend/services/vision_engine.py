@@ -88,6 +88,50 @@ def _angle_diff(a: np.ndarray, b: float) -> np.ndarray:
     return np.minimum(d, 360.0 - d)
 
 
+def _drop_leaked_background(inside: np.ndarray, organ: np.ndarray, L: np.ndarray,
+                            a: np.ndarray, b: np.ndarray, C: np.ndarray) -> np.ndarray:
+    """Remove background that GrabCut left inside the organ mask; returns the tissue mask."""
+    # (a) paper / sky / cream backdrop: bright, nearly colourless regions touching the image
+    #     border (e.g. gaps between rice blades). Powdery spots never touch the border.
+    pale = ((L > 85.0) & (C < 30.0)).astype(np.uint8)
+    _, cc = cv2.connectedComponents(pale, connectivity=8)
+    border = np.unique(np.concatenate([cc[0], cc[-1], cc[:, 0], cc[:, -1]]))
+    backdrop = np.isin(cc, border[border > 0]).astype(np.uint8)
+    bg_pale = cv2.dilate(backdrop, np.ones((5, 5), np.uint8)) > 0   # plus its blurred edge
+
+    # (b) pixels matching the real backdrop colour: removed when connected to the organ
+    #     outline (edge halo), or when a large enclosed patch matches it almost exactly
+    #     (gaps between leaflets that GrabCut kept). Skipped when the "backdrop" is itself
+    #     plant-coloured (full-frame close-up), where it would erase healthy tissue.
+    bg_match = np.zeros_like(inside)
+    outside = organ == 0
+    if outside.mean() > 0.03:
+        Lb, ab, bb = (float(np.median(ch[outside])) for ch in (L, a, b))
+        bg_ang = float(np.degrees(np.arctan2(bb, ab)) % 360.0)
+        plant_backdrop = np.hypot(ab, bb) > 12.0 and 85.0 < bg_ang < 215.0
+        if not plant_backdrop:
+            dE = np.sqrt((L - Lb) ** 2 + (a - ab) ** 2 + (b - bb) ** 2)
+            cand = (inside & (dE < 14.0)).astype(np.uint8)
+            _, cc2 = cv2.connectedComponents(cand, connectivity=8)
+            ring = inside & (cv2.dilate((~inside).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+            touching = np.unique(cc2[ring & (cand > 0)])
+            bg_match |= np.isin(cc2, touching[touching > 0])
+            tight = (inside & (dE < 8.0)).astype(np.uint8)
+            _, cc3, st3, _ = cv2.connectedComponentsWithStats(tight, 8)
+            big = np.zeros(len(st3), bool)
+            big[1:] = st3[1:, cv2.CC_STAT_AREA] > 0.002 * inside.sum()
+            bg_match |= big[cc3]
+
+    # Never let the clean-up eat most of the organ: fall back step by step
+    tissue = inside
+    for bg in (bg_pale | bg_match, bg_pale):
+        candidate = inside & ~bg
+        if candidate.sum() >= 0.5 * inside.sum():
+            tissue = candidate
+            break
+    return cv2.morphologyEx(tissue.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+
+
 def detect_lesion_mask(small_img: np.ndarray, organ: np.ndarray, part_key: str) -> tuple[np.ndarray, np.ndarray]:
     """
     Colour-based lesion segmentation. Returns (lesion_mask, tissue_mask), both 0/255 and the
@@ -98,13 +142,16 @@ def detect_lesion_mask(small_img: np.ndarray, organ: np.ndarray, part_key: str) 
     camera colour casts and JPEG noise change brightness but keep the hue angle, while
     necrosis, chlorosis, rust, rot and powdery mildew change the colour itself.
 
-    1. Background-coloured pixels that GrabCut left inside the organ (gaps between rice
-       blades, halo at the leaf edge) are removed from the tissue.
-    2. The healthy reference colour is the dominant hue angle (Lab a*/b*) of the tissue; for
-       leaves it is searched in the yellow-green..teal range so a heavily infected leaf still
-       anchors on its remaining green tissue.
-    3. Lesion = hue angle far from the reference (brown, yellow, orange, purple),
-       washed-out grey/white (powdery, bleached), or near-black (necrosis, holes).
+    1. Background that GrabCut left inside the organ is removed from the tissue.
+    2. Healthy reference = median Lab colour of the green tissue (leaves) or of the whole
+       organ (fruit / stem / root, or a leaf with little green left).
+    3. Lesion = hue angle shifted from the reference (brown, yellow halo, rust, purple),
+       saturation collapsed relative to brightness (powdery, bleached, grey), or near-black
+       (necrosis, holes). The hue tolerance adapts to how much the healthy tissue varies.
+
+    Calibrated on synthetic leaves with known lesion area (healthy leaves with shadows,
+    veins and sensor noise read 0%; brown, blight, powdery and chlorotic spots within ~5
+    points of the truth) and on the bundled potato / rice samples.
     """
     empty = np.zeros(organ.shape, np.uint8)
     inside = cv2.erode(organ, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
@@ -112,76 +159,48 @@ def detect_lesion_mask(small_img: np.ndarray, organ: np.ndarray, part_key: str) 
         return empty, organ
 
     # Smooth out sensor/JPEG noise and fine vein texture before looking at colour
-    blur = cv2.GaussianBlur(small_img, (5, 5), 0)
-    lab = cv2.cvtColor(blur, cv2.COLOR_BGR2LAB).astype(np.float32)
+    h, w = small_img.shape[:2]
+    k = max(3, (min(h, w) // 120) | 1)
+    lab = cv2.cvtColor(cv2.GaussianBlur(small_img, (k, k), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
     L = lab[..., 0] * (100.0 / 255.0)
     a = lab[..., 1] - 128.0
     b = lab[..., 2] - 128.0
     C = np.hypot(a, b)
     ang = np.degrees(np.arctan2(b, a)) % 360.0
 
-    # 1. Drop background that GrabCut left inside the organ: colourless (white / grey / black
-    #    or background-coloured) regions that touch the organ's outline. Colourless spots fully
-    #    enclosed by tissue (powdery mildew, holes) are kept as tissue so they count as lesions.
-    #    Regions that are an exact match for a plain backdrop (gaps between leaflets that
-    #    GrabCut kept) are dropped too, as real lesions are never that close to it.
-    tissue = inside
-    bg_cand = inside & (C < 10.0) & ((L > 85.0) | (L < 15.0))
-    exact_bg = np.zeros_like(inside)
-    outside = organ == 0
-    if outside.mean() > 0.03:
-        bg = [float(np.median(ch[outside])) for ch in (L, a, b)]
-        if np.hypot(bg[1], bg[2]) < 10.0:   # plain, colourless backdrop (paper, cloth, floor)
-            bg_cand |= inside & (C < 10.0) & (np.abs(L - bg[0]) < 12.0)
-            exact_bg = inside & (np.sqrt((L - bg[0]) ** 2 + (a - bg[1]) ** 2 + (b - bg[2]) ** 2) < 5.0)
-    if bg_cand.any():
-        inside_u8 = inside.astype(np.uint8)
-        ring = (inside_u8 - cv2.erode(inside_u8, np.ones((3, 3), np.uint8))) > 0
-        n_lbl, labels = cv2.connectedComponents(bg_cand.astype(np.uint8), connectivity=8)
-        touching = np.unique(labels[ring & bg_cand])
-        touching = touching[touching > 0]
-        if len(touching):
-            tissue = inside & ~np.isin(labels, touching)
-    if exact_bg.any():
-        n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(exact_bg.astype(np.uint8), connectivity=8)
-        big = np.where(stats[1:, cv2.CC_STAT_AREA] > 0.003 * inside.sum())[0] + 1
-        if len(big):
-            tissue = tissue & ~np.isin(labels, big)
+    # 1. Tissue = organ without leaked background
+    tissue = _drop_leaked_background(inside, organ, L, a, b, C)
     n_tissue = int(tissue.sum())
-
-    # 2. Healthy reference colour = dominant hue angle among chromatic tissue pixels
-    chromatic = tissue & (C > 5.0)
-    if chromatic.sum() < 50:
+    if n_tissue < 50:
         return empty, (tissue * 255).astype(np.uint8)
-    hist, _ = np.histogram(ang[chromatic], bins=36, range=(0.0, 360.0))
-    hist = hist + np.roll(hist, 1) + np.roll(hist, -1)
-    centers = np.arange(36) * 10.0 + 5.0
-    greenish = (centers >= 85.0) & (centers <= 215.0)      # yellow-green .. green .. teal
-    green_share = hist[greenish].sum() / max(1, hist.sum())
-    if part_key == "leaf" or (part_key == "auto" and green_share > 0.5):
-        search = np.where(greenish, hist, 0) if green_share > 0.15 else hist
-    else:
-        search = hist
-    ang0 = float(centers[int(np.argmax(search))])
-    near = chromatic & (_angle_diff(ang, ang0) < 20.0)
-    if near.sum() >= 30:
-        rad = np.radians(ang[near])
-        ang0 = float(np.degrees(np.arctan2(np.sin(rad).mean(), np.cos(rad).mean())) % 360.0)
-        C0 = float(np.median(C[near]))
-        L0 = float(np.median(L[near]))
-    else:
-        C0 = float(np.median(C[chromatic]))
-        L0 = float(np.median(L[tissue]))
+
+    # 2. Healthy reference colour
+    ref = tissue
+    if part_key in ("leaf", "auto"):
+        green = tissue & (ang > 95.0) & (ang < 175.0) & (C > 4.0)
+        if green.sum() >= 0.25 * n_tissue:
+            ref = green
+    a0, b0 = float(np.median(a[ref])), float(np.median(b[ref]))
+    L0 = float(np.median(L[ref]))
+    C0 = float(np.hypot(a0, b0))
+    ang0 = float(np.degrees(np.arctan2(b0, a0)) % 360.0)
 
     # 3. Lesion rules relative to the healthy reference
-    color_shift = (_angle_diff(ang, ang0) > 25.0) & (C > max(5.0, 0.3 * C0))
-    washed_out = (C < 0.35 * C0) & (L > 0.75 * L0)
-    necrotic = L < min(22.0, 0.35 * L0)
+    dh = _angle_diff(ang, ang0)
+    spread_px = ref & (C > 6.0)
+    spread = float(np.median(dh[spread_px])) if spread_px.any() else 5.0
+    hue_thr = float(np.clip(4.0 * 1.4826 * spread, 18.0, 40.0))
+    color_shift = (dh > hue_thr) & (C > 6.0)
+    sat = C / np.maximum(L, 1.0)
+    sat0 = C0 / max(L0, 1.0)
+    washed_out = (sat < 0.5 * sat0) & (sat0 > 0.2) & (L > 0.5 * L0)
+    necrotic = L < 0.45 * L0
     lesion = ((color_shift | washed_out | necrotic) & tissue).astype(np.uint8) * 255
 
-    # Remove speckle; keep only spots of a meaningful size
-    lesion = cv2.morphologyEx(lesion, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
-    min_spot = max(6, int(n_tissue * 0.0003))
+    # Remove speckle (glare, vein crossings); keep only spots of a meaningful size
+    ok = max(3, (min(h, w) // 250) | 1)
+    lesion = cv2.morphologyEx(lesion, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ok, ok)))
+    min_spot = max(12, int(n_tissue * 0.0004))
     n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(lesion, connectivity=8)
     small = np.where(stats[1:, cv2.CC_STAT_AREA] < min_spot)[0] + 1
     if len(small):
@@ -225,6 +244,7 @@ def analyze_crop_image(
     fgdModel = np.zeros((1, 65), np.float64)
     # 4% safe inner bounding box for foreground initialization
     rect = (int(sw * 0.04), int(sh * 0.04), int(sw * 0.92), int(sh * 0.92))
+    cv2.setRNGSeed(42)  # GrabCut's k-means is random: fix it so the same photo gives the same result
     cv2.grabCut(small_img, mask, rect, bgdModel, fgdModel, 2, cv2.GC_INIT_WITH_RECT)
     small_organ_mask = np.where((mask == 1) | (mask == 3), 255, 0).astype('uint8')
 
@@ -252,7 +272,23 @@ def analyze_crop_image(
     organ_mask = cv2.resize(solid_organ, (w, h), interpolation=cv2.INTER_NEAREST)
 
     total_organ_pixels = cv2.countNonZero(organ_mask)
-    if total_organ_pixels < int(h * w * 0.05):
+
+    # Sanity check for full-frame close-ups (e.g. rice blades filling the photo): there is no
+    # real backdrop, so GrabCut splits the plant itself — typically keeping the healthy green
+    # blades and throwing the diseased ones (or the gaps) into "background". If most of the
+    # "background" is plant-green, GrabCut is unreliable: use the whole frame instead and let
+    # detect_lesion_mask drop the pale gaps.
+    grabcut_unreliable = False
+    if part_key in ("leaf", "auto") and total_organ_pixels > 0:
+        s_lab = cv2.cvtColor(small_img, cv2.COLOR_BGR2LAB).astype(np.float32)
+        s_a, s_b = s_lab[..., 1] - 128.0, s_lab[..., 2] - 128.0
+        s_ang = np.degrees(np.arctan2(s_b, s_a)) % 360.0
+        plant = (s_ang > 85.0) & (s_ang < 215.0) & (np.hypot(s_a, s_b) > 12.0)
+        fg = solid_organ > 0
+        if fg.any() and (~fg).any():
+            grabcut_unreliable = plant[~fg].mean() > 0.5
+
+    if grabcut_unreliable or total_organ_pixels < int(h * w * 0.05):
         # Fallback: central 85% area
         organ_mask = np.zeros((h, w), dtype=np.uint8)
         cv2.rectangle(organ_mask, (int(w * 0.06), int(h * 0.06)), (int(w * 0.94), int(h * 0.94)), 255, -1)

@@ -123,10 +123,25 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
   };
 
   const shareViaWhatsApp = () => {
-    const text = activeDiagnosis.isHealthy
-      ? `*অঙ্কুর (Onkur) Field Health Card*%0A🌾 Crop: ${activeDiagnosis.cropType}%0A✅ Status: Healthy (${activeDiagnosis.damagePercentage}%)%0A🌿 Prevention: ${encodeURIComponent(activeDiagnosis.organicRemedy || '')}%0A🕒 Spray: ${activeDiagnosis.sprayAdvice}`
-      : `*অঙ্কুর (Onkur) Field Health Card*%0A🌾 Crop: ${activeDiagnosis.cropType}%0A🦠 Pathology: ${activeDiagnosis.name}%0A⚠️ Damage: ${activeDiagnosis.damagePercentage}%%0A💊 Chemical: ${activeDiagnosis.chemicalRemedy}%0A🕒 Spray: ${activeDiagnosis.sprayAdvice}`;
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+    // Build plain text, then URL-encode it once: raw "%", "+", "&", "#" or newlines in the
+    // remedy text (e.g. "Mancozeb 64%") would otherwise corrupt or truncate the message
+    const lines = activeDiagnosis.isHealthy
+      ? [
+          '*অঙ্কুর (Onkur) Field Health Card*',
+          `🌾 Crop: ${activeDiagnosis.cropType}`,
+          `✅ Status: Healthy (${activeDiagnosis.damagePercentage}%)`,
+          `🌿 Prevention: ${activeDiagnosis.organicRemedy || ''}`,
+          `🕒 Spray: ${activeDiagnosis.sprayAdvice}`,
+        ]
+      : [
+          '*অঙ্কুর (Onkur) Field Health Card*',
+          `🌾 Crop: ${activeDiagnosis.cropType}`,
+          `🦠 Pathology: ${activeDiagnosis.name}`,
+          `⚠️ Damage: ${activeDiagnosis.damagePercentage}%`,
+          `💊 Chemical: ${activeDiagnosis.chemicalRemedy}`,
+          `🕒 Spray: ${activeDiagnosis.sprayAdvice}`,
+        ];
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
   };
 
   return (
