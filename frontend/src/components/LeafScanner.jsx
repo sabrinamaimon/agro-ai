@@ -489,6 +489,13 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
               </span>
             </div>
 
+            {!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms && (
+              <div className="data-item full-width">
+                <span className="data-label">{language === 'bn' ? 'ছবিতে দেখা লক্ষণ' : 'Seen in Photo'}</span>
+                <p className="text-sm mt-1 text-gray-800">{diagnosisResult.visibleSymptoms}</p>
+              </div>
+            )}
+
             {diagnosisResult.description && (
               <div className="data-item full-width">
                 <span className="data-label">

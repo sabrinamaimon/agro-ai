@@ -156,15 +156,17 @@ def run_labelled(name, report):
         if truth_id not in known_ids:
             print(f"  unknown disease_id '{truth_id}' for {row['image']} (not in crop_disease_dataset.json)")
         part = row.get("plant_part") or "leaf"
+        image_bytes = img_path.read_bytes()
         try:
-            r, cap = analyse(img_path.read_bytes(), plant_part=part)
+            r, cap = analyse(image_bytes, plant_part=part)
         except ValueError as exc:      # undecodable / corrupt image in a third-party set
             print(f"  skipped {row['image']}: {exc}")
             continue
         diag = asyncio.run(ve.diagnose_pathology_with_ai(
             cv_metrics=r, crop_hint=row.get("crop") or None, weather_data=FIXED_WEATHER,
-            union_name="Rangpur Sadar", language="en", plant_part=part))
-        rec = dict(image=row["image"], truth=truth_id, predicted=diag.get("id"),
+            union_name="Rangpur Sadar", language="en", plant_part=part, image_bytes=image_bytes))
+        top3 = [p["id"] for p in diag.get("possibleDiseases", [])]
+        rec = dict(image=row["image"], truth=truth_id, predicted=diag.get("id"), top3=top3,
                    damage=r["damagePercentage"], severity=r["severity"])
         if row.get("mask"):
             scores = mask_scores(folder / row["mask"], cap)
@@ -178,6 +180,10 @@ def run_labelled(name, report):
     false_alarm = [o for o in healthy if o["severity"] != "Healthy"]
     nameable = [o for o in out if o["truth"] != "unlisted"]
     named = [o for o in nameable if o["predicted"] == o["truth"]]
+    in_top3 = [o for o in nameable if o["truth"] in o.get("top3", [])]
+    # Naming is only meaningful where the photo was seen as diseased
+    detected = [o for o in nameable if o["truth"] != "healthy" and o["severity"] != "Healthy"]
+    detected_named = [o for o in detected if o["predicted"] == o["truth"]]
     with_mask = [o for o in out if "iou" in o]
 
     def pct(n, d):
@@ -185,7 +191,9 @@ def run_labelled(name, report):
 
     print(f"  diseased called Healthy (missed):  {pct(len(missed), len(diseased))}   <- most important")
     print(f"  healthy called diseased:           {pct(len(false_alarm), len(healthy))}")
-    print(f"  disease name correct (top-1):      {pct(len(named), len(nameable))}")
+    print(f"  disease name correct (top-1):      {pct(len(named), len(nameable))}   (healthy counts as a name)")
+    print(f"  listed disease named, top-1:       {pct(len(detected_named), len(detected))}")
+    print(f"  listed disease in top-3:           {pct(len([o for o in in_top3 if o in detected]), len(detected))}")
     if with_mask:
         for k in ("iou", "precision", "recall"):
             print(f"  lesion mask {k:9s} (mean):       {np.mean([o[k] for o in with_mask]):.2f}")
@@ -193,7 +201,8 @@ def run_labelled(name, report):
         print("  missed:", ", ".join(o["image"] for o in missed[:10]))
     report["sets"][name] = dict(images=out, missed=len(missed), diseased=len(diseased),
                                 false_alarm=len(false_alarm), healthy=len(healthy), named=len(named),
-                                nameable=len(nameable))
+                                nameable=len(nameable), detected=len(detected),
+                                detected_named=len(detected_named))
 
 
 def main():

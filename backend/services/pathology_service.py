@@ -1,3 +1,4 @@
+import math
 import re
 import json
 import logging
@@ -243,3 +244,99 @@ def format_ground_truth_for_prompt(candidates: List[Dict[str, Any]]) -> str:
         )
         entries.append(entry)
     return "\n\n".join(entries)
+
+
+# --------------------------------------------------------------------------- symptom ranking
+# Visible-symptom tags read from each disease's English symptom text. Phrases describing a
+# yellow halo are folded into HALO first so "yellow halos" is not read as general chlorosis.
+_HALO_PHRASES = re.compile(r"yellow\w*\s+(?:chlorotic\s+)?(?:halos?|outer ring)|feeding halos?|yellow mites?")
+SYMPTOM_TAGS = {
+    "white":     (1.0, re.compile(r"powder|talcum|white fungal (?:colonies|growth|bloom|coating)")),
+    "yellow":    (1.0, re.compile(r"yellow|chlorosis|chlorotic|vein clearing|mosaic|mottl")),
+    "halo":      (1.0, re.compile(r"halo|outer ring")),
+    "target":    (1.0, re.compile(r"concentric|target")),
+    "large":     (1.0, re.compile(r"water-soaked|greasy|rapidly enlarging|rapidly expanding|coalesc|blighted patches")),
+    "elongated": (1.0, re.compile(r"elongated|spindle|streak|stripe|parallel to leaf veins|diamond|rectangular|linear")),
+    "purple":    (1.0, re.compile(r"purpl|violet|reddish")),
+    "rust":      (1.0, re.compile(r"rust|orange|pustule")),
+    "spots":     (0.5, re.compile(r"\bspots?\b|sesame|circular|oval|pin-head")),
+    "gray":      (0.5, re.compile(r"\bgr[ae]y")),
+    "dark":      (0.5, re.compile(r"black|\bdark\b")),
+    "edge":      (0.5, re.compile(r"leaf margins?|leaf tips?|top margins")),
+    "nonvisual": (0.5, re.compile(r"curl|cupping|pucker|stunt|wilt|ragged|frass|\bholes?\b|larva|caterpillar|"
+                                  r"beetle|aphid|maggot|\bbore|hopper|skeleton|windowpane|nymph")),
+}
+
+
+def symptom_tags(disease: Dict[str, Any]) -> Dict[str, float]:
+    """Tag -> weight for the visible symptoms the dataset describes for this disease."""
+    text = (disease.get("symptoms_en") or "").lower()
+    halo_text = " ".join(_HALO_PHRASES.findall(text))
+    rest = _HALO_PHRASES.sub(" ", text)
+    tags = {}
+    for tag, (weight, rx) in SYMPTOM_TAGS.items():
+        if rx.search(halo_text if tag == "halo" else rest) or (tag == "halo" and rx.search(rest)):
+            tags[tag] = weight
+    return tags
+
+
+def _clip01(x: float) -> float:
+    return float(min(1.0, max(0.0, x)))
+
+
+def symptom_evidence(f: Dict[str, Any]) -> Dict[str, float]:
+    """How strongly the measured lesion features (vision_engine.lesion_features) show each tag, 0..1."""
+    spotty = _clip01((1.0 - f.get("largest_share", 0.0)) / 0.7) if f.get("n_spots", 0) >= 3 else 0.0
+    halo = _clip01(f.get("halo", 0.0) * 4.0)
+    return {
+        "white": _clip01(f.get("white", 0.0) / 0.3),
+        "yellow": _clip01(f.get("yellow", 0.0) / 0.4),
+        "halo": halo,
+        "target": 0.7 * spotty + 0.3 * halo,
+        "large": _clip01((f.get("largest_share", 0.0) - 0.3) / 0.5),
+        "elongated": _clip01(f.get("elongated", 0.0) / 0.6),
+        "purple": _clip01(f.get("purple", 0.0) / 0.2),
+        "rust": _clip01(f.get("rust", 0.0) / 0.2),
+        "spots": spotty,
+        "gray": _clip01(f.get("gray", 0.0) / 0.3),
+        "dark": _clip01((f.get("dark", 0.0) + f.get("brown", 0.0)) / 0.4),
+        "edge": _clip01(f.get("edge_bias", 0.0) - 1.0),
+        "nonvisual": 0.3,      # insects, curling, wilting: colour features cannot confirm or rule out
+    }
+
+
+def rank_candidates(
+    candidates: List[Dict[str, Any]],
+    features: Optional[Dict[str, Any]],
+    plant_part: Optional[str] = None,
+    top_k: int = 3,
+) -> List[Dict[str, Any]]:
+    """
+    Orders a crop's candidate diseases by how well the measured lesions match each one's
+    described symptoms. Returns [{"disease": d, "score": s, "confidence": c}], best first;
+    confidence is a softmax share over the candidates, so it is relative, not a probability
+    of being right. Diseases of the inspected organ are preferred.
+    """
+    if not candidates:
+        return []
+    if plant_part and plant_part != "auto":
+        on_organ = [d for d in candidates if plant_part in d.get("plant_parts", [])]
+        candidates = on_organ or candidates
+    if not features:     # nothing measured: keep the search order, no preference
+        share = round(1.0 / len(candidates), 2)
+        return [{"disease": d, "score": 0.0, "confidence": share} for d in candidates[:top_k]]
+    ev = symptom_evidence(features)
+    scored = []
+    for order, d in enumerate(candidates):
+        tags = symptom_tags(d)
+        total = sum(tags.values())
+        score = sum(w * ev[t] for t, w in tags.items()) / total if total else 0.3
+        scored.append((score, -order, d))       # ties keep the dataset/search order
+    scored.sort(key=lambda s: (s[0], s[1]), reverse=True)
+
+    # Mild temperature: colour rules alone are right ~60% of the time on real photos, so
+    # the shares should not look more certain than that
+    exps = [math.exp(3.0 * s[0]) for s in scored]
+    z = sum(exps)
+    return [{"disease": d, "score": round(s, 3), "confidence": round(e / z, 2)}
+            for (s, _, d), e in list(zip(scored, exps))[:top_k]]

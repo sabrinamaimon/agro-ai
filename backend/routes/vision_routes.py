@@ -77,7 +77,8 @@ async def diagnose_leaf_image_endpoint(
         weather_data=weather,
         union_name=target_union,
         language=language or "bn",
-        plant_part=plantPart or "auto"
+        plant_part=plantPart or "auto",
+        image_bytes=image_bytes,
     )
 
     # 5. Market Price Anomaly Check for Diagnosed Crop
@@ -136,5 +137,7 @@ async def diagnose_leaf_image_endpoint(
         "commercialMedicines": diagnosis.get("commercialMedicines", []),
         "phiDays": diagnosis.get("phiDays", 14),
         "sprayAdvice": diagnosis.get("sprayAdvice"),
+        "possibleDiseases": diagnosis.get("possibleDiseases", []),
+        "visibleSymptoms": diagnosis.get("visibleSymptoms", ""),
         "market": market
     }

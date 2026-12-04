@@ -5,10 +5,11 @@ import logging
 import numpy as np
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from backend.config import DATA_DIR, ANNOTATED_DIR, GROQ_API_KEY, GROQ_LLM_MODEL
+from backend.config import DATA_DIR, ANNOTATED_DIR, GROQ_API_KEY, GROQ_LLM_MODEL, GROQ_VISION_MODEL
 from backend.services.pathology_service import (
     load_pathology_db,
     match_pathologies,
+    rank_candidates,
     format_ground_truth_for_prompt
 )
 
@@ -210,6 +211,81 @@ def detect_lesion_mask(small_img: np.ndarray, organ: np.ndarray, part_key: str) 
     return lesion, (tissue * 255).astype(np.uint8)
 
 
+LESION_COLOURS = ("dark", "white", "gray", "purple", "rust", "brown", "yellow", "other")
+
+
+def lesion_features(small_img: np.ndarray, lesion: np.ndarray, tissue: np.ndarray) -> Dict[str, Any]:
+    """
+    Describes the detected lesions in symptom terms used by the disease dataset: what colour
+    they are, whether they are many small spots or a few large patches, elongated streaks,
+    spots with a yellow halo, and whether they start at the leaf margin. Used to rank the
+    crop's candidate diseases (see pathology_service.rank_candidates).
+    """
+    les = lesion > 0
+    tis = tissue > 0
+    n_les, n_tis = int(les.sum()), max(1, int(tis.sum()))
+    feats: Dict[str, Any] = {k: 0.0 for k in LESION_COLOURS}
+    feats.update(damage=100.0 * n_les / n_tis, n_spots=0, largest_share=0.0, mean_spot_pct=0.0,
+                 elongated=0.0, halo=0.0, edge_bias=0.0)
+    if n_les == 0:
+        return feats
+
+    lab = cv2.cvtColor(cv2.GaussianBlur(small_img, (3, 3), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[..., 0] * (100.0 / 255.0)
+    a, b = lab[..., 1] - 128.0, lab[..., 2] - 128.0
+    C = np.hypot(a, b)
+    ang = np.degrees(np.arctan2(b, a)) % 360.0
+
+    # Colour of each lesion pixel (first matching class wins)
+    cls = np.full(L.shape, 7, np.uint8)                                   # other
+    rules = [
+        (L < 25.0),                                                         # dark / black necrosis
+        (C < 12.0) & (L > 70.0),                                            # white powder / mycelium
+        (C < 12.0),                                                         # grey centres, buff
+        (ang >= 300.0) | (ang < 30.0),                                      # purple / red
+        (ang < 78.0) & (L >= 55.0) & (C > 35.0),                            # orange rust
+        (ang < 78.0),                                                       # brown / tan
+        (ang < 105.0),                                                      # yellow chlorosis
+    ]
+    for i in range(len(rules) - 1, -1, -1):
+        cls[rules[i]] = i
+    counts = np.bincount(cls[les], minlength=len(LESION_COLOURS))
+    for name, n in zip(LESION_COLOURS, counts):
+        feats[name] = float(n) / n_les
+
+    # Spots vs patches, elongation
+    n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(lesion, connectivity=8)
+    areas = stats[1:, cv2.CC_STAT_AREA].astype(float)
+    if len(areas):
+        feats["n_spots"] = int(len(areas))
+        feats["largest_share"] = float(areas.max() / areas.sum())
+        feats["mean_spot_pct"] = float(100.0 * areas.mean() / n_tis)
+        elong_area = 0.0
+        for i in np.where(areas >= 30)[0]:
+            ys, xs = np.nonzero(labels == i + 1)
+            (_, _), (rw, rh), _ = cv2.minAreaRect(np.column_stack([xs, ys]).astype(np.float32))
+            if min(rw, rh) > 0 and max(rw, rh) / min(rw, rh) >= 2.5:
+                elong_area += areas[i]
+        feats["elongated"] = float(elong_area / areas.sum())
+
+    # Yellow halo: dark/brown spot cores whose rim (just inside and outside) is yellow
+    k5 = np.ones((5, 5), np.uint8)
+    core = cv2.erode(lesion, k5) > 0
+    rim = (cv2.dilate(lesion, k5) > 0) & ~core & tis
+    if core.any() and rim.any():
+        core_brown = float(np.isin(cls[core], (0, 5)).mean())
+        rim_yellow = float(((ang[rim] >= 70.0) & (ang[rim] < 105.0) & (C[rim] > 15.0)).mean())
+        feats["halo"] = core_brown * rim_yellow
+
+    # Margin start: share of lesion in the outer band of the tissue vs what chance would give
+    kb = max(3, int(min(L.shape) * 0.04))
+    band = tis & ~(cv2.erode(tissue, np.ones((kb, kb), np.uint8)) > 0)
+    if band.any():
+        feats["edge_bias"] = float((les & band).sum() / n_les) / max(1e-6, float(band.sum()) / n_tis)
+
+    return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in feats.items()}
+
+
 def analyze_crop_image(
     image_bytes: bytes, 
     filename: str = "uploaded_crop.jpg",
@@ -362,6 +438,7 @@ def analyze_crop_image(
         "lesion_pixels": lesion_pixels,
         "plant_part": part_key,
         "plant_part_display": organ_name_bn,
+        "lesion_features": lesion_features(small_img, small_lesion, small_tissue),
         "annotated_image": data_url,
         "annotated_file_path": f"/static/annotated/{annotated_filename}"
     }
@@ -440,7 +517,97 @@ def build_healthy_result(
         "commercialMedicines": [],
         "phiDays": 0,
         "sprayAdvice": spray,
+        "possibleDiseases": [],
+        "visibleSymptoms": "",
     }
+
+
+def _vision_pick_sync(image_bytes: bytes, candidates: List[Dict[str, Any]], target_crop: str,
+                      organ_name_bn: str, features: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    img = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    scale = 768.0 / max(img.shape[:2])
+    if scale < 1.0:
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        return None
+    data_url = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+
+    options = "\n".join(f"- {c['id']}: {c.get('name_en')} — {c.get('symptoms_en')}" for c in candidates)
+    prompt = (
+        f"You are a plant pathologist in Bangladesh. The photo shows the {organ_name_bn} of a "
+        f"{target_crop} plant that our lesion detector found damaged "
+        f"({(features or {}).get('damage', 0):.0f}% of the visible tissue).\n"
+        f"Which of these diseases best matches what is visible in the photo?\n{options}\n\n"
+        "Judge only from what you can see (spot shape, colour, rings, halos, powder, curling, "
+        "insect damage). Reply with JSON: {\"visible_symptoms\": \"one sentence\", "
+        "\"ranked\": [{\"id\": \"<id from the list>\", \"confidence\": <0..1>}, ...]} listing "
+        "every id from the list, most likely first."
+    )
+    from groq import Groq
+    client = Groq(api_key=GROQ_API_KEY)
+    completion = client.chat.completions.create(
+        model=GROQ_VISION_MODEL,
+        messages=[{"role": "user", "content": [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": data_url}},
+        ]}],
+        response_format={"type": "json_object"},
+        temperature=0.0,
+    )
+    res = json.loads(completion.choices[0].message.content)
+    valid = {c["id"] for c in candidates}
+    ranked, seen = [], set()
+    for item in res.get("ranked") or []:
+        cid = item.get("id") if isinstance(item, dict) else None
+        if cid in valid and cid not in seen:
+            seen.add(cid)
+            try:
+                conf = float(item.get("confidence", 0.0))
+            except (TypeError, ValueError):
+                conf = 0.0
+            ranked.append({"id": cid, "confidence": min(1.0, max(0.0, conf))})
+    if not ranked:
+        return None
+    return {"ranked": ranked, "visible_symptoms": str(res.get("visible_symptoms") or "")[:300]}
+
+
+async def pick_disease_with_vision(image_bytes: bytes, candidates: List[Dict[str, Any]], target_crop: str,
+                                   organ_name_bn: str, features: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """
+    Shows the photo to an image-capable Groq model and asks it to choose among the crop's
+    candidate diseases (it cannot invent one outside the dataset). Returns
+    {"ranked": [{"id", "confidence"}], "visible_symptoms"} or None when unavailable.
+    """
+    if not (GROQ_API_KEY and GROQ_VISION_MODEL and image_bytes and len(candidates) > 1):
+        return None
+    try:
+        import asyncio
+        return await asyncio.to_thread(_vision_pick_sync, image_bytes, candidates, target_crop,
+                                       organ_name_bn, features)
+    except Exception as e:
+        logger.warning(f"Groq vision disease pick failed ({GROQ_VISION_MODEL}): {e}. Using symptom ranking.")
+        return None
+
+
+def _possible_diseases(ranked: List[Dict[str, Any]], choice: Optional[Dict[str, Any]],
+                       language: str, top_k: int = 3) -> List[Dict[str, Any]]:
+    """Top possible diseases for the UI: the vision model's order when it answered, else the symptom match."""
+    by_id = {r["disease"]["id"]: r for r in ranked}
+    if choice:
+        items = [(by_id[c["id"]]["disease"], c["confidence"]) for c in choice["ranked"] if c["id"] in by_id]
+        source = "vision"
+    else:
+        items = [(r["disease"], r["confidence"]) for r in ranked]
+        source = "symptoms"
+    out = []
+    for d, conf in items[:top_k]:
+        name = (f"{d.get('name_bn')} ({d.get('name_en')})" if language == "bn"
+                else f"{d.get('name_en')} ({d.get('name_bn')})")
+        out.append({"id": d.get("id"), "name": name, "confidence": round(float(conf), 2), "source": source})
+    return out
 
 
 async def diagnose_pathology_with_ai(
@@ -449,7 +616,8 @@ async def diagnose_pathology_with_ai(
     weather_data: Optional[Dict[str, Any]] = None,
     union_name: str = "Rangpur Sadar",
     language: str = "bn",
-    plant_part: Optional[str] = "auto"
+    plant_part: Optional[str] = "auto",
+    image_bytes: Optional[bytes] = None,
 ) -> Dict[str, Any]:
     """
     Multimodal AI Diagnostic Reasoning using Groq 120B model:
@@ -485,9 +653,20 @@ async def diagnose_pathology_with_ai(
     candidates = match_pathologies(
         query_or_crop=crop_hint if (crop_hint and crop_hint.lower() != "auto") else target_crop,
         plant_part=part_key,
-        max_results=6 if target_crop == "Auto-Deduce from Visual Profile" else 4,
+        max_results=6 if target_crop == "Auto-Deduce from Visual Profile" else 50,
         visual_traits=color_profile
     )
+    # Order the crop's diseases by how well the measured lesions match their described symptoms
+    ranked = rank_candidates(candidates, cv_metrics.get("lesion_features"), part_key, top_k=len(candidates))
+    if ranked:
+        candidates = [r["disease"] for r in ranked]
+    choice = await pick_disease_with_vision(image_bytes, candidates[:5], target_crop, organ_name_bn,
+                                            cv_metrics.get("lesion_features")) if image_bytes else None
+    possible = _possible_diseases(ranked, choice, language)
+    if choice:
+        picked = next(c for c in candidates if c["id"] == choice["ranked"][0]["id"])
+        candidates = [picked] + [c for c in candidates if c is not picked]
+    candidates = candidates[:4]
     ground_truth_block = format_ground_truth_for_prompt(candidates) if candidates else "No specific match; use recognized BARI / BRRI guidelines."
 
     # 1. Live AI Diagnosis via Groq 120B with Ground-Truth RAG Injection
@@ -505,7 +684,7 @@ async def diagnose_pathology_with_ai(
                 f"{ground_truth_block}\n"
                 f"--------------------------------------------------\n\n"
                 f"STRICT DIAGNOSIS & PRESCRIPTION CONSTRAINTS:\n"
-                f"1. You MUST match the detected lesions with one of the verified candidates above (or the most scientifically accurate recognized Bangladesh pathogen for '{target_crop}').\n"
+                f"1. The disease has already been identified from the photo: '{candidates[0]['id'] if candidates else 'unknown'}' ({candidates[0]['name_en'] if candidates else 'unknown'}). Write the advisory for THIS disease only; the other entries above are context, do not switch to them.\n"
                 f"2. DO NOT diagnose a disease from an unrelated crop.\n"
                 f"3. In 'chemicalRemedy', you MUST strictly prescribe the genuine commercial brand names, companies, and dilution dosages provided in the ground truth above (e.g. Indofil M-45, Nativo 75 WG, Ridomil Gold, Tilt 250 EC, Amistar Top, Score 250 EC, Confidor, Virtako, etc.). DO NOT invent unapproved trade names, fictitious Indian brands, or arbitrary dosages.\n"
                 f"4. Include retail pack prices in BDT (৳) and safe Pre-Harvest Intervals (PHI) as specified in the ground truth.\n"
@@ -550,6 +729,16 @@ async def diagnose_pathology_with_ai(
             )
 
             res = json.loads(chat_completion.choices[0].message.content)
+            if candidates:
+                # The disease is chosen from the photo (vision model / symptom match), not by
+                # this text-only model: keep its prose, never let it swap the disease.
+                top = candidates[0]
+                res["id"] = top.get("id")
+                res["name"] = (f"{top.get('name_bn')} ({top.get('name_en')})" if language == "bn"
+                               else f"{top.get('name_en')} ({top.get('name_bn')})")
+                res["pathogen"] = top.get("pathogen") or res.get("pathogen")
+            res["possibleDiseases"] = possible
+            res["visibleSymptoms"] = choice["visible_symptoms"] if choice else ""
             res["severity"] = severity
             res["damagePercentage"] = damage_pct
             res["plantPart"] = organ_name_bn
@@ -589,27 +778,8 @@ async def diagnose_pathology_with_ai(
         except Exception as e:
             logger.warning(f"Groq dynamic AI diagnosis error: {e}. Falling back to crop-specific pathology database.")
 
-    # 2. Deterministic Fallback - strictly matched to selected crop & inspected organ
-    matched = None
-    if candidates:
-        vt_lower = color_profile.lower()
-        if "powdery" in vt_lower or "scarring" in vt_lower or "ash" in vt_lower:
-            for c in candidates:
-                if "mildew" in c.get("id", "").lower() or "powdery" in c.get("name_en", "").lower():
-                    matched = c
-                    break
-        elif "mosaic" in vt_lower or "curl" in vt_lower:
-            for c in candidates:
-                if "virus" in c.get("id", "").lower() or "curl" in c.get("id", "").lower() or "mosaic" in c.get("id", "").lower():
-                    matched = c
-                    break
-        elif "sunken" in vt_lower or "necrotic" in vt_lower:
-            for c in candidates:
-                if "anthracnose" in c.get("id", "").lower() or "blight" in c.get("id", "").lower():
-                    matched = c
-                    break
-        if not matched:
-            matched = candidates[0]
+    # 2. Deterministic Fallback - the best symptom / vision match among the crop's diseases
+    matched = candidates[0] if candidates else None
     if not matched:
         pathologies = load_pathology_db()
         matched = pathologies[0] if pathologies else {
@@ -679,5 +849,7 @@ async def diagnose_pathology_with_ai(
         "chemicalRemedy": chem_remedy_text,
         "commercialMedicines": meds,
         "phiDays": matched.get("phi_days", 14),
-        "sprayAdvice": spray_text
+        "sprayAdvice": spray_text,
+        "possibleDiseases": possible,
+        "visibleSymptoms": choice["visible_symptoms"] if choice else "",
     }
