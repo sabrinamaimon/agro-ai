@@ -139,5 +139,7 @@ async def diagnose_leaf_image_endpoint(
         "sprayAdvice": diagnosis.get("sprayAdvice"),
         "possibleDiseases": diagnosis.get("possibleDiseases", []),
         "visibleSymptoms": diagnosis.get("visibleSymptoms", ""),
+        "inDatabase": diagnosis.get("inDatabase", True),
+        "causeType": diagnosis.get("causeType"),
         "market": market
     }

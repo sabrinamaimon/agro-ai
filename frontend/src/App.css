@@ -8582,3 +8582,21 @@ body:has(.app-container-home) {
   color: #94A3B8;
 }
 
+/* Disease recognised by the AI but not in the verified dataset */
+.unlisted-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #FCD34D;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.unlisted-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

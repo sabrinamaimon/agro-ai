@@ -340,3 +340,81 @@ def rank_candidates(
     z = sum(exps)
     return [{"disease": d, "score": round(s, 3), "confidence": round(e / z, 2)}
             for (s, _, d), e in list(zip(scored, exps))[:top_k]]
+
+
+# --------------------------------------------------------------------------- not-in-database advice
+# For a disease the AI recognises but our verified dataset does not list. Only medicines that
+# are already in the dataset are reused (looked up by disease id + brand, so price / dosage stay
+# the dataset's), and only broad, class-level ones; insects, nutrient and physiological problems
+# get no chemical at all because the right product depends on the exact cause.
+CAUSE_TYPES = ("fungal", "bacterial", "viral", "insect", "mite", "nutrient", "physiological", "healthy", "unknown")
+
+_GENERIC_MEDICINES = {
+    "fungal":    [("potato-late-blight", "Indofil M-45"), ("potato-early-blight", "Score 250 EC")],
+    "powdery":   [("cucumber-powdery-mildew", "Kumulus 80 DF")],
+    "bacterial": [("potato-bacterial-wilt", "Champion 77 WP"), ("lemon-citrus-canker", "Cupravit 50 WP")],
+    "viral":     [("tomato-leaf-curl", "Confidor 70 WG / Imidagold")],     # controls the whitefly/aphid vector
+    "mite":      [("jute-yellow-mite", "Omite 57 EC")],
+}
+
+_GENERIC_CARE = {
+    "fungal": (
+        "আক্রান্ত পাতা ও ফল তুলে মাটিতে পুঁতে বা পুড়িয়ে ফেলুন। গাছের ওপর দিয়ে সেচ দেবেন না, গোড়ায় দিন। গাছের মাঝে ফাঁকা রেখে বাতাস চলাচল বাড়ান। ট্রাইকোডার্মা জৈব ছত্রাকনাশক মাটিতে ব্যবহার করুন এবং পরের মৌসুমে একই জমিতে একই ফসল না করে শস্য পর্যায় মেনে চলুন।",
+        "Remove and bury or burn infected leaves and fruits. Water at the base, not over the plant. Space plants for air flow. Apply Trichoderma bio-fungicide to the soil and rotate crops next season.",
+    ),
+    "bacterial": (
+        "আক্রান্ত গাছ বা অংশ তুলে জমি থেকে দূরে নষ্ট করুন। গাছ ভেজা অবস্থায় জমিতে কাজ করবেন না। কাটার যন্ত্র ব্লিচিং পাউডার মেশানো পানিতে ধুয়ে নিন। জমিতে পানি জমতে দেবেন না এবং শস্য পর্যায় মেনে চলুন।",
+        "Remove infected plants or parts and destroy them away from the field. Do not work among wet plants. Disinfect cutting tools with bleaching-powder water. Avoid waterlogging and rotate crops.",
+    ),
+    "viral": (
+        "ভাইরাসের কোনো ওষুধ নেই। আক্রান্ত গাছ দ্রুত তুলে নষ্ট করুন যাতে অন্য গাছে না ছড়ায়। সাদামাছি ও জাবপোকা ভাইরাস ছড়ায় — জমিতে হলুদ আঠালো ফাঁদ দিন এবং আগাছা পরিষ্কার রাখুন। পরের বার রোগ-সহনশীল জাতের সুস্থ চারা লাগান।",
+        "There is no cure for a virus. Pull out and destroy infected plants quickly so it does not spread. Whiteflies and aphids carry viruses: put up yellow sticky traps and keep weeds down. Next time plant healthy seedlings of a tolerant variety.",
+    ),
+    "insect": (
+        "পোকা ও ডিমের গাদা হাতে সংগ্রহ করে নষ্ট করুন। প্রতি লিটার পানিতে ৫ মিলি নিম তেল ও সামান্য সাবান মিশিয়ে বিকেলে স্প্রে করুন। আলোক ফাঁদ বা ফেরোমন ফাঁদ ব্যবহার করুন। পোকা চিনে সঠিক কীটনাশকের জন্য উপসহকারী কৃষি কর্মকর্তাকে দেখান।",
+        "Hand-pick and destroy insects and egg masses. Spray 5 ml neem oil per litre of water with a little soap in the afternoon. Use light or pheromone traps. Show the pest to your local agriculture officer for the right insecticide.",
+    ),
+    "mite": (
+        "পাতার নিচে জোরে পানি স্প্রে করে মাকড় ধুয়ে ফেলুন। প্রতি লিটার পানিতে ৫ মিলি নিম তেল স্প্রে করুন। বেশি আক্রান্ত ডগা কেটে নষ্ট করুন।",
+        "Wash mites off the leaf undersides with a strong water spray. Spray 5 ml neem oil per litre of water. Cut and destroy badly affected shoot tips.",
+    ),
+    "nutrient": (
+        "এটি পুষ্টির অভাবজনিত সমস্যা হতে পারে, কীটনাশক লাগবে না। উপজেলা কৃষি অফিসে মাটি পরীক্ষা করিয়ে সুষম সার দিন এবং জৈব সার (পচা গোবর বা কম্পোস্ট) ব্যবহার করুন।",
+        "This may be a nutrient deficiency; no pesticide is needed. Get the soil tested at the Upazila agriculture office, apply balanced fertiliser and add organic manure or compost.",
+    ),
+    "physiological": (
+        "এটি আবহাওয়া, সেচ বা যত্নজনিত সমস্যা হতে পারে, কীটনাশক লাগবে না। নিয়মিত ও পরিমিত সেচ দিন, অতিরিক্ত রোদ বা পানি জমা থেকে গাছ রক্ষা করুন।",
+        "This may be caused by weather, watering or handling; no pesticide is needed. Water regularly and moderately and protect plants from scorching sun and waterlogging.",
+    ),
+    "unknown": (
+        "রোগটি নিশ্চিতভাবে চেনা যায়নি, তাই অনুমানে কোনো ওষুধ দেবেন না। আক্রান্ত অংশ আলাদা করে তুলে ফেলুন এবং গাছের ছবি বা নমুনা নিয়ে উপসহকারী কৃষি কর্মকর্তার সাথে যোগাযোগ করুন।",
+        "The problem could not be identified with confidence, so do not spray anything on a guess. Remove the affected parts and show the plant or a sample to your local agriculture officer.",
+    ),
+}
+
+_GENERIC_SPRAY = (
+    "বৃষ্টির পূর্বাভাস থাকলে স্প্রে করবেন না; বাতাস কম থাকলে বিকেলে স্প্রে করুন। স্প্রের সময় মাস্ক ও গ্লাভস পরুন এবং ফসল তোলার আগে নিরাপদ বিরতি (PHI) মেনে চলুন।",
+    "Do not spray if rain is forecast; spray in the calm afternoon. Wear a mask and gloves, and respect the pre-harvest interval (PHI) before harvesting.",
+)
+
+
+def generic_treatment(cause_type: str, disease_name_en: str = "") -> Dict[str, Any]:
+    """Class-level, dataset-backed advice for a disease that is not in our verified dataset."""
+    cause = cause_type if cause_type in _GENERIC_CARE else "unknown"
+    key = "powdery" if cause == "fungal" and "powdery" in (disease_name_en or "").lower() else cause
+    by_id = {d.get("id"): d for d in load_pathology_db()}
+    medicines, phi = [], 0
+    for disease_id, brand in _GENERIC_MEDICINES.get(key, []):
+        source = by_id.get(disease_id) or {}
+        for m in source.get("commercial_medicines", []):
+            if m.get("brand_name") == brand:
+                med = dict(m)
+                med.update(badge_bn="সাধারণ পরামর্শ (রোগ-নির্দিষ্ট নয়)",
+                           badge_en="General guidance (not disease-specific)", is_recommended=False)
+                medicines.append(med)
+                phi = max(phi, int(source.get("phi_days") or 0))
+                break
+    care_bn, care_en = _GENERIC_CARE[cause]
+    return {"cause_type": cause, "medicines": medicines, "phi_days": phi,
+            "organic_bn": care_bn, "organic_en": care_en,
+            "spray_bn": _GENERIC_SPRAY[0], "spray_en": _GENERIC_SPRAY[1]}

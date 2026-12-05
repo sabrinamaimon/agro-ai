@@ -10,6 +10,8 @@ from backend.services.pathology_service import (
     load_pathology_db,
     match_pathologies,
     rank_candidates,
+    generic_treatment,
+    CAUSE_TYPES,
     format_ground_truth_for_prompt
 )
 
@@ -535,16 +537,24 @@ def _vision_pick_sync(image_bytes: bytes, candidates: List[Dict[str, Any]], targ
         return None
     data_url = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
-    options = "\n".join(f"- {c['id']}: {c.get('name_en')} — {c.get('symptoms_en')}" for c in candidates)
+    options = "\n".join(f"- {c['id']}: {c.get('name_en')} — {c.get('symptoms_en')}" for c in candidates) or "- (none)"
     prompt = (
-        f"You are a plant pathologist in Bangladesh. The photo shows the {organ_name_bn} of a "
+        f"You are an expert plant pathologist in Bangladesh. The photo shows the {organ_name_bn} of a "
         f"{target_crop} plant that our lesion detector found damaged "
-        f"({(features or {}).get('damage', 0):.0f}% of the visible tissue).\n"
-        f"Which of these diseases best matches what is visible in the photo?\n{options}\n\n"
-        "Judge only from what you can see (spot shape, colour, rings, halos, powder, curling, "
-        "insect damage). Reply with JSON: {\"visible_symptoms\": \"one sentence\", "
-        "\"ranked\": [{\"id\": \"<id from the list>\", \"confidence\": <0..1>}, ...]} listing "
-        "every id from the list, most likely first."
+        f"({(features or {}).get('damage', 0):.0f}% of the visible tissue).\n\n"
+        "Step 1 — diagnose it yourself from what you can see (spot shape, colour, rings, halos, "
+        "sunken areas, powder, mould, curling, holes, insects). Name the specific disease, pest or "
+        "disorder; you are NOT limited to any list.\n"
+        "Step 2 — our verified database lists these problems for this crop:\n"
+        f"{options}\n"
+        "If your diagnosis is the SAME problem as one entry, give that id. If none of them is the "
+        "same problem, give \"none\" — do not force a look-alike match (e.g. anthracnose is not "
+        "early blight even though both can show rings).\n\n"
+        "Reply with JSON only: {\"visible_symptoms\": \"one sentence\", \"diagnosis\": "
+        "{\"name_en\": \"English common name incl. crop\", \"name_bn\": \"Bengali common name\", "
+        "\"pathogen\": \"scientific name or cause\", \"cause_type\": \"one of "
+        + "|".join(CAUSE_TYPES) + "\", \"confidence\": 0..1}, \"matched_id\": \"<id from the list> "
+        "or none\"}"
     )
     from groq import Groq
     client = Groq(api_key=GROQ_API_KEY)
@@ -558,30 +568,38 @@ def _vision_pick_sync(image_bytes: bytes, candidates: List[Dict[str, Any]], targ
         temperature=0.0,
     )
     res = json.loads(completion.choices[0].message.content)
-    valid = {c["id"] for c in candidates}
-    ranked, seen = [], set()
-    for item in res.get("ranked") or []:
-        cid = item.get("id") if isinstance(item, dict) else None
-        if cid in valid and cid not in seen:
-            seen.add(cid)
-            try:
-                conf = float(item.get("confidence", 0.0))
-            except (TypeError, ValueError):
-                conf = 0.0
-            ranked.append({"id": cid, "confidence": min(1.0, max(0.0, conf))})
-    if not ranked:
+    if not isinstance(res, dict):
         return None
-    return {"ranked": ranked, "visible_symptoms": str(res.get("visible_symptoms") or "")[:300]}
+    diag = res.get("diagnosis") if isinstance(res.get("diagnosis"), dict) else {}
+    try:
+        conf = min(1.0, max(0.0, float(diag.get("confidence", 0.0))))
+    except (TypeError, ValueError):
+        conf = 0.0
+    cause = str(diag.get("cause_type") or "unknown").strip().lower()
+    diagnosis = {
+        "name_en": str(diag.get("name_en") or "").strip()[:120],
+        "name_bn": str(diag.get("name_bn") or "").strip()[:120],
+        "pathogen": str(diag.get("pathogen") or "").strip()[:120],
+        "cause_type": cause if cause in CAUSE_TYPES else "unknown",
+        "confidence": conf,
+    }
+    matched = res.get("matched_id")
+    valid = {c["id"] for c in candidates}
+    ranked = [{"id": matched, "confidence": conf}] if matched in valid else []
+    return {"ranked": ranked, "diagnosis": diagnosis,
+            "visible_symptoms": str(res.get("visible_symptoms") or "")[:300]}
 
 
 async def pick_disease_with_vision(image_bytes: bytes, candidates: List[Dict[str, Any]], target_crop: str,
                                    organ_name_bn: str, features: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """
-    Shows the photo to an image-capable Groq model and asks it to choose among the crop's
-    candidate diseases (it cannot invent one outside the dataset). Returns
-    {"ranked": [{"id", "confidence"}], "visible_symptoms"} or None when unavailable.
+    Shows the photo to an image-capable Groq model: it names the problem freely, then says
+    which verified-dataset entry (if any) is the same problem. Returns
+    {"ranked": [{"id", "confidence"}] (empty when nothing in the list matches),
+     "diagnosis": {name_en, name_bn, pathogen, cause_type, confidence}, "visible_symptoms"}
+    or None when unavailable.
     """
-    if not (GROQ_API_KEY and GROQ_VISION_MODEL and image_bytes and len(candidates) > 1):
+    if not (GROQ_API_KEY and GROQ_VISION_MODEL and image_bytes):
         return None
     try:
         import asyncio
@@ -596,8 +614,12 @@ def _possible_diseases(ranked: List[Dict[str, Any]], choice: Optional[Dict[str, 
                        language: str, top_k: int = 3) -> List[Dict[str, Any]]:
     """Top possible diseases for the UI: the vision model's order when it answered, else the symptom match."""
     by_id = {r["disease"]["id"]: r for r in ranked}
-    if choice:
-        items = [(by_id[c["id"]]["disease"], c["confidence"]) for c in choice["ranked"] if c["id"] in by_id]
+    if choice and choice.get("ranked"):
+        first = [(by_id[c["id"]]["disease"], c["confidence"]) for c in choice["ranked"] if c["id"] in by_id]
+        rest_share = max(0.0, 1.0 - sum(c for _, c in first))
+        total = sum(r["confidence"] for r in ranked if r["disease"]["id"] not in {d["id"] for d, _ in first}) or 1.0
+        items = first + [(r["disease"], rest_share * r["confidence"] / total) for r in ranked
+                         if r["disease"]["id"] not in {d["id"] for d, _ in first}]
         source = "vision"
     else:
         items = [(r["disease"], r["confidence"]) for r in ranked]
@@ -608,6 +630,120 @@ def _possible_diseases(ranked: List[Dict[str, Any]], choice: Optional[Dict[str, 
                 else f"{d.get('name_en')} ({d.get('name_bn')})")
         out.append({"id": d.get("id"), "name": name, "confidence": round(float(conf), 2), "source": source})
     return out
+
+
+_CAUSE_LABELS = {
+    "fungal": ("ছত্রাকজনিত", "fungal"), "bacterial": ("ব্যাকটেরিয়াজনিত", "bacterial"),
+    "viral": ("ভাইরাসজনিত", "viral"), "insect": ("পোকামাকড়জনিত", "insect pest"),
+    "mite": ("মাকড়জনিত", "mite"), "nutrient": ("পুষ্টির অভাবজনিত", "nutrient deficiency"),
+    "physiological": ("শারীরবৃত্তীয় (আবহাওয়া/যত্নজনিত)", "physiological"), "unknown": ("অজানা", "unknown"),
+}
+
+
+def _medicine_lines(meds: List[Dict[str, Any]], language: str) -> List[str]:
+    lines = []
+    for m in meds:
+        badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == "bn" else f"[{m.get('badge_en', 'Approved')}] "
+        pack = f" ({m.get('pack_size')})" if m.get("pack_size") else ""
+        price = m.get("approx_price_bdt")
+        p_str = (f" [খুচরা বাজারদর: {price} টাকা{pack}]" if language == "bn" else f" [Retail: ~৳{price}{pack}]") if price else ""
+        dose = m.get("dosage_bn" if language == "bn" else "dosage_en", "")
+        label = "প্রয়োগ মাত্রা" if language == "bn" else "Dose"
+        lines.append(f"• {badge}{m.get('brand_name')} ({m.get('company')}):\n  {label}: {dose}{p_str}")
+    return lines
+
+
+async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_name_bn: str, part_key: str,
+                                severity: str, damage_pct: float, temp: float, humidity: float,
+                                language: str) -> Dict[str, Any]:
+    """
+    Result for a problem the vision model recognised that is not in our verified dataset. The
+    name comes from the model; treatment is class-level and dataset-backed (generic_treatment),
+    never a brand the model made up. Low-confidence answers are shown as unidentified.
+    """
+    bn = language == "bn"
+    dx = choice["diagnosis"]
+    sure = bool(dx["name_en"]) and dx["confidence"] >= 0.35
+    cause = dx["cause_type"] if sure else "unknown"
+    g = generic_treatment(cause, dx["name_en"])
+    cause_bn, cause_en = _CAUSE_LABELS.get(g["cause_type"], _CAUSE_LABELS["unknown"])
+
+    if sure:
+        name_bn = dx["name_bn"] or dx["name_en"]
+        name = f"{name_bn} ({dx['name_en']})" if bn else f"{dx['name_en']} ({name_bn})"
+    else:
+        name = "রোগটি নিশ্চিতভাবে চেনা যায়নি (Unidentified problem)" if bn else "Unidentified problem (রোগটি নিশ্চিতভাবে চেনা যায়নি)"
+
+    description = (
+        f"ছবি দেখে এআই-এর মতে এটি একটি {cause_bn} সমস্যা। রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো।"
+        if bn else
+        f"From the photo, the AI judges this to be a {cause_en} problem. It is not in our verified disease list, so general guidance is given instead of a disease-specific medicine."
+    )
+    if cause in ("fungal", "bacterial"):
+        root_cause = (f"বর্তমান আর্দ্রতা ({humidity}%) ও তাপমাত্রা ({temp}°C) {cause_bn} রোগ ছড়ানোর জন্য অনুকূল হতে পারে; পাতা ভেজা থাকলে সংক্রমণ দ্রুত বাড়ে।"
+                      if bn else f"Current humidity ({humidity}%) and temperature ({temp}°C) can favour {cause_en} disease; wet foliage speeds up infection.")
+    else:
+        root_cause = ""
+
+    # Optional prose from the text model; it may not name any chemical (that part stays ours)
+    if GROQ_API_KEY and sure:
+        try:
+            from groq import Groq
+            import asyncio
+            client = Groq(api_key=GROQ_API_KEY)
+            ask = (
+                f"Crop: {target_crop}. Organ: {organ_name_bn}. Diagnosis from the photo: {dx['name_en']} "
+                f"({dx['pathogen'] or 'cause unknown'}), a {cause_en} problem. Visible: {choice['visible_symptoms']}. "
+                f"Weather: {temp}°C, {humidity}% humidity. Write for a Bangladeshi smallholder farmer in "
+                f"{'Bengali' if bn else 'English'}. Reply JSON with keys 'description' (2-3 sentences: what this "
+                f"problem is and its typical signs) and 'root_cause' (1-2 sentences: how weather or field "
+                f"conditions favour it). Do NOT mention any pesticide, fungicide, chemical or brand name."
+            )
+            completion = await asyncio.to_thread(
+                client.chat.completions.create, model=GROQ_LLM_MODEL,
+                messages=[{"role": "user", "content": ask}],
+                response_format={"type": "json_object"}, temperature=0.2)
+            prose = json.loads(completion.choices[0].message.content)
+            if isinstance(prose, dict):
+                note = ("এটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
+                        else "It is not in our verified disease list, so general guidance is given below.")
+                if prose.get("description"):
+                    description = f"{str(prose['description']).strip()} {note}"
+                if prose.get("root_cause"):
+                    root_cause = str(prose["root_cause"]).strip()
+        except Exception as e:
+            logger.warning(f"Groq prose for unlisted disease failed: {e}")
+
+    meds = g["medicines"]
+    if meds:
+        header = ("এই রোগের জন্য নির্দিষ্ট ওষুধ আমাদের তালিকায় নেই। এই ধরনের রোগে সাধারণভাবে ব্যবহৃত, তালিকাভুক্ত ওষুধ:"
+                  if bn else "No disease-specific medicine is in our list. Commonly used, listed products for this type of problem:")
+        chem = header + "\n\n" + "\n\n".join(_medicine_lines(meds, language))
+    else:
+        chem = ("অনুমানে কোনো রাসায়নিক স্প্রে করবেন না। সঠিক ওষুধের জন্য উপসহকারী কৃষি কর্মকর্তাকে দেখান।"
+                if bn else "Do not spray any chemical on a guess. Ask your local agriculture officer for the right product.")
+
+    crop_display = target_crop if target_crop != "Auto-Deduce from Visual Profile" else ("অজানা ফসল" if bn else "Unknown crop")
+    return {
+        "id": "unlisted",
+        "name": name,
+        "cropType": crop_display,
+        "plantPart": organ_name_bn if bn else f"{part_key.capitalize()} ({organ_name_bn})",
+        "pathogen": dx["pathogen"] if sure else "",
+        "severity": severity,
+        "damagePercentage": damage_pct,
+        "description": description,
+        "root_cause": root_cause,
+        "organicRemedy": g["organic_bn"] if bn else g["organic_en"],
+        "chemicalRemedy": chem,
+        "commercialMedicines": meds,
+        "phiDays": g["phi_days"],
+        "sprayAdvice": g["spray_bn"] if bn else g["spray_en"],
+        "possibleDiseases": [],
+        "visibleSymptoms": choice["visible_symptoms"],
+        "inDatabase": False,
+        "causeType": g["cause_type"],
+    }
 
 
 async def diagnose_pathology_with_ai(
@@ -660,8 +796,18 @@ async def diagnose_pathology_with_ai(
     ranked = rank_candidates(candidates, cv_metrics.get("lesion_features"), part_key, top_k=len(candidates))
     if ranked:
         candidates = [r["disease"] for r in ranked]
-    choice = await pick_disease_with_vision(image_bytes, candidates[:5], target_crop, organ_name_bn,
+    choice = await pick_disease_with_vision(image_bytes, candidates[:12], target_crop, organ_name_bn,
                                             cv_metrics.get("lesion_features")) if image_bytes else None
+    if choice and not choice["ranked"]:
+        if choice["diagnosis"]["cause_type"] != "healthy":
+            # The AI recognised a problem that is not in our verified dataset: name it, but give
+            # only class-level, dataset-backed advice instead of a look-alike disease's medicine
+            logger.info("Disease not in dataset: %s (%s) on %s", choice["diagnosis"]["name_en"],
+                        choice["diagnosis"]["cause_type"], target_crop)
+            return await build_unlisted_result(
+                choice, target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
+                severity=severity, damage_pct=damage_pct, temp=temp, humidity=humidity, language=language)
+        choice = None      # the AI saw no disease although the detector did: keep the symptom ranking
     possible = _possible_diseases(ranked, choice, language)
     if choice:
         picked = next(c for c in candidates if c["id"] == choice["ranked"][0]["id"])
@@ -739,6 +885,7 @@ async def diagnose_pathology_with_ai(
                 res["pathogen"] = top.get("pathogen") or res.get("pathogen")
             res["possibleDiseases"] = possible
             res["visibleSymptoms"] = choice["visible_symptoms"] if choice else ""
+            res["inDatabase"] = True
             res["severity"] = severity
             res["damagePercentage"] = damage_pct
             res["plantPart"] = organ_name_bn
@@ -852,4 +999,5 @@ async def diagnose_pathology_with_ai(
         "sprayAdvice": spray_text,
         "possibleDiseases": possible,
         "visibleSymptoms": choice["visible_symptoms"] if choice else "",
+        "inDatabase": True,
     }

@@ -460,6 +460,17 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             </div>
           </div>
 
+          {diagnosisResult.inDatabase === false && (
+            <div className="unlisted-banner mt-3">
+              <AlertTriangle size={18} />
+              <span>
+                {language === 'bn'
+                  ? 'এই রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই। এআই ছবি দেখে নাম শনাক্ত করেছে, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                  : 'This disease is not in our verified list. The AI named it from the photo, so general guidance is shown instead of a disease-specific medicine. Ask your local agriculture officer before spraying.'}
+              </span>
+            </div>
+          )}
+
           <div className="grid-2 mt-4">
             <div className="data-item">
               <span className="data-label">{language === 'bn' ? 'শনাক্তকৃত ফসল' : 'Diagnosed Crop'}</span>
@@ -547,9 +558,13 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                   <div className="remedy-title flex items-center justify-between text-blue-900 font-bold mb-2.5">
                     <div className="flex items-center gap-2">
                       <FlaskConical size={18} className="text-blue-600" />
-                      <span className="text-base font-bold">{language === 'bn' ? 'অনুমোদিত রাসায়নিক ও ছত্রাকনাশক' : 'Chemical Control'}</span>
+                      <span className="text-base font-bold">
+                        {diagnosisResult.inDatabase === false
+                          ? (language === 'bn' ? 'সাধারণ রাসায়নিক পরামর্শ' : 'General Chemical Guidance')
+                          : (language === 'bn' ? 'অনুমোদিত রাসায়নিক ও ছত্রাকনাশক' : 'Chemical Control')}
+                      </span>
                     </div>
-                    {diagnosisResult.phiDays && (
+                    {diagnosisResult.phiDays > 0 && (
                       <span className="text-xs px-2.5 py-0.5 rounded font-semibold bg-blue-100 text-blue-900 border border-blue-300">
                         {language === 'bn' ? `নিরাপদ বিরতি (PHI): ${toBengaliDigits(diagnosisResult.phiDays)} দিন` : `PHI: ${diagnosisResult.phiDays} Days`}
                       </span>

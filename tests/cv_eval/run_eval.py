@@ -194,6 +194,11 @@ def run_labelled(name, report):
     print(f"  disease name correct (top-1):      {pct(len(named), len(nameable))}   (healthy counts as a name)")
     print(f"  listed disease named, top-1:       {pct(len(detected_named), len(detected))}")
     print(f"  listed disease in top-3:           {pct(len([o for o in in_top3 if o in detected]), len(detected))}")
+    unlisted = [o for o in out if o["truth"] == "unlisted" and o["severity"] != "Healthy"]
+    said_unlisted = [o for o in unlisted if o["predicted"] == "unlisted"]
+    wrongly_unlisted = [o for o in detected if o["predicted"] == "unlisted"]
+    print(f"  unlisted disease -> 'not in list': {pct(len(said_unlisted), len(unlisted))}   (needs --use-groq)")
+    print(f"  listed disease -> 'not in list':   {pct(len(wrongly_unlisted), len(detected))}   (lower is better)")
     if with_mask:
         for k in ("iou", "precision", "recall"):
             print(f"  lesion mask {k:9s} (mean):       {np.mean([o[k] for o in with_mask]):.2f}")
