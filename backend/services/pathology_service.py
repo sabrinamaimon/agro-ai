@@ -224,9 +224,10 @@ def format_ground_truth_for_prompt(candidates: List[Dict[str, Any]]) -> str:
     entries = []
     for c in candidates:
         med_lines = []
-        for m in c.get("commercial_medicines", []):
+        from backend.services.medicine_prices import with_live_prices
+        for m in with_live_prices(c.get("commercial_medicines", [])):
             med_lines.append(
-                f"  - Brand: {m.get('brand_name')} | Generic: {m.get('generic_name')} | Company: {m.get('company')} | Dosage (BN): {m.get('dosage_bn')} | Retail Pack Price: ~{m.get('approx_price_bdt')} ৳"
+                f"  - Brand: {m.get('brand_name')} | Generic: {m.get('generic_name')} | Company: {m.get('company')} | Dosage (BN): {m.get('dosage_bn')} | Retail Pack Price: {m.get('approx_price_bdt')} ৳ ({m.get('pack_size', '')}){' live' if m.get('price_is_live') else ' estimate'}"
             )
         meds_str = "\n".join(med_lines)
         entry = (
@@ -415,6 +416,7 @@ def generic_treatment(cause_type: str, disease_name_en: str = "") -> Dict[str, A
                 phi = max(phi, int(source.get("phi_days") or 0))
                 break
     care_bn, care_en = _GENERIC_CARE[cause]
-    return {"cause_type": cause, "medicines": medicines, "phi_days": phi,
+    from backend.services.medicine_prices import with_live_prices
+    return {"cause_type": cause, "medicines": with_live_prices(medicines), "phi_days": phi,
             "organic_bn": care_bn, "organic_en": care_en,
             "spray_bn": _GENERIC_SPRAY[0], "spray_en": _GENERIC_SPRAY[1]}

@@ -1,0 +1,2034 @@
+{
+ "version": "0.1",
+ "note": "Builds backend/data/disease_targets.json and docs/disease_targets.md.\n\nThe target list says, for every disease Onkur should recognise, which public\nimage dataset (and which class folder inside it) can teach and test the model.\n\nstatus:\n  image_data            class confirmed from the dataset's published description\n  check_after_download  dataset likely has it; confirm the class folder after download\n  vision_ai_only        no public images found yet: handled by the vision AI model",
+ "datasets": {
+  "riceleafbd": {
+   "name": "RiceLeafBD (rice, Dhaka fields)",
+   "url": "https://data.mendeley.com/datasets/sjkptpgv79"
+  },
+  "potato_bari": {
+   "name": "Potato Leaf Disease Dataset (BARI Chattogram)",
+   "url": "https://data.mendeley.com/datasets/d5b3fzpw3g"
+  },
+  "plantdoc": {
+   "name": "PlantDoc (field photos)",
+   "url": "https://github.com/pratikkayal/PlantDoc-Dataset"
+  },
+  "plantvillage": {
+   "name": "PlantVillage (lab photos)",
+   "url": "https://github.com/spMohanty/PlantVillage-Dataset"
+  },
+  "mangoleafbd": {
+   "name": "MangoLeafBD",
+   "url": "https://data.mendeley.com/datasets/hxsnvwty3r"
+  },
+  "bananalsd": {
+   "name": "BananaLSD",
+   "url": "https://doaj.org/article/3a4786efac574ee2aadb0be11d903db1"
+  },
+  "citrus_bd": {
+   "name": "Sweet orange leaf dataset (Bangladesh)",
+   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11295629/"
+  },
+  "tea_bd": {
+   "name": "TeaLeafDiseaseBD (one 4.9 GB zip)",
+   "url": "https://data.mendeley.com/datasets/jcvxm4gh7d"
+  },
+  "wheat_bd": {
+   "name": "Disease Dataset of Wheat (Bangladesh)",
+   "url": "https://data.mendeley.com/datasets/5gc7hwydwg"
+  },
+  "maize_bd": {
+   "name": "Maize Leaf Image Dataset (Bangladesh)",
+   "url": "https://data.mendeley.com/datasets/sb4wwjs8bz"
+  },
+  "jute_bd": {
+   "name": "Jute Leaf Disease Classification Dataset",
+   "url": "https://data.mendeley.com/datasets/5294gb7b5p"
+  },
+  "lentil_bd": {
+   "name": "Lentil Plant Disease Image Dataset",
+   "url": "https://data.mendeley.com/datasets/7vb77bz2st"
+  },
+  "multi7_bd": {
+   "name": "Leaf Image Dataset, 7 crops (incl. mung bean)",
+   "url": "https://data.mendeley.com/datasets/hgshn2zg3t"
+  },
+  "betel_bd": {
+   "name": "Comprehensive Betel Leaf Disease Dataset",
+   "url": "https://data.mendeley.com/datasets/vpzkntzjty"
+  },
+  "betel_paan": {
+   "name": "Paan_Pata (betel, Sreemangal)",
+   "url": "https://data.mendeley.com/datasets/47d4txp3dx"
+  },
+  "guava_ugv": {
+   "name": "UGV Guava Leaves Disease Dataset",
+   "url": "https://data.mendeley.com/datasets/cc3rttngdr"
+  },
+  "guavaleafbd": {
+   "name": "GuavaLeafBD",
+   "url": "https://data.mendeley.com/datasets/gtmz34sjvc"
+  },
+  "veghealth14": {
+   "name": "VegHealth14 (14 vegetables, 53 classes)",
+   "url": "https://data.mendeley.com/datasets/c93cpkfb5p"
+  },
+  "bottlegourd_diu": {
+   "name": "Bottle Gourd Leaf Diseases (DIU)",
+   "url": "https://data.mendeley.com/datasets/4tdcmmmmtx"
+  },
+  "vegnet": {
+   "name": "VegNet (cauliflower)",
+   "url": "https://data.mendeley.com/datasets/t5sssfgn2v"
+  }
+ },
+ "targets": [
+  {
+   "id": "rice-blast",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Rice Blast (Pyricularia oryzae)",
+   "name_bn": "ধানের ব্লাস্ট রোগ (পাতা ও শীষ ব্লাস্ট)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "riceleafbd",
+     "cls": "Blast"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "rice-sheath-blight",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Sheath Blight (Rhizoctonia solani)",
+   "name_bn": "ধানের খোল পচা বা শীথ ব্লাইট রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "riceleafbd",
+     "cls": "Sheath Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "rice-tungro",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Rice Tungro Virus",
+   "name_bn": "ধানের টুংরো ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "riceleafbd",
+     "cls": "Tungro"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "rice-narrow-brown-spot",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Rice Narrow Brown Leaf Spot (Cercospora janseana)",
+   "name_bn": "ধানের সরু বাদামী দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "riceleafbd",
+     "cls": "Narrow Brown Spot"
+    }
+   ],
+   "note": "Not the same disease as Brown Spot (Bipolaris); keep them apart."
+  },
+  {
+   "id": "rice-brown-spot",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Rice Brown Spot (Bipolaris oryzae)",
+   "name_bn": "ধানের বাদামী দাগ রোগ (Brown Spot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": "RiceLeafBD has Narrow Brown Spot only; look for a Brown Spot dataset."
+  },
+  {
+   "id": "rice-bacterial-leaf-blight",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Bacterial Leaf Blight (Xanthomonas oryzae)",
+   "name_bn": "ধানের ব্যাকটেরিয়াজনিত পাতা পোড়া (BLB)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": "Look for a Bacterial Leaf Blight dataset."
+  },
+  {
+   "id": "rice-false-smut",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Rice False Smut (Ustilaginoidea virens)",
+   "name_bn": "ধানের ভুয়া ঝুল বা লেদা চিটা রোগ (False Smut)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "rice-brown-planthopper",
+   "crop_en": "Rice",
+   "crop_bn": "ধান",
+   "name_en": "Brown Plant Hopper (Nilaparvata lugens)",
+   "name_bn": "ধানের বাদামী গাছফড়িং (কারেন্ট পোকা / BPH)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "potato-late-blight",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Potato Late Blight (Phytophthora infestans)",
+   "name_bn": "আলুর নাবি ধসা / লেইট ব্লাইট রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "potato_bari",
+     "cls": "Fungal Late Blight"
+    },
+    {
+     "dataset": "plantdoc",
+     "cls": "Potato leaf late blight"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Potato___Late_blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "potato-early-blight",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Potato Early Blight (Alternaria solani)",
+   "name_bn": "আলুর আগাম ধসা / আর্লি ব্লাইট",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Potato leaf early blight"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Potato___Early_blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "potato-leaf-roll",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Potato Leaf Roll Virus (PLRV)",
+   "name_bn": "আলুর পাতা মোড়ানো ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "potato_bari",
+     "cls": "Viral Leaf Roll"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "potato-mosaic-virus",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Potato Mosaic Virus (PVX / PVY)",
+   "name_bn": "আলুর মোজাইক ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "potato_bari",
+     "cls": "Viral PVX"
+    },
+    {
+     "dataset": "potato_bari",
+     "cls": "Viral PVY"
+    }
+   ],
+   "note": "PVX and PVY share one treatment."
+  },
+  {
+   "id": "potato-soft-rot",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Potato Bacterial Soft Rot (Pectobacterium)",
+   "name_bn": "আলুর নরম পচা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "potato_bari",
+     "cls": "Bacterial Soft Rot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "potato-bacterial-wilt",
+   "crop_en": "Potato",
+   "crop_bn": "আলু",
+   "name_en": "Bacterial Wilt (Ralstonia solanacearum)",
+   "name_bn": "আলুর ঢলে পড়া রোগ (ব্যাকটেরিয়াল উইল্ট)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "tomato-late-blight",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Late Blight (Phytophthora infestans)",
+   "name_bn": "টমেটোর নাবি ধসা (Late Blight)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato leaf late blight"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Late_blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-early-blight",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Early Blight (Alternaria solani)",
+   "name_bn": "টমেটোর আগাম ধসা বা আর্লি ব্লাইট রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato Early blight leaf"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Early_blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-leaf-curl",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Leaf Curl Virus (ToLCV)",
+   "name_bn": "টমেটোর পাতা কোঁকড়ানো ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato leaf yellow virus"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Tomato_Yellow_Leaf_Curl_Virus"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-septoria-leaf-spot",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Septoria Leaf Spot",
+   "name_bn": "টমেটোর সেপটোরিয়া পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato Septoria leaf spot"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Septoria_leaf_spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-bacterial-spot",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Bacterial Spot",
+   "name_bn": "টমেটোর ব্যাকটেরিয়াজনিত দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato leaf bacterial spot"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Bacterial_spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-mosaic-virus",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Mosaic Virus",
+   "name_bn": "টমেটোর মোজাইক ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato leaf mosaic virus"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Tomato_mosaic_virus"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-leaf-mold",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Tomato Leaf Mold",
+   "name_bn": "টমেটোর পাতার ছাতা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Tomato mold leaf"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Tomato___Leaf_Mold"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tomato-blossom-end-rot",
+   "crop_en": "Tomato",
+   "crop_bn": "টমেটো",
+   "name_en": "Blossom End Rot (Physiological Calcium Deficiency)",
+   "name_bn": "টমেটোর ব্লসম এন্ড রট (ক্যালসিয়াম ঘাটতি)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "chilli-anthracnose-dieback",
+   "crop_en": "Chilli",
+   "crop_bn": "মরিচ",
+   "name_en": "Chilli Anthracnose & Dieback (Colletotrichum capsici)",
+   "name_bn": "মরিচের ফল পচা ও ডাইব্যাক (Anthracnose)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "chilli anthracnose?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "chilli-leaf-curl-thrips",
+   "crop_en": "Chilli",
+   "crop_bn": "মরিচ",
+   "name_en": "Chilli Leaf Curl & Murda Disease (Thrips & Mites)",
+   "name_bn": "মরিচের পাতা কোঁকড়ানো (মাকড় ও থ্রিপস আক্রমণ)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "chilli leaf curl?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "chilli-powdery-mildew",
+   "crop_en": "Chilli",
+   "crop_bn": "মরিচ",
+   "name_en": "Chilli Powdery Mildew (Leveillula taurica)",
+   "name_bn": "মরিচের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "chilli powdery mildew?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "chilli-bacterial-spot",
+   "crop_en": "Chilli",
+   "crop_bn": "মরিচ",
+   "name_en": "Chilli / Pepper Bacterial Leaf Spot",
+   "name_bn": "মরিচের ব্যাকটেরিয়াজনিত পাতার দাগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Bell_pepper leaf spot"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Pepper,_bell___Bacterial_spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "brinjal-phomopsis-blight",
+   "crop_en": "Brinjal / Eggplant",
+   "crop_bn": "বেগুন",
+   "name_en": "Phomopsis Blight & Fruit Rot (Phomopsis vexans)",
+   "name_bn": "বেগুনের ফোমপসিস ব্লাইট ও ফল পচা",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "eggplant phomopsis?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "brinjal-shoot-and-fruit-borer",
+   "crop_en": "Brinjal / Eggplant",
+   "crop_bn": "বেগুন",
+   "name_en": "Brinjal Shoot and Fruit Borer (Leucinodes orbonalis)",
+   "name_bn": "বেগুনের ডগা ও ফল ছিদ্রকারী পোকা",
+   "kind": "pest",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "eggplant shoot and fruit borer?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "cucumber-downy-mildew",
+   "crop_en": "Cucumber",
+   "crop_bn": "শসা",
+   "name_en": "Cucumber Downy Mildew (Pseudoperonospora cubensis)",
+   "name_bn": "শসার ডাউনি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "cucumber downy mildew?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "cucumber-powdery-mildew",
+   "crop_en": "Cucumber",
+   "crop_bn": "শসা",
+   "name_en": "Cucumber Powdery Mildew (Podosphaera xanthii)",
+   "name_bn": "শসার পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "cucumber powdery mildew?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "cucumber-fruit-fly",
+   "crop_en": "Cucumber",
+   "crop_bn": "শসা",
+   "name_en": "Cucumber Fruit Fly (Bactrocera cucurbitae)",
+   "name_bn": "শসার মাছি পোকা (Fruit Fly)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "bottlegourd-anthracnose",
+   "crop_en": "Bottle Gourd",
+   "crop_bn": "লাউ",
+   "name_en": "Bottle Gourd Anthracnose (Colletotrichum lagenarium)",
+   "name_bn": "লাউয়ের এ্যানথ্রাকনোজ ও পাতার ক্ষত রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "bottlegourd_diu",
+     "cls": "anthracnose?"
+    },
+    {
+     "dataset": "veghealth14",
+     "cls": "bottle gourd anthracnose?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bottlegourd-powdery-mildew",
+   "crop_en": "Bottle Gourd",
+   "crop_bn": "লাউ",
+   "name_en": "Bottle Gourd Powdery Mildew (Podosphaera xanthii)",
+   "name_bn": "লাউয়ের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "bottlegourd_diu",
+     "cls": "powdery mildew?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bottlegourd-downy-mildew",
+   "crop_en": "Bottle Gourd",
+   "crop_bn": "লাউ",
+   "name_en": "Bottle Gourd Downy Mildew",
+   "name_bn": "লাউয়ের ডাউনি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "bottlegourd_diu",
+     "cls": "Downy Mildew"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bottlegourd-red-pumpkin-beetle",
+   "crop_en": "Bottle Gourd",
+   "crop_bn": "লাউ",
+   "name_en": "Red Pumpkin Beetle (Aulacophora foveicollis)",
+   "name_bn": "লাউয়ের লাল বিটল পোকা (Red Pumpkin Beetle)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "bottlegourd_diu",
+     "cls": "red pumpkin beetle?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bittergourd-fruit-fly",
+   "crop_en": "Bitter Gourd",
+   "crop_bn": "করলা",
+   "name_en": "Bitter Gourd Fruit Fly (Bactrocera cucurbitae)",
+   "name_bn": "করলার ফল মাছি পোকা (Fruit Fly)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "okra-yellow-vein-mosaic",
+   "crop_en": "Okra (Ladyfinger)",
+   "crop_bn": "ঢ্যাঁড়শ",
+   "name_en": "Okra Yellow Vein Mosaic Virus (Bhendi YVMV)",
+   "name_bn": "ঢ্যাঁড়শের হলুদ শিরা মোজাইক ভাইরাস (YVMV)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Ladies finger/Yellow Vein Mosaic Virus (YVMV)"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "okra-cercospora-leaf-spot",
+   "crop_en": "Okra (Ladyfinger)",
+   "crop_bn": "ঢ্যাঁড়শ",
+   "name_en": "Okra Cercospora Leaf Spot",
+   "name_bn": "ঢ্যাঁড়শের সারকোস্পোরা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Ladies finger/Cercospora Leaf Spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "okra-leaf-curl",
+   "crop_en": "Okra (Ladyfinger)",
+   "crop_bn": "ঢ্যাঁড়শ",
+   "name_en": "Okra Leaf Curl Virus",
+   "name_bn": "ঢ্যাঁড়শের পাতা কোঁকড়ানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Ladies finger/Leaf curl"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bittergourd-downy-mildew",
+   "crop_en": "Bitter Gourd",
+   "crop_bn": "করলা",
+   "name_en": "Bitter Gourd Downy Mildew",
+   "name_bn": "করলার ডাউনি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Bitter gourd/Downy Mildew"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "bittergourd-mosaic-leaf-curl",
+   "crop_en": "Bitter Gourd",
+   "crop_bn": "করলা",
+   "name_en": "Bitter Gourd Mosaic / Leaf Curl Virus",
+   "name_bn": "করলার মোজাইক ও পাতা কোঁকড়ানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Bitter gourd/Leaf curl (Mosaic virus)"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "brinjal-cercospora-leaf-spot",
+   "crop_en": "Brinjal / Eggplant",
+   "crop_bn": "বেগুন",
+   "name_en": "Brinjal Cercospora Leaf Spot",
+   "name_bn": "বেগুনের সারকোস্পোরা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Brinjal/Cercospora Leaf Spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "brinjal-early-blight",
+   "crop_en": "Brinjal / Eggplant",
+   "crop_bn": "বেগুন",
+   "name_en": "Brinjal Early Blight (Alternaria)",
+   "name_bn": "বেগুনের আগাম ধসা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Brinjal/Early blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "brinjal-leaf-curl",
+   "crop_en": "Brinjal / Eggplant",
+   "crop_bn": "বেগুন",
+   "name_en": "Brinjal Leaf Curl Virus",
+   "name_bn": "বেগুনের পাতা কোঁকড়ানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Brinjal/Leaf curl"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "sesame-bacterial-leaf-spot",
+   "crop_en": "Sesame (Til)",
+   "crop_bn": "তিল",
+   "name_en": "Sesame Bacterial Leaf Spot (Pseudomonas sesami)",
+   "name_bn": "তিলের ব্যাকটেরিয়াজনিত পাতার দাগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Sesame/Bacterial leaf spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "sesame-leaf-curl",
+   "crop_en": "Sesame (Til)",
+   "crop_bn": "তিল",
+   "name_en": "Sesame Leaf Curl",
+   "name_bn": "তিলের পাতা কোঁকড়ানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Sesame/Leaf curl"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "sesame-caterpillar",
+   "crop_en": "Sesame (Til)",
+   "crop_bn": "তিল",
+   "name_en": "Sesame Leaf-eating Caterpillar",
+   "name_bn": "তিলের পাতা খেকো শুঁয়োপোকা",
+   "kind": "pest",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Sesame/caterpillars"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mungbean-caterpillar",
+   "crop_en": "Mung Bean",
+   "crop_bn": "মুগ",
+   "name_en": "Mung Bean Leaf-eating Caterpillar",
+   "name_bn": "মুগের পাতা খেকো শুঁয়োপোকা",
+   "kind": "pest",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Mung bean/caterpillars"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "okra-shoot-and-fruit-borer",
+   "crop_en": "Okra (Ladyfinger)",
+   "crop_bn": "ঢ্যাঁড়শ",
+   "name_en": "Okra Shoot & Fruit Borer (Earias vittella)",
+   "name_bn": "ঢ্যাঁড়শের ডগা ও ফল ছিদ্রকারী পোকা",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "cabbage-black-rot",
+   "crop_en": "Cauliflower & Cabbage",
+   "crop_bn": "ফুলকপি ও বাঁধাকপি",
+   "name_en": "Cabbage & Cauliflower Black Rot (Xanthomonas campestris)",
+   "name_bn": "কপির কালো পচা রোগ (Black Rot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "vegnet",
+     "cls": "Black Rot?"
+    },
+    {
+     "dataset": "veghealth14",
+     "cls": "cauliflower/cabbage black rot?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "cabbage-diamondback-moth",
+   "crop_en": "Cabbage",
+   "crop_bn": "বাঁধাকপি",
+   "name_en": "Diamondback Moth (Plutella xylostella)",
+   "name_bn": "বাঁধাকপির ডায়মন্ডব্যাক মথ / লেদা পোকা (DBM)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "veghealth14",
+     "cls": "cabbage diamondback moth?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-anthracnose",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Anthracnose (Colletotrichum gloeosporioides)",
+   "name_bn": "আমের এ্যানথ্রাকনোজ ও ফল পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Anthracnose"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-dieback",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Dieback (Lasiodiplodia theobromae)",
+   "name_bn": "আমের ডাইব্যাক বা ডাল শুকিয়ে যাওয়া",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Die Back"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-powdery-mildew",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Powdery Mildew (Oidium mangiferae)",
+   "name_bn": "আমের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Powdery Mildew"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-bacterial-canker",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Bacterial Canker",
+   "name_bn": "আমের ব্যাকটেরিয়াজনিত ক্যাংকার রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Bacterial Canker"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-sooty-mould",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Sooty Mould",
+   "name_bn": "আমের শুটি মোল্ড বা কালো ছত্রাক",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Sooty Mould"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-gall-midge",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Leaf Gall Midge",
+   "name_bn": "আমের পাতার গল মাছি",
+   "kind": "pest",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Gall Midge"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "mango-cutting-weevil",
+   "crop_en": "Mango",
+   "crop_bn": "আম",
+   "name_en": "Mango Leaf Cutting Weevil",
+   "name_bn": "আমের পাতা কাটা উইভিল পোকা",
+   "kind": "pest",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "mangoleafbd",
+     "cls": "Cutting Weevil"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "banana-sigatoka",
+   "crop_en": "Banana",
+   "crop_bn": "কলা",
+   "name_en": "Banana Sigatoka Leaf Spot (Pseudocercospora fijiensis)",
+   "name_bn": "কলার সিগাটোকা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "bananalsd",
+     "cls": "Sigatoka"
+    }
+   ],
+   "note": "Banana Leaf Disease Dataset of Bangladesh (wzshm7ky49) is unavailable on Mendeley (HTTP 451, 11 Dec 2026)."
+  },
+  {
+   "id": "banana-panama-wilt",
+   "crop_en": "Banana",
+   "crop_bn": "কলা",
+   "name_en": "Banana Panama Wilt (Fusarium oxysporum f. sp. cubense)",
+   "name_bn": "কলার পানামা বা ফিউজেরিয়াম ঢলে পড়া রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": "Only the unavailable Bangladesh banana dataset had Panama images."
+  },
+  {
+   "id": "banana-cordana-leaf-spot",
+   "crop_en": "Banana",
+   "crop_bn": "কলা",
+   "name_en": "Banana Cordana Leaf Spot",
+   "name_bn": "কলার কর্ডানা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "check_after_download",
+   "sources": [
+    {
+     "dataset": "bananalsd",
+     "cls": "Cordana"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "lemon-citrus-canker",
+   "crop_en": "Lemon (Lime)",
+   "crop_bn": "লেবু",
+   "name_en": "Citrus Canker (Xanthomonas axonopodis pv. citri)",
+   "name_bn": "লেবুর ক্যানকার রোগ (Citrus Canker)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "citrus_bd",
+     "cls": "Citrus canker"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "citrus-greening-hlb",
+   "crop_en": "Malta / Orange",
+   "crop_bn": "মাল্টা ও কমলা",
+   "name_en": "Citrus Greening / Huanglongbing (Candidatus Liberibacter)",
+   "name_bn": "লেবুজাতীয় ফসলের গ্রিনিং বা সাইট্রাস গ্রিনিং রোগ (HLB)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "citrus_bd",
+     "cls": "Citrus greening"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "wheat-blast",
+   "crop_en": "Wheat",
+   "crop_bn": "গম",
+   "name_en": "Wheat Blast (Magnaporthe oryzae pathotype Triticum)",
+   "name_bn": "গমের ব্লাস্ট রোগ (Wheat Blast)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "wheat_bd",
+     "cls": "Wheat Blast"
+    }
+   ],
+   "note": "The dataset has 4 more wheat classes: check them after download."
+  },
+  {
+   "id": "maize-maydis-leaf-blight",
+   "crop_en": "Maize (Corn)",
+   "crop_bn": "ভুট্টা",
+   "name_en": "Maize Maydis Leaf Blight (Bipolaris maydis)",
+   "name_bn": "ভুট্টার পাতা ঝলসানো রোগ (মেইডিস ব্লাইট)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "maize_bd",
+     "cls": "Southern Corn Leaf Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "maize-northern-leaf-blight",
+   "crop_en": "Maize (Corn)",
+   "crop_bn": "ভুট্টা",
+   "name_en": "Maize Northern Leaf Blight (Turcicum)",
+   "name_bn": "ভুট্টার টারসিকাম পাতা ঝলসানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "maize_bd",
+     "cls": "Northern Corn Leaf Blight"
+    },
+    {
+     "dataset": "plantdoc",
+     "cls": "Corn leaf blight"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Corn_(maize)___Northern_Leaf_Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "maize-common-rust",
+   "crop_en": "Maize (Corn)",
+   "crop_bn": "ভুট্টা",
+   "name_en": "Maize Common Rust",
+   "name_bn": "ভুট্টার মরিচা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Corn rust leaf"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Corn_(maize)___Common_rust_"
+    },
+    {
+     "dataset": "maize_bd",
+     "cls": "rust?"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "maize-gray-leaf-spot",
+   "crop_en": "Maize (Corn)",
+   "crop_bn": "ভুট্টা",
+   "name_en": "Maize Gray Leaf Spot",
+   "name_bn": "ভুট্টার ধূসর পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "plantdoc",
+     "cls": "Corn Gray leaf spot"
+    },
+    {
+     "dataset": "plantvillage",
+     "cls": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "maize-fall-armyworm",
+   "crop_en": "Maize",
+   "crop_bn": "ভুট্টা",
+   "name_en": "Fall Armyworm (Spodoptera frugiperda)",
+   "name_bn": "ভুট্টার ফল আর্মিওয়ার্ম পোকা",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "tea-red-rust",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Red Rust (Cephaleuros virescens)",
+   "name_bn": "চা গাছের লাল মরিচা রোগ (Red Rust)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Red Rust"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tea-mosquito-bug",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Mosquito Bug (Helopeltis theivora)",
+   "name_bn": "চা মশা বা হেলোপেলটিস পোকা (Tea Mosquito Bug)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Helopelties"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tea-brown-blight",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Brown Blight",
+   "name_bn": "চায়ের বাদামী ঝলসানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Brown Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tea-gray-blight",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Gray Blight",
+   "name_bn": "চায়ের ধূসর ঝলসানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Gray Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tea-algal-leaf-spot",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Algal Leaf Spot",
+   "name_bn": "চায়ের শৈবালজনিত পাতার দাগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Algal leaf spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "tea-red-spider-mite",
+   "crop_en": "Tea",
+   "crop_bn": "চা",
+   "name_en": "Tea Red Spider Mite",
+   "name_bn": "চায়ের লাল মাকড়",
+   "kind": "pest",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "tea_bd",
+     "cls": "Red Spider"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "jute-cercospora-leaf-spot",
+   "crop_en": "Jute",
+   "crop_bn": "পাট",
+   "name_en": "Jute Cercospora Leaf Spot",
+   "name_bn": "পাটের সারকোস্পোরা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "jute_bd",
+     "cls": "Cercospora leaf spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "jute-golden-mosaic",
+   "crop_en": "Jute",
+   "crop_bn": "পাট",
+   "name_en": "Jute Golden Mosaic Virus",
+   "name_bn": "পাটের সোনালি মোজাইক ভাইরাস রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "jute_bd",
+     "cls": "Golden mosaic"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "jute-stem-rot",
+   "crop_en": "Jute",
+   "crop_bn": "পাট",
+   "name_en": "Jute Stem Rot (Macrophomina phaseolina)",
+   "name_bn": "পাটের কাণ্ড পচা রোগ (Stem Rot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "jute-yellow-mite",
+   "crop_en": "Jute",
+   "crop_bn": "পাট",
+   "name_en": "Jute Yellow Mite (Polyphagotarsonemus latus)",
+   "name_bn": "পাটের হলুদ মাকড় বা ঘোড়া পোকা",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "lentil-rust",
+   "crop_en": "Lentil (Masur)",
+   "crop_bn": "মসুর",
+   "name_en": "Lentil Rust",
+   "name_bn": "মসুরের মরিচা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "lentil_bd",
+     "cls": "Lentil Rust"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "lentil-ascochyta-blight",
+   "crop_en": "Lentil (Masur)",
+   "crop_bn": "মসুর",
+   "name_en": "Lentil Ascochyta Blight",
+   "name_bn": "মসুরের এসকোকাইটা ব্লাইট রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "lentil_bd",
+     "cls": "Ascochyta Blight"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "lentil-powdery-mildew",
+   "crop_en": "Lentil (Masur)",
+   "crop_bn": "মসুর",
+   "name_en": "Lentil Powdery Mildew",
+   "name_bn": "মসুরের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "lentil_bd",
+     "cls": "Powdery Mildew"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "lentil-stemphylium-blight",
+   "crop_en": "Lentil (Masur)",
+   "crop_bn": "মসুর",
+   "name_en": "Lentil Stemphylium Blight (Stemphylium botryosum)",
+   "name_bn": "মসুরের স্টেমফিলিয়াম ব্লাইট বা ঝলসানো রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "mungbean-yellow-mosaic",
+   "crop_en": "Mung Bean",
+   "crop_bn": "মুগ",
+   "name_en": "Mungbean Yellow Mosaic Virus (MYMV)",
+   "name_bn": "মুগের হলুদ মোজাইক ভাইরাস রোগ (MYMV)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": "multi7_bd has only 12 original photos: too few to train or test."
+  },
+  {
+   "id": "mungbean-leaf-curl",
+   "crop_en": "Mung Bean",
+   "crop_bn": "মুগ",
+   "name_en": "Mung Bean Leaf Curl",
+   "name_bn": "মুগের পাতা কোঁকড়ানো রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "multi7_bd",
+     "cls": "Mung bean/Leaf curll"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "betelleaf-foot-and-leaf-rot",
+   "crop_en": "Betel Leaf",
+   "crop_bn": "পান",
+   "name_en": "Betel Vine Foot & Leaf Rot (Phytophthora parasitica)",
+   "name_bn": "পানের গোড়া পচা ও ডাঁটা পচা রোগ (Foot & Leaf Rot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "betel_bd",
+     "cls": "Leaf Rot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "betelleaf-leaf-spot",
+   "crop_en": "Betel Leaf",
+   "crop_bn": "পান",
+   "name_en": "Betel Leaf Spot",
+   "name_bn": "পানের পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "betel_bd",
+     "cls": "Leaf Spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "betelleaf-anthracnose",
+   "crop_en": "Betel Leaf",
+   "crop_bn": "পান",
+   "name_en": "Betel Leaf Anthracnose",
+   "name_bn": "পানের এ্যানথ্রাকনোজ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "betel_paan",
+     "cls": "Anthracnose"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-red-rust",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Red Rust (algal)",
+   "name_bn": "পেয়ারার লাল মরিচা রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "guava_ugv",
+     "cls": "Rust"
+    },
+    {
+     "dataset": "guavaleafbd",
+     "cls": "Red Rust"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-canker",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Canker",
+   "name_bn": "পেয়ারার ক্যাংকার রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "guava_ugv",
+     "cls": "Canker"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-leaf-spot",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Leaf Spot",
+   "name_bn": "পেয়ারার পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "guava_ugv",
+     "cls": "Leaf Spot"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-leaf-curl",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Leaf Curling",
+   "name_bn": "পেয়ারার পাতা কোঁকড়ানো",
+   "kind": "disease",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "guava_ugv",
+     "cls": "Curling"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-nutrient-deficiency",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Nutrient Deficiency",
+   "name_bn": "পেয়ারার পুষ্টির অভাবজনিত সমস্যা",
+   "kind": "physiological",
+   "in_db": false,
+   "status": "image_data",
+   "sources": [
+    {
+     "dataset": "guava_ugv",
+     "cls": "Nutritional Deficiency"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "guava-wilt",
+   "crop_en": "Guava",
+   "crop_bn": "পেয়ারা",
+   "name_en": "Guava Wilt (Fusarium oxysporum f. sp. psidii)",
+   "name_bn": "পেয়ারার ঢলে পড়া রোগ (Guava Wilt)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "mustard-alternaria-blight",
+   "crop_en": "Mustard",
+   "crop_bn": "সরিষা",
+   "name_en": "Mustard Alternaria Blight (Alternaria brassicae)",
+   "name_bn": "সরিষার পাতা ও শুঁটি ঝলসানো রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "mustard-aphid",
+   "crop_en": "Mustard",
+   "crop_bn": "সরিষা",
+   "name_en": "Mustard Aphid (Lipaphis erysimi)",
+   "name_bn": "সরিষার জাব পোকা (Mustard Aphid)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "onion-purple-blotch",
+   "crop_en": "Onion",
+   "crop_bn": "পেঁয়াজ",
+   "name_en": "Onion Purple Blotch (Alternaria porri)",
+   "name_bn": "পেঁয়াজের বেগুনী দাগ রোগ (Purple Blotch)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "countrybean-anthracnose",
+   "crop_en": "Country Bean",
+   "crop_bn": "শিম",
+   "name_en": "Country Bean Anthracnose (Colletotrichum lindemuthianum)",
+   "name_bn": "শিমের এ্যানথ্রাকনোজ ও শুঁটি পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "countrybean-aphid",
+   "crop_en": "Country Bean",
+   "crop_bn": "শিম",
+   "name_en": "Bean Aphid (Aphis craccivora)",
+   "name_bn": "শিমের কালো জাব পোকা (Bean Aphid)",
+   "kind": "pest",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "papaya-ringspot-virus",
+   "crop_en": "Papaya",
+   "crop_bn": "পেঁপে",
+   "name_en": "Papaya Ringspot Virus (PRSV)",
+   "name_bn": "পেঁপের রিং স্পট ভাইরাস রোগ (PRSV)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "papaya-anthracnose",
+   "crop_en": "Papaya",
+   "crop_bn": "পেঁপে",
+   "name_en": "Papaya Anthracnose (Colletotrichum gloeosporioides)",
+   "name_bn": "পেঁপের এ্যানথ্রাকনোজ ও ফল পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "watermelon-gummy-stem-blight",
+   "crop_en": "Watermelon",
+   "crop_bn": "তরমুজ",
+   "name_en": "Watermelon Gummy Stem Blight (Didymella bryoniae)",
+   "name_bn": "তরমুজের আঠা ঝরা ও লতা পচা (Gummy Stem Blight)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "groundnut-tikka-disease",
+   "crop_en": "Groundnut (Peanut)",
+   "crop_bn": "চীনাবাদাম",
+   "name_en": "Groundnut Tikka Leaf Spot (Cercospora arachidicola / C. personata)",
+   "name_bn": "চীনাবাদামের টিক্কা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "ginger-rhizome-rot",
+   "crop_en": "Ginger",
+   "crop_bn": "আদা",
+   "name_en": "Ginger Soft / Rhizome Rot (Pythium aphanidermatum)",
+   "name_bn": "আদার কন্দ পচা বা নরম পচা রোগ (Rhizome Rot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "turmeric-leaf-spot",
+   "crop_en": "Turmeric",
+   "crop_bn": "হলুদ",
+   "name_en": "Turmeric Leaf Spot (Taphrina maculans / Colletotrichum)",
+   "name_bn": "হলুদের পাতার দাগ রোগ (Leaf Spot / Blight)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "garlic-purple-blotch",
+   "crop_en": "Garlic",
+   "crop_bn": "রসুন",
+   "name_en": "Garlic Purple Blotch (Alternaria porri)",
+   "name_bn": "রসুনের বেগুনী দাগ রোগ (Purple Blotch)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "pointedgourd-foot-rot",
+   "crop_en": "Pointed Gourd",
+   "crop_bn": "পটল",
+   "name_en": "Pointed Gourd Vine Rot (Phytophthora melongenae)",
+   "name_bn": "পটলের গোড়া ও লতা পচা রোগ (Foot & Vine Rot)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "dragonfruit-anthracnose-canker",
+   "crop_en": "Dragon Fruit",
+   "crop_bn": "ড্রাগন ফল",
+   "name_en": "Dragon Fruit Stem Canker & Anthracnose (Neoscytalidium dimidiatum)",
+   "name_bn": "ড্রাগন ফলের কাণ্ড পচা ও ক্যানকার রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "pomegranate-bacterial-blight",
+   "crop_en": "Pomegranate",
+   "crop_bn": "ডালিম",
+   "name_en": "Pomegranate Bacterial Blight (Xanthomonas axonopodis pv. punicae)",
+   "name_bn": "ডালিমের ব্যাকটেরিয়াজনিত ব্লাইট বা তৈলাক্ত দাগ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "jujube-powdery-mildew",
+   "crop_en": "Plum (Jujube)",
+   "crop_bn": "কুল/বরই",
+   "name_en": "Jujube Powdery Mildew (Oidium ziziphi)",
+   "name_bn": "কুলের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "litchi-downy-blight",
+   "crop_en": "Litchi",
+   "crop_bn": "লিচু",
+   "name_en": "Litchi Downy Blight / Fruit Rot (Peronophythora litchii)",
+   "name_bn": "লিচুর ফল পচা ও ডাউনি ব্লাইট রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "coconut-bud-rot",
+   "crop_en": "Coconut",
+   "crop_bn": "নারিকেল",
+   "name_en": "Coconut Bud Rot (Phytophthora palmivora)",
+   "name_bn": "নারিকেলের কুঁড়ি ও মাথা পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "pineapple-heart-rot",
+   "crop_en": "Pineapple",
+   "crop_bn": "আনারস",
+   "name_en": "Pineapple Heart Rot / Top Rot (Phytophthora nicotianae)",
+   "name_bn": "আনারসের কান্ড ও কুঁড়ি পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "sunflower-alternaria-blight",
+   "crop_en": "Sunflower",
+   "crop_bn": "সূর্যমুখী",
+   "name_en": "Sunflower Alternaria Blight (Alternaria helianthi)",
+   "name_bn": "সূর্যমুখীর পাতা ঝলসানো ও মাথা পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "chickpea-ascochyta-blight",
+   "crop_en": "Chickpea (Chola)",
+   "crop_bn": "ছোলা",
+   "name_en": "Chickpea Ascochyta Blight (Ascochyta rabiei)",
+   "name_bn": "ছোলার পাতা ও শুঁটি ঝলসানো রোগ (ব্লাইট)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "sesame-phyllody",
+   "crop_en": "Sesame (Til)",
+   "crop_bn": "তিল",
+   "name_en": "Sesame Phyllody (Phytoplasma)",
+   "name_bn": "তিলের ফাইলোডি বা ফুল বিকৃতি রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "grasspea-downy-mildew",
+   "crop_en": "Grass Pea (Khesari)",
+   "crop_bn": "খেসারি",
+   "name_en": "Grass Pea Downy Mildew (Peronospora viciae)",
+   "name_bn": "খেসারির ডাউনি মিলডিউ বা পাতা পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "blackgram-cercospora-leaf-spot",
+   "crop_en": "Black Gram",
+   "crop_bn": "মাষকলাই",
+   "name_en": "Black Gram Cercospora Leaf Spot (Cercospora cruenta)",
+   "name_bn": "মাষকলাইয়ের সারকোস্পোরা পাতার দাগ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "hogplum-anthracnose",
+   "crop_en": "Hog Plum",
+   "crop_bn": "আমড়া",
+   "name_en": "Hog Plum Anthracnose (Colletotrichum gloeosporioides)",
+   "name_bn": "আমড়ার ক্ষত ও ফল পচা রোগ (এ্যানথ্রাকনোজ)",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "grape-downy-mildew",
+   "crop_en": "Grape",
+   "crop_bn": "আঙুর",
+   "name_en": "Grape Downy Mildew (Plasmopara viticola)",
+   "name_bn": "আঙুরের ডাউনি মিলডিউ ও ফল পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "olive-peacock-spot",
+   "crop_en": "Olive",
+   "crop_bn": "জলপাই",
+   "name_en": "Olive Peacock Spot / Eye Spot (Spilocaea oleaginea)",
+   "name_bn": "জলপাইয়ের ময়ূরচক্ষু দাগ ও ফল পচা রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "papaya-powdery-mildew",
+   "crop_en": "Papaya",
+   "crop_bn": "পেঁপে",
+   "name_en": "Papaya Powdery Mildew & Fruit Scarring (Oidium caricae)",
+   "name_bn": "পেঁপের পাউডারি মিলডিউ ও ফলের ক্ষত/স্কারিং রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  },
+  {
+   "id": "watermelon-powdery-mildew",
+   "crop_en": "Watermelon",
+   "crop_bn": "তরমুজ",
+   "name_en": "Watermelon Powdery Mildew (Podosphaera xanthii)",
+   "name_bn": "তরমুজের পাউডারি মিলডিউ রোগ",
+   "kind": "disease",
+   "in_db": true,
+   "status": "vision_ai_only",
+   "sources": [],
+   "note": ""
+  }
+ ]
+}

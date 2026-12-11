@@ -1,0 +1,377 @@
+{
+ "updated_at": "2026-12-11T16:27:57+00:00",
+ "shop": "krishigor.com",
+ "items": {
+  "Actara 25 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/actara-25-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "5 gm",
+     "amount": 5.0,
+     "price": 60,
+     "regular_price": 60,
+     "in_stock": true
+    }
+   ]
+  },
+  "Amistar Top 325 SC": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/amistar-top-325-sc",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ মিলি",
+     "amount": 100.0,
+     "price": 440,
+     "regular_price": 450,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০০ মিলি",
+     "amount": 500.0,
+     "price": 1850,
+     "regular_price": 1930,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 220,
+     "regular_price": 230,
+     "in_stock": true
+    }
+   ]
+  },
+  "Autostin": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/autostin-50-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 190,
+     "regular_price": 224,
+     "in_stock": true
+    }
+   ]
+  },
+  "Autostin 50 WDG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/autostin-50-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 190,
+     "regular_price": 224,
+     "in_stock": true
+    }
+   ]
+  },
+  "Bactroban": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/bactroban",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 170,
+     "regular_price": 170,
+     "in_stock": true
+    }
+   ]
+  },
+  "Champion 77 WP": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/champion-77-wp",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 240,
+     "regular_price": 260,
+     "in_stock": true
+    }
+   ]
+  },
+  "Confidor": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/confidor-70-wdg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "২ গ্রাম",
+     "amount": 2.0,
+     "price": 40,
+     "regular_price": 47,
+     "in_stock": true
+    }
+   ]
+  },
+  "Confidor 70 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/confidor-70-wdg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "২ গ্রাম",
+     "amount": 2.0,
+     "price": 40,
+     "regular_price": 47,
+     "in_stock": true
+    }
+   ]
+  },
+  "Copper Oxychloride": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/curenox-copper-oxychloride",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 250,
+     "regular_price": 265,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০০ গ্রাম",
+     "amount": 500.0,
+     "price": 1200,
+     "regular_price": 1100,
+     "in_stock": true
+    }
+   ]
+  },
+  "Movento 150 OD": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/movento-150-od",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 260,
+     "regular_price": 280,
+     "in_stock": true
+    }
+   ]
+  },
+  "Nativo 75 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/nativo-75-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০ গ্রাম",
+     "amount": 10.0,
+     "price": 130,
+     "regular_price": 155,
+     "in_stock": true
+    },
+    {
+     "pack": "৪০ গ্রাম",
+     "amount": 40.0,
+     "price": 400,
+     "regular_price": 420,
+     "in_stock": true
+    },
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 860,
+     "regular_price": 920,
+     "in_stock": true
+    }
+   ]
+  },
+  "Ridomil Gold MZ 68 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/ridomil-gold-68-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 190,
+     "regular_price": 200,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০০ গ্রাম",
+     "amount": 500.0,
+     "price": 930,
+     "regular_price": 950,
+     "in_stock": true
+    }
+   ]
+  },
+  "Rovral 50 WP": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/rovral-50-wp-fungicide",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ গ্রাম",
+     "amount": 100.0,
+     "price": 560,
+     "regular_price": 700,
+     "in_stock": true
+    }
+   ]
+  },
+  "Score 250 EC": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/score-250-sc",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 170,
+     "regular_price": 180,
+     "in_stock": true
+    },
+    {
+     "pack": "১০০ মিলি",
+     "amount": 100.0,
+     "price": 320,
+     "regular_price": 320,
+     "in_stock": true
+    }
+   ]
+  },
+  "Solubor": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/nafco-solubor-boron",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "৫০০ গ্রাম",
+     "amount": 500.0,
+     "price": 310,
+     "regular_price": 320,
+     "in_stock": true
+    }
+   ]
+  },
+  "Thiovit 80 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/thiovit-80-wg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১ কেজি",
+     "amount": 1000.0,
+     "price": 340,
+     "regular_price": 350,
+     "in_stock": false
+    },
+    {
+     "pack": "২ কেজি",
+     "amount": 2000.0,
+     "price": 640,
+     "regular_price": 650,
+     "in_stock": false
+    }
+   ]
+  },
+  "Tilt 250 EC": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/tilt",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "১০০ মিলি",
+     "amount": 100.0,
+     "price": 330,
+     "regular_price": 330,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 180,
+     "regular_price": 180,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০০ মিলি",
+     "amount": 500.0,
+     "price": 1320,
+     "regular_price": 1350,
+     "in_stock": true
+    }
+   ]
+  },
+  "Vertimec 018 EC": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/vertimec",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 100,
+     "regular_price": 100,
+     "in_stock": true
+    },
+    {
+     "pack": "১০০ মিলি",
+     "amount": 100.0,
+     "price": 180,
+     "regular_price": 190,
+     "in_stock": true
+    },
+    {
+     "pack": "৫০০ মিলি",
+     "amount": 500.0,
+     "price": 830,
+     "regular_price": 850,
+     "in_stock": true
+    }
+   ]
+  },
+  "Virtako 40 WG": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/virtako-40-wdg",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "10 gm",
+     "amount": 10.0,
+     "price": 170,
+     "regular_price": 170,
+     "in_stock": true
+    },
+    {
+     "pack": "30 gm",
+     "amount": 30.0,
+     "price": 480,
+     "regular_price": 500,
+     "in_stock": true
+    }
+   ]
+  },
+  "Voliam Flexi 300 SC": {
+   "source": "krishigor.com",
+   "url": "https://krishigor.com/bn/products/voliam-flexi-300-sc",
+   "checked_at": "2026-12-11T16:27:57+00:00",
+   "variants": [
+    {
+     "pack": "৫০ মিলি",
+     "amount": 50.0,
+     "price": 370,
+     "regular_price": 370,
+     "in_stock": true
+    }
+   ]
+  }
+ }
+}

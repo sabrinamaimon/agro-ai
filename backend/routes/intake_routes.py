@@ -157,8 +157,9 @@ async def agro_chat_endpoint(request: Request):
     # Deterministic Fallback matching our authentic Bangladesh Crop Disease Database
     if matched_candidates:
         d = matched_candidates[0]
-        meds = d.get("commercial_medicines", [])
-        med_text = "\n".join([f"• {m['brand_name']} ({m.get('company','')}): {m.get('dosage_bn', '')} [খুচরা মূল্য: ~{m.get('approx_price_bdt', '')} ৳]" for m in meds])
+        from backend.services.medicine_prices import with_live_prices, price_label
+        meds = with_live_prices(d.get("commercial_medicines", []))
+        med_text = "\n".join([f"• {m['brand_name']} ({m.get('company','')}): {m.get('dosage_bn', '')}{price_label(m, 'bn')}" for m in meds])
         organic = d.get("organic_remedy_bn", "")
         return {
             "response": (

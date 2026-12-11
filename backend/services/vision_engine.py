@@ -5,6 +5,7 @@ import logging
 import numpy as np
 from pathlib import Path
 from typing import Dict, Any, List, Optional
+from backend.services.medicine_prices import with_live_prices, price_label
 from backend.config import DATA_DIR, ANNOTATED_DIR, GROQ_API_KEY, GROQ_LLM_MODEL, GROQ_VISION_MODEL
 from backend.services.pathology_service import (
     load_pathology_db,
@@ -642,11 +643,9 @@ _CAUSE_LABELS = {
 
 def _medicine_lines(meds: List[Dict[str, Any]], language: str) -> List[str]:
     lines = []
-    for m in meds:
+    for m in with_live_prices(meds):
         badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == "bn" else f"[{m.get('badge_en', 'Approved')}] "
-        pack = f" ({m.get('pack_size')})" if m.get("pack_size") else ""
-        price = m.get("approx_price_bdt")
-        p_str = (f" [খুচরা বাজারদর: {price} টাকা{pack}]" if language == "bn" else f" [Retail: ~৳{price}{pack}]") if price else ""
+        p_str = price_label(m, language)
         dose = m.get("dosage_bn" if language == "bn" else "dosage_en", "")
         label = "প্রয়োগ মাত্রা" if language == "bn" else "Dose"
         lines.append(f"• {badge}{m.get('brand_name')} ({m.get('company')}):\n  {label}: {dose}{p_str}")
@@ -909,14 +908,14 @@ async def diagnose_pathology_with_ai(
                 matched_gt = candidates[0]
 
             if matched_gt:
-                res["commercialMedicines"] = matched_gt.get("commercial_medicines", [])
+                meds_live = with_live_prices(matched_gt.get("commercial_medicines", []))
+                res["commercialMedicines"] = meds_live
                 if not res.get("phiDays") or res.get("phiDays") == 0:
                     res["phiDays"] = matched_gt.get("phi_days", 14)
                 med_lines = []
-                for m in matched_gt.get("commercial_medicines", []):
+                for m in meds_live:
                     badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == 'bn' else f"[{m.get('badge_en', 'Approved')}] "
-                    pack = f" ({m.get('pack_size')})" if m.get('pack_size') else ""
-                    p_str = f" [খুচরা বাজারদর: {m.get('approx_price_bdt')} টাকা{pack}]" if language == "bn" else f" [Retail: ~{m.get('approx_price_bdt')} BDT{pack}]"
+                    p_str = price_label(m, language)
                     dose = m.get('dosage_bn' if language == 'bn' else 'dosage_en')
                     med_lines.append(f"• {badge}{m.get('brand_name')} ({m.get('company')}):\n  প্রয়োগ মাত্রা: {dose}{p_str}")
                 res["chemicalRemedy"] = "\n\n".join(med_lines)
@@ -955,16 +954,14 @@ async def diagnose_pathology_with_ai(
         }
 
     # Format commercial medicines with real BD brand, company, dosage, and retail price
-    meds = matched.get("commercial_medicines", [])
+    meds = with_live_prices(matched.get("commercial_medicines", []))
     med_lines = []
     for m in meds:
         b_name = m.get("brand_name", "")
         comp = m.get("company", "")
         dose = m.get("dosage_bn" if language == "bn" else "dosage_en", "")
-        price = m.get("approx_price_bdt")
         badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == 'bn' else f"[{m.get('badge_en', 'Approved')}] "
-        pack = f" ({m.get('pack_size')})" if m.get('pack_size') else ""
-        p_str = f" [খুচরা বাজারদর: {price} টাকা{pack}]" if (price and language == "bn") else (f" [Retail: ~৳{price}{pack}]" if price else "")
+        p_str = price_label(m, language)
         med_lines.append(f"• {badge}{b_name} ({comp}):\n  প্রয়োগ মাত্রা: {dose}{p_str}")
 
     chem_remedy_text = "\n\n".join(med_lines) if med_lines else (

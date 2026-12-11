@@ -95,3 +95,17 @@ class CropPassport(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     diagnosis = relationship("DiagnosisRecord", back_populates="passport")
+
+
+class MedicinePriceReport(Base):
+    """A price a farmer or dealer reports paying for a medicine (used as a median, last 30 days)."""
+    __tablename__ = "medicine_price_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brand = Column(String(120), index=True, nullable=False)
+    pack = Column(String(60), nullable=True)
+    pack_amount = Column(Float, nullable=True)  # grams or millilitres
+    price = Column(Float, nullable=False)
+    district = Column(String(100), nullable=True)
+    reporter = Column(String(20), default="farmer")  # farmer | dealer
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)

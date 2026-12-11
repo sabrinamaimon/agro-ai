@@ -9,6 +9,9 @@ from backend.routes.vision_routes import router as vision_router
 from backend.routes.weather_routes import router as weather_router
 from backend.routes.market_routes import router as market_router
 from backend.routes.passport_routes import router as passport_router
+from backend.routes.medicine_price_routes import router as medicine_price_router
+from backend.services.medicine_prices import start_daily_refresh
+import os
 
 # Initialize Database tables
 Base.metadata.create_all(bind=engine)
@@ -37,6 +40,11 @@ app.include_router(vision_router)
 app.include_router(weather_router)
 app.include_router(market_router)
 app.include_router(passport_router)
+app.include_router(medicine_price_router)
+
+# Medicine prices: refresh from the online shop once a day in the background
+if os.getenv("DISABLE_PRICE_REFRESH") != "1":
+    start_daily_refresh()
 
 @app.get("/api/health")
 async def health_check():
