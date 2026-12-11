@@ -78,3 +78,15 @@ export const sendAgroChatPrompt = async (prompt, language = 'bn', location = nul
   const response = await api.post('/api/agro-chat', { prompt, language, location });
   return response.data;
 };
+
+// A farmer or dealer reports what a medicine actually costs (used when no shop lists the brand)
+export const reportMedicinePrice = async ({ brand, pack = null, price, district = null, reporter = 'farmer' }) => {
+  const response = await api.post('/api/medicine-prices/report', { brand, pack, price, district, reporter });
+  return response.data;
+};
+
+// ONKUR's own leaf model: crops covered and held-out test accuracy (for the accuracy page)
+export const fetchLeafModelInfo = async () => {
+  const response = await api.get('/api/leaf-model');
+  return response.data;
+};

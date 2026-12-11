@@ -89,9 +89,9 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Bactroban / Cuproxat 345 SC",
-          "generic_name": "Basic Copper Sulfate 345 g/l",
-          "company": "Arysta / UPL Bangladesh",
+          "brand_name": "Cuproxat 345 SC",
+          "generic_name": "Tribasic Copper Sulphate 345 g/L",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ২ মিলি হারে স্প্রে করুন।",
           "dosage_en": "2 ml per liter of water.",
           "pack_size": "100ml",
@@ -527,7 +527,7 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Coragen 20 SC",
+          "brand_name": "Coragen 18.5 SC",
           "generic_name": "Chlorantraniliprole 18.5% SC",
           "company": "FMC Corporation",
           "dosage_bn": "প্রতি ১০ লিটার পানিতে ৪ মিলি (বিঘা প্রতি ১৫ মিলি) হারে স্প্রে করুন।",
@@ -758,9 +758,9 @@
       "symptoms_en": "Twig dieback beginning from top margins downwards, drying of leaves adhering to twigs, bark cracking with gum exudation.",
       "commercial_medicines": [
         {
-          "brand_name": "Cupravit 50 WP / Autostin 50 WDG",
+          "brand_name": "Sulcox 50 WP / Autostin 50 WDG",
           "generic_name": "Copper Oxychloride 50% / Carbendazim 50%",
-          "company": "Bayer CropScience / Auto Crop Care",
+          "company": "Haychem (Bangladesh) Limited / Auto Crop Care",
           "dosage_bn": "আক্রান্ত ডাল ছাঁটাই করে প্রতি লিটার পানিতে ২ গ্রাম হারে স্প্রে করুন এবং কাটা অংশে বোর্দো পেস্ট লাগান।",
           "dosage_en": "Prune diseased branches below infection line; spray Copper Oxychloride 2g/L and seal cuts with Bordeaux paste.",
           "pack_size": "100g / 500g",
@@ -863,7 +863,7 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Coragen 20 SC",
+          "brand_name": "Coragen 18.5 SC",
           "generic_name": "Chlorantraniliprole 18.5% SC",
           "company": "FMC Corporation",
           "dosage_bn": "প্রতি ১০ লিটার পানিতে ৪ মিলি হারে স্প্রে করুন।",
@@ -1553,7 +1553,7 @@
       "symptoms_en": "Larvae bore into terminal shoots causing drooping and bore into okra pods with prominent entry holes.",
       "commercial_medicines": [
         {
-          "brand_name": "Coragen 20 SC",
+          "brand_name": "Coragen 18.5 SC",
           "generic_name": "Chlorantraniliprole 18.5% SC",
           "company": "FMC Corporation",
           "dosage_bn": "প্রতি ১০ লিটার পানিতে ৪ মিলি হারে স্প্রে করুন।",
@@ -1845,13 +1845,13 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50%",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ২.৫ গ্রাম হারে স্প্রে করুন।",
           "dosage_en": "2.5g per liter of water.",
           "pack_size": "100g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": false,
           "badge_bn": "বিকল্প অনুমোদিত ব্র্যান্ড",
           "badge_en": "Alternative Approved Brand"
@@ -2112,13 +2112,13 @@
       "symptoms_en": "Velvety circular reddish-orange to rusty spots on mature tea leaves and green twigs; bark cracking and stunted flushes.",
       "commercial_medicines": [
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50%",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ২.৫ গ্রাম হারে স্প্রে করুন।",
           "dosage_en": "2.5g per liter of water.",
           "pack_size": "500g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": true,
           "badge_bn": "গোল্ড স্ট্যান্ডার্ড (সেরা কার্যকারী)",
           "badge_en": "Gold Standard (Top Efficacy)"
@@ -2307,13 +2307,13 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50%",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ২.৫ গ্রাম হারে মাটিতে স্প্রে করুন।",
           "dosage_en": "2.5g per liter of water.",
           "pack_size": "100g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": false,
           "badge_bn": "বিকল্প অনুমোদিত ব্র্যান্ড",
           "badge_en": "Alternative Approved Brand"
@@ -2491,13 +2491,13 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50%",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "আক্রান্ত স্থান সাবধানে চেঁছে প্রতি লিটার পানিতে ২.৫ গ্রাম হারে স্প্রে করুন এবং বোর্দো পেস্ট লাগান।",
           "dosage_en": "Prune/scrape lesions and spray Copper Oxychloride 2.5g/L; apply Bordeaux paste.",
           "pack_size": "100g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": false,
           "badge_bn": "বিকল্প অনুমোদিত ব্র্যান্ড",
           "badge_en": "Alternative Approved Brand"
@@ -2538,13 +2538,13 @@
           "badge_en": "Gold Standard (Top Efficacy)"
         },
         {
-          "brand_name": "Bactroban / Streptomycin formulation",
-          "generic_name": "Streptomycin + Tetracycline 9:1",
-          "company": "Bayer / Auto Crop Care",
-          "dosage_bn": "প্রতি ১০ লিটার পানিতে ২ গ্রাম হারে স্প্রে করুন।",
-          "dosage_en": "2g per 10 liters of water.",
+          "brand_name": "Antibac 10 SP",
+          "generic_name": "Streptomycin Sulphate 9% + Tetracycline Hydrochloride 1%",
+          "company": "Mary Gold Agro Science",
+          "dosage_bn": "প্রতি লিটার পানিতে ০.৫ গ্রাম হারে স্প্রে করুন।",
+          "dosage_en": "0.5 g per litre of water (DAE registration AP-3633).",
           "pack_size": "20g",
-          "approx_price_bdt": 190,
+          "approx_price_bdt": null,
           "is_recommended": false,
           "badge_bn": "বিকল্প অনুমোদিত ব্র্যান্ড",
           "badge_en": "Alternative Approved Brand"
@@ -2676,13 +2676,13 @@
       "symptoms_en": "Yellowing and withering of central spear leaf, rotting of terminal bud with foul odor, leading to death of growing palm apex.",
       "commercial_medicines": [
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50% WP",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ৪ গ্রাম হারে গুলে নারিকেল গাছের মাথায় ও কুঁড়ির গোড়ায় ভালো করে ঢালুন।",
           "dosage_en": "4g per liter of water poured directly into crown bud.",
           "pack_size": "100g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": true,
           "badge_bn": "গোল্ড স্ট্যান্ডার্ড (সেরা কার্যকারী)",
           "badge_en": "Gold Standard (Top Efficacy)"
@@ -3139,13 +3139,13 @@
       "symptoms_en": "Concentric sooty dark-green circular spots with halo resembling peacock eyes on leaves, causing premature defoliation.",
       "commercial_medicines": [
         {
-          "brand_name": "Cupravit 50 WP",
+          "brand_name": "Sulcox 50 WP",
           "generic_name": "Copper Oxychloride 50% WP",
-          "company": "Bayer CropScience Ltd.",
+          "company": "Haychem (Bangladesh) Limited",
           "dosage_bn": "প্রতি লিটার পানিতে ৩ গ্রাম হারে গুলে ভালো করে স্প্রে করুন।",
           "dosage_en": "3g per liter of water.",
           "pack_size": "100g",
-          "approx_price_bdt": 360,
+          "approx_price_bdt": null,
           "is_recommended": true,
           "badge_bn": "গোল্ড স্ট্যান্ডার্ড (সেরা কার্যকারী)",
           "badge_en": "Gold Standard (Top Efficacy)"

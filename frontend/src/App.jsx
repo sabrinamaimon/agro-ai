@@ -12,10 +12,11 @@ import AIChatPrompt from './components/AIChatPrompt';
 import CropPassport from './components/CropPassport';
 import GpsModal from './components/GpsModal';
 import Footer from './components/Footer';
+import ModelAccuracy from './components/ModelAccuracy';
 import { findNearestDistrict } from './data/bangladeshDistricts';
 import './App.css';
 
-const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5'];
+const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5', 'accuracy'];
 
 function getTabFromUrl() {
   if (typeof window === 'undefined') return 'home';
@@ -421,6 +422,9 @@ export default function App() {
             onLoadDemo={handleLoadDemoScenario}
           />
         )}
+
+        {/* ONKUR leaf model: test accuracy and dataset credits */}
+        {activeTab === 'accuracy' && <ModelAccuracy language={language} />}
       </main>
 
       {/* Professional Copyright & Farmer Helpline Footer */}

@@ -70,12 +70,6 @@ SOURCES = [
     ("sesame", "sesame-yellow-mosaic", "multi7_bd", [f"{_M7}/Sesame(222)/Sesame yellow mosaic virus (SYMV)(27)"]),
     ("sesame", "sesame-healthy", "multi7_bd", [f"{_M7}/Sesame(222)/Healthy leaf(56)"]),
 
-    # guava_ugv: only the RAW (original) folder is extracted; its Augmented copies are not used.
-    ("guava", "guava-canker", "guava_ugv", ["Canker"]),
-    ("guava", "guava-leaf-curl", "guava_ugv", ["Curling"]),
-    ("guava", "guava-leaf-spot", "guava_ugv", ["Leaf Spot"]),
-    ("guava", "guava-nutrient-deficiency", "guava_ugv", ["Nutritional Deficiency"]),
-    ("guava", "guava-powdery-mildew", "guava_ugv", ["Powdery Mildew"]),
-    ("guava", "guava-red-rust", "guava_ugv", ["Rust"]),
-    ("guava", "guava-healthy", "guava_ugv", ["Healthy"]),
+    # guava_ugv (RAW originals) was resized once and its raw files deleted; its images are listed in
+    # data/prepared/streamed/guava_ugv.csv like the other streamed datasets.
 ]

@@ -9,6 +9,7 @@ import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
 import { BANGLADESH_CROPS, CROP_CATEGORIES } from '../data/bangladeshCrops';
+import MedicinePriceReport from './MedicinePriceReport';
 
 const POPULAR_CROPS = [
   { id: 'rice', nameBn: 'ধান', nameEn: 'Rice (ধান)', category: 'cereal', icon: '🌾' },
@@ -94,7 +95,8 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
   };
 
   // Streamlined 1-Click Validation: Photo is the only strict requirement!
-  const isFormValid = Boolean(previewUrl);
+  // A photo and the crop are both needed: the crop decides which diseases can be named
+  const isFormValid = Boolean(previewUrl && selectedCrop);
 
   // Quick 1-click crop select helper
   const handleQuickCropSelect = (popCrop) => {
@@ -111,7 +113,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
     setErrorMessage(null);
     try {
       const unionParam = intakeUnion || 'বাংলাদেশ';
-      const effectiveCrop = selectedCrop || 'Auto-Detect';
+      const effectiveCrop = selectedCrop;
       const effectivePart = selectedPart || 'auto';
 
       const result = await diagnoseCropImage(
@@ -251,6 +253,18 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                 </div>
               )}
             </div>
+
+            {/* How to take a photo the model reads well (it learned from close-ups of single leaves) */}
+            <ul className="photo-tips mt-2">
+              {(language === 'bn'
+                ? ['একটা আক্রান্ত পাতা কাছ থেকে তুলুন, পাতাটা যেন ছবির বেশিরভাগ জুড়ে থাকে',
+                   'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
+                   'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়']
+                : ['Photograph one infected leaf up close so it fills most of the frame',
+                   'Use daylight; avoid deep shade and flash',
+                   'Keep the spots in focus; avoid blurry photos']
+              ).map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
 
             {/* Quick 1-Click Popular Crop Selection */}
             <div className="quick-crops-bar mt-3">
@@ -413,9 +427,13 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             <div className="action-guidance-pill mt-2">
               <AlertTriangle size={15} />
               <span>
-                {language === 'bn' 
-                  ? 'রোগ বিশ্লেষণ শুরু করতে প্রথমে আক্রান্ত পাতা বা গাছের একটি ছবি দিন' 
-                  : 'Please upload a plant photo in Step 1 to diagnose'}
+                {!previewUrl
+                  ? (language === 'bn'
+                    ? 'রোগ বিশ্লেষণ শুরু করতে প্রথমে আক্রান্ত পাতা বা গাছের একটি ছবি দিন'
+                    : 'Please upload a plant photo in Step 1 to diagnose')
+                  : (language === 'bn'
+                    ? 'কোন ফসলের ছবি তা বেছে নিন — ফসল জানা থাকলে রোগ নির্ণয় অনেক বেশি নির্ভুল হয়'
+                    : 'Choose which crop this is — knowing the crop makes the diagnosis far more accurate')}
               </span>
             </div>
           )}
@@ -460,13 +478,28 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             </div>
           </div>
 
+          {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model') && (
+            <div className="model-badge mt-3">
+              <CheckCircle2 size={16} />
+              <span>
+                {language === 'bn'
+                  ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · নিশ্চয়তা ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
+                  : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · confidence ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
+              </span>
+            </div>
+          )}
+
           {diagnosisResult.inDatabase === false && (
             <div className="unlisted-banner mt-3">
               <AlertTriangle size={18} />
               <span>
-                {language === 'bn'
-                  ? 'এই রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই। এআই ছবি দেখে নাম শনাক্ত করেছে, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
-                  : 'This disease is not in our verified list. The AI named it from the photo, so general guidance is shown instead of a disease-specific medicine. Ask your local agriculture officer before spraying.'}
+                {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
+                  ? (language === 'bn'
+                    ? 'এই রোগের জন্য যাচাই করা নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                    : 'A verified disease-specific medicine for this disease is not in our list yet, so guidance for this type of problem is shown. Ask your local agriculture officer before spraying.')
+                  : (language === 'bn'
+                    ? 'এই রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই। এআই ছবি দেখে নাম শনাক্ত করেছে, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                    : 'This disease is not in our verified list. The AI named it from the photo, so general guidance is shown instead of a disease-specific medicine. Ask your local agriculture officer before spraying.')}
               </span>
             </div>
           )}
@@ -617,8 +650,21 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                               </div>
                             )}
                           </div>
+                          {diagnosisResult.inDatabase !== false && (
+                            <MedicinePriceReport med={med} language={language} district={intakeUnion} />
+                          )}
                         </div>
                       ))}
+                      {diagnosisResult.labelCheck && (
+                        <div className="label-check-note">
+                          <AlertTriangle size={15} />
+                          <span>
+                            {diagnosisResult.labelNote || (language === 'bn'
+                              ? 'ওষুধগুলো এই রোগে কার্যকর সক্রিয় উপাদান দেখে বাছাই করা। কেনার ও স্প্রে করার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
+                              : 'These medicines were chosen by the active ingredient that works on this disease. Before buying and spraying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.')}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="text-sm text-gray-900 font-medium whitespace-pre-line leading-relaxed space-y-2">

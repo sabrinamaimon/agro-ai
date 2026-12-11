@@ -9,7 +9,7 @@ Outputs (in tests/cv_eval/data/models/):
   labels.json                       class order + which crop each class belongs to
   test_report.json / test_report.md honest accuracy on held-out photo families
 
-Run: venv-ml/bin/python -I tests/cv_eval/train/train.py [--epochs 14]
+Run: venv-ml/bin/python -I tests/cv_eval/train/train.py [--epochs 12]
 """
 import argparse, csv, json, time
 from collections import Counter, defaultdict
@@ -60,10 +60,12 @@ def evaluate(model, loader, rows, crop_mask, dev):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--epochs", type=int, default=14)
+    ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--arch", default="efficientnet_b0.ra_in1k")
     ap.add_argument("--size", type=int, default=224)
     ap.add_argument("--batch", type=int, default=48)
+    ap.add_argument("--samples-per-epoch", type=int, default=25000,
+                    help="images drawn (class-balanced) per epoch; a fresh draw every epoch")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -83,7 +85,7 @@ def main():
     # Balance classes: every class is drawn about equally often.
     counts = Counter(r["target"] for r in part["train"])
     weights = [1.0 / counts[r["target"]] for r in part["train"]]
-    sampler = WeightedRandomSampler(weights, num_samples=len(weights), replacement=True)
+    sampler = WeightedRandomSampler(weights, num_samples=min(len(weights), args.samples_per_epoch), replacement=True)
     dl_train = DataLoader(Leaves(part["train"], cls_index, train_tf), batch_size=args.batch, sampler=sampler,
                           num_workers=6, persistent_workers=True)
     dl = {s: DataLoader(Leaves(part[s], cls_index, eval_tf), batch_size=96, num_workers=4) for s in ("val", "test")}

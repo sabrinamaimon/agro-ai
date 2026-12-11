@@ -117,6 +117,81 @@ flowchart TD
 * Features an embedded, scannable **QR Code verification hash** that records farmer location, crop type, severity score, and timestamp.
 * Serves as verifiable proof for micro-credit agricultural loans, crop insurance claims, and wholesale fair-price negotiations.
 
+### 7. ONKUR Leaf-Disease Model (`backend/services/leaf_model.py`)
+* Our own image classifier, trained on **66,372 leaf photos** from 17 public Bangladeshi datasets: **29 crops, 114 diseases and pests** (143 classes including healthy).
+* EfficientNet-B0 (ImageNet-pretrained) fine-tuned at 224 px and exported to ONNX, so it runs on the backend's CPU with no GPU and no paid API.
+* The farmer chooses the crop, and only that crop's classes can win, so every scan gets **one definite answer**. When the model's confidence is below 60%, the vision model chooses between its top two classes.
+* Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so no test photo has a near-copy in training.
+* Medicines for model results come from DAE Plant Protection Wing's **List of Registered Agricultural Pesticides**. A brand registered for exactly that crop and problem is shown with its registration number; otherwise the right active ingredient is shown with a note to check the label (`docs/leaf_class_medicines.md`).
+
+**Results**
+
+| Test | Photos | Accuracy |
+|---|---|---|
+| Held-out test split of our datasets | 9,876 | **90.4%** overall, 90.8% averaged over classes |
+
+For best results the app asks farmers for a close-up of one infected leaf in daylight. The in-app page *রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট* shows these numbers per crop and per disease.
+
+<details><summary>Accuracy per crop (held-out test split)</summary>
+
+| Crop | Accuracy | Test photos |
+|---|---|---|
+| Mango | 100.0% | 546 |
+| Mung bean | 100.0% | 10 |
+| Potato | 100.0% | 582 |
+| Chilli | 99.5% | 201 |
+| Cauliflower | 99.4% | 169 |
+| Wheat | 99.1% | 224 |
+| Radish | 98.8% | 243 |
+| Banana | 98.5% | 134 |
+| Tea | 98.5% | 736 |
+| Bottle gourd | 98.3% | 239 |
+| Lemon | 97.6% | 715 |
+| Snake gourd | 96.7% | 184 |
+| Betel leaf | 96.2% | 236 |
+| Pumpkin | 94.7% | 170 |
+| Cucumber | 94.2% | 276 |
+| Jackfruit | 93.7% | 445 |
+| Rice | 93.5% | 465 |
+| Ridge gourd | 93.2% | 292 |
+| Okra | 93.0% | 458 |
+| Guava | 92.3% | 65 |
+| Jute | 90.2% | 122 |
+| Papaya | 88.2% | 482 |
+| Maize | 85.7% | 133 |
+| Sesame | 84.6% | 26 |
+| Lentil | 83.0% | 798 |
+| Bitter gourd | 79.2% | 648 |
+| Cabbage | 72.6% | 296 |
+| Tomato | 72.4% | 496 |
+| Brinjal | 63.9% | 485 |
+
+</details>
+
+**Datasets used (thank you to their authors)**
+
+| Dataset | Authors | Institution | Licence | Photos used |
+|---|---|---|---|---|
+| [VegHealth14: A Multi-Crop Leaf Disease Image Dataset of 14 Commonly Cultivated Vegetables in Bangladesh](https://doi.org/10.17632/c93cpkfb5p.1) | Shrikanta Paul et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 23,251 |
+| [Lentil Plant Disease Image Dataset (4 Class)](https://doi.org/10.17632/7vb77bz2st.2) | Eram Mahamud et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 5,453 |
+| [TeaLeafDiseaseBD: Annotated smartphone images and lesion-level labels of tea leaf diseases from Bangladesh](https://doi.org/10.17632/jcvxm4gh7d.3) | Mohammad Mehedi Hasan Munna et al. | Independent University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 4,900 |
+| [Leaf Image Dataset for Disease Detection in Bitter Gourd, Okra, Pumpkin, and Ridge Gourd.](https://doi.org/10.17632/2svdj3yyrk.2) | Md Forhadul Isalm et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 4,568 |
+| [LLD: Lemon Leaf Disease Image Dataset for AI-Based Plant Health Detection](https://doi.org/10.17632/9ywvpv3xtg.1) | Md Al Amin | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 4,500 |
+| [MangoLeafBD Dataset](https://doi.org/10.17632/hxsnvwty3r.1) | Sawkat Ali et al. | East West University, University of Dhaka | [CC BY NC 3.0](https://creativecommons.org/licenses/by-nc/3.0) | 3,979 |
+| [Papaya Leaf Disease Image Dataset](https://doi.org/10.17632/3kwgxg4stb.1) | Hasan Al Banna et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,548 |
+| [RiceLeafDisease-BD5: A Field-Collected Five-Class Image Dataset from Bangladesh](https://doi.org/10.17632/sjkptpgv79.2) | Md Nafijul islam et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,147 |
+| [Comprehensive Multi-Class Image Dataset of Jackfruit (Artocarpus heterophyllus) Leaf Diseases](https://doi.org/10.17632/ymkw8jzb4d.1) | Bishwa Das et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,000 |
+| [Potato Leaf Disease Dataset](https://doi.org/10.17632/d5b3fzpw3g.1) | Ayesha Banu et al. | Chittagong University of Engineering & Technology | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 2,339 |
+| [Comprehensive Betel Leaf Disease Dataset for Advanced Pathology Research ](https://doi.org/10.17632/vpzkntzjty.1) | Rashidul Hasan Hridoy et al. | Daffodil International University, Independent University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,657 |
+| [Disease Dataset of Wheat: Original, Augmented, and Balanced for Deep Learning](https://doi.org/10.17632/5gc7hwydwg.1) | Md Istiak Rahman Radowan et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,603 |
+| [Leaf Image Dataset for Plant disease Classification and Agricultural Analysis](https://doi.org/10.17632/hgshn2zg3t.1) | Dip Kumar Saha et al. | Stamford University Bangladesh | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,159 |
+| [An Open-Source Multi-Format Maize Leaf Image Dataset for Disease Detection and Classification](https://doi.org/10.17632/sb4wwjs8bz.1) | Golam Rabbany et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 994 |
+| [Banana Leaf Spot Diseases (BananaLSD) Dataset for Classification of Banana Leaf Diseases Using Machine Learning](https://doi.org/10.17632/9tb7k297ff.1) | Shifat E Arman et al. | University of Dhaka, Bangabandhu Sheikh Mujibur Rahman Agricultural University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 937 |
+| [Jute Leaf Disease Classification Dataset](https://doi.org/10.17632/5294gb7b5p.2) | Md Rakibul Islam et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 900 |
+| [UGV - Guava Leaves Disease Dataset Bangladesh](https://doi.org/10.17632/cc3rttngdr.3) | Sadib Hassan et al. | University of Global Village (UGV) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 437 |
+
+MangoLeafBD is licensed CC BY-NC (non-commercial); ONKUR is free and non-commercial. Pesticide registrations: Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*.
+
 ---
 
 ## 📂 Project Structure

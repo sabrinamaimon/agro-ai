@@ -147,6 +147,16 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
               <li>
                 <button 
                   type="button" 
+                  onClick={() => setActiveTab && setActiveTab('accuracy')} 
+                  className="footer-nav-link"
+                >
+                  <span>{language === 'bn' ? 'রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট' : 'Disease Model Accuracy & Datasets'}</span>
+                  <span className="link-arrow">↗</span>
+                </button>
+              </li>
+              <li>
+                <button 
+                  type="button" 
                   onClick={() => scrollToHomeSection('how-it-works')} 
                   className="footer-nav-link"
                 >

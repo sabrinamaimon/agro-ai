@@ -25,29 +25,29 @@ ap.add_argument("--seed", type=int, default=7)
 args = ap.parse_args()
 
 rows = list(csv.DictReader(open(PREP / "manifest.csv")))
-emb_file = PREP / "embeddings.npy"
+emb_file = PREP / "embeddings_by_path.npz"  # cached per image, so only new images are embedded
 dev = "mps" if torch.backends.mps.is_available() else "cpu"
-
-if emb_file.exists() and len(np.load(emb_file)) == len(rows):
-    E = np.load(emb_file)
-else:
+cache = dict(np.load(emb_file)) if emb_file.exists() else {}
+todo = [r for r in rows if r["path"] not in cache]
+if todo:
     m = timm.create_model("efficientnet_b0.ra_in1k", pretrained=True, num_classes=0).eval().to(dev)
     cfg = timm.data.resolve_data_config({}, model=m)
     tf = timm.data.create_transform(**{**cfg, "input_size": (3, 224, 224), "crop_pct": 1.0})
-    out = []
     with torch.no_grad():
-        for i in range(0, len(rows), 64):
-            x = torch.stack([tf(Image.open(PREP / r["path"]).convert("RGB")) for r in rows[i:i + 64]]).to(dev)
+        for i in range(0, len(todo), 64):
+            batch = todo[i:i + 64]
+            x = torch.stack([tf(Image.open(PREP / r["path"]).convert("RGB")) for r in batch]).to(dev)
             f = 0
             for k in range(4):
                 xr = torch.rot90(x, k, (2, 3))
                 f = f + m(xr) + m(torch.flip(xr, (3,)))
-            f = torch.nn.functional.normalize(f, dim=1)
-            out.append(f.cpu().numpy())
+            f = torch.nn.functional.normalize(f, dim=1).cpu().numpy().astype(np.float32)
+            for r, v in zip(batch, f):
+                cache[r["path"]] = v
             if i % 2048 == 0:
-                print("embedded", i, flush=True)
-    E = np.concatenate(out).astype(np.float32)
-    np.save(emb_file, E)
+                print("embedded", i, "of", len(todo), flush=True)
+    np.savez(emb_file, **cache)
+E = np.stack([cache[r["path"]] for r in rows])
 
 by_target = defaultdict(list)
 for i, r in enumerate(rows):

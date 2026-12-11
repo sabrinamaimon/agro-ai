@@ -64,6 +64,32 @@ JOBS = {
         "tomato_bacterial_spot": "tomato-bacterial-spot", "tomato_early_blight": "tomato-early-blight",
         "tomato_healthy": "tomato-healthy", "tomato_late_blight": "tomato-late-blight", "tomato_leaf_mold": "tomato-leaf-mold",
         "tomato_septoria_leaf_spot": "tomato-septoria-leaf-spot", "tomato_tomato_yellow_leaf_curl_virus": "tomato-leaf-curl"}),
+    # LLD: lemon leaves from Kushtia and Khulna (all original photos).
+    "lemon": dict(dataset="lemon_lld", crop=None, inner="LLD_Lemon Leaf Dataset.zip", must=("lld_lemon leaf dataset/",),
+                  exclude=("__macosx",), classes={
+        "algal_leaf_spot": "lemon-algal-leaf-spot", "black_spot": "lemon-black-spot", "citrus_canker": "lemon-citrus-canker",
+        "citrus_pest": "lemon-pest-damage", "citrus_scab": "lemon-scab", "greening": "lemon-greening",
+        "healthy_leaf": "lemon-healthy", "leaf_curl": "lemon-leaf-curl", "yellow_spot": "lemon-yellow-spot"}),
+    # BananaLSD: "OriginalSet" only (not "AugmentedSet"); labelled by a plant pathologist.
+    "banana": dict(dataset="bananalsd", crop=None, inner=None, must=("originalset/",), exclude=("__macosx",), classes={
+        "originalset/cordana": "banana-cordana-leaf-spot", "originalset/healthy": "banana-healthy",
+        "originalset/pestalotiopsis": "banana-pestalotiopsis", "originalset/sigatoka": "banana-sigatoka"}),
+    # Papaya (Ashulia): "new.zip" holds the 3,626 raw photos (augmented.zip is not used).
+    "papaya": dict(dataset="papaya_bd", crop=None, inner=None, must=("new/",), exclude=("__macosx",), classes={
+        "new/anthracnose": "papaya-anthracnose", "new/bacterialspot": "papaya-bacterial-spot", "new/curl": "papaya-leaf-curl",
+        "new/healthy": "papaya-healthy", "new/mealybug": "papaya-mealybug", "new/mite disease": "papaya-mite",
+        "new/mosaic": "papaya-mosaic", "new/ringspot": "papaya-ringspot-virus"}),
+    # Jackfruit (Savar, Rajbari): field smartphone photos.
+    "jackfruit": dict(dataset="jackfruit_bd", crop=None, inner="Jackfruit_Leaf_Diseases_Compressed_V1.zip",
+                      must=("jackfruit_leaf_diseases/",), exclude=("__macosx",), classes={
+        "jackfruit_leaf_diseases/blight": "jackfruit-blight", "jackfruit_leaf_diseases/dried": "jackfruit-dried-leaf",
+        "jackfruit_leaf_diseases/fungal_spot": "jackfruit-fungal-spot", "jackfruit_leaf_diseases/healthy": "jackfruit-healthy",
+        "jackfruit_leaf_diseases/leaf_miner": "jackfruit-leaf-miner", "jackfruit_leaf_diseases/pest_damage": "jackfruit-pest-damage"}),
+    # Wheat (Bangladesh fields): "Original Dataset" only, not the augmented or split copies.
+    "wheat": dict(dataset="wheat_bd", crop=None, inner="Wheat Disease.zip", must=("original dataset/",), exclude=("__macosx",), classes={
+        "original dataset/blackpoint": "wheat-black-point", "original dataset/fusariumfootrot": "wheat-fusarium-foot-rot",
+        "original dataset/healthyleaf": "wheat-healthy", "original dataset/leafblight": "wheat-leaf-blight",
+        "original dataset/wheatblast": "wheat-blast"}),
 }
 
 

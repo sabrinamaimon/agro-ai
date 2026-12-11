@@ -141,5 +141,21 @@ async def diagnose_leaf_image_endpoint(
         "visibleSymptoms": diagnosis.get("visibleSymptoms", ""),
         "inDatabase": diagnosis.get("inDatabase", True),
         "causeType": diagnosis.get("causeType"),
+        "diagnosedBy": diagnosis.get("diagnosedBy", "vision-ai"),
+        "modelConfidence": diagnosis.get("modelConfidence"),
+        "labelCheck": bool(diagnosis.get("labelCheck", False)),
+        "labelNote": diagnosis.get("labelNote"),
         "market": market
     }
+
+
+@router.get("/leaf-model")
+def leaf_model_info():
+    """What ONKUR's own leaf model covers and how it scored on held-out test photos (for the accuracy page)."""
+    import json
+    from backend.services import leaf_model
+    report_file = DATA_DIR / "leaf_model_report.json"
+    credits_file = DATA_DIR / "dataset_credits.json"
+    report = json.loads(report_file.read_text(encoding="utf-8")) if report_file.exists() else None
+    credits = json.loads(credits_file.read_text(encoding="utf-8"))["datasets"] if credits_file.exists() else []
+    return {"model": leaf_model.model_version(), "report": report, "datasets": credits}
