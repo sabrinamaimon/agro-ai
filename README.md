@@ -4,9 +4,9 @@
 
 # Onkur (অঙ্কুর)
 
-### AI crop doctor, spray planner and fair-price guard for Bangladeshi farmers
+### AI crop doctor, disease early warning, spray planner and fair-price guard for Bangladeshi farmers
 
-*Take a photo or speak in Bangla: Onkur names the disease, tells you what to spray and when, and warns you if a trader offers too little.*
+*Take a photo or speak in Bangla: Onkur names the disease, tells you what to spray and when, warns you before the weather brings a disease, and tells you if a trader offers too little.*
 
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
 [![Video Demo](https://img.shields.io/badge/Video-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
@@ -22,9 +22,9 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 ## ✨ At a Glance
 
-| 🧠 Own AI models | 🌾 Coverage | 🎯 Test accuracy | 📴 Offline | 📈 Market prices |
-|:---:|:---:|:---:|:---:|:---:|
-| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from the government (TCB) |
+| 🧠 Own AI models | 🌾 Coverage | 🎯 Test accuracy | 🔔 Early warning | 📴 Offline | 📈 Market prices |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | Late blight risk from the field's forecast, sent to the **phone as a notification** | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from the government (TCB) |
 
 ---
 
@@ -76,17 +76,19 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 ```mermaid
 flowchart LR
+    W["🔔 Early warning<br/>weather favours a disease"] --> A
     A["📷 Photo of the sick plant<br/>or 🎤 describe it by voice"] --> B["🧠 Onkur names the disease<br/>(own model + vision check)"]
     B --> C["💊 What to spray<br/>DAE-registered brand, dose, PHI, price"]
     C --> D["🌦️ When to spray<br/>rain & wind check for the field"]
     D --> E["💰 Selling the harvest<br/>is the trader's price fair?"]
 ```
 
-1. **Diagnose:** choose the crop and plant part, upload a photo (or speak). Onkur's own model names the disease with its confidence and the damaged area.
-2. **Treat:** organic and chemical treatment, with DAE-registered brands, dose per litre, pre-harvest interval (PHI) and today's shop price.
-3. **Time the spray:** a field-level forecast says whether rain or wind will wash the spray away.
-4. **Sell fairly:** type the price a trader offers; Onkur compares it with the latest government market price.
-5. **Prove it:** a QR-coded Digital Crop Passport (PDF) records the diagnosis for loans, insurance or buyers.
+1. **Get warned early:** when the forecast for the field favours a disease (now potato late blight), the phone gets a notification in Bangla, with what to do before it spreads.
+2. **Diagnose:** choose the crop and plant part, upload a photo (or speak). Onkur's own model names the disease with its confidence and the damaged area.
+3. **Treat:** organic and chemical treatment, with DAE-registered brands, dose per litre, pre-harvest interval (PHI) and today's shop price.
+4. **Time the spray:** a field-level forecast says whether rain or wind will wash the spray away.
+5. **Sell fairly:** type the price a trader offers; Onkur compares it with the latest government market price.
+6. **Prove it:** a QR-coded Digital Crop Passport (PDF) records the diagnosis for loans, insurance or buyers.
 
 ---
 
@@ -112,23 +114,30 @@ flowchart TD
         end
         subgraph Voice["Voice & chat"]
             Whisper["Groq Whisper (Bangla speech)"]
-            LLM["Groq LLM (gpt-oss-120b)"]
+            LLM["Groq LLM (gpt-oss-120b)<br/>with date, season & field weather"]
+            TTS["Bangla voice (edge-tts)"]
         end
         subgraph Field["Field & market"]
-            Weather["Open-Meteo forecast →<br/>spray safety window"]
+            Weather["Open-Meteo / MET Norway forecast →<br/>spray safety window"]
+            Alerts["Disease early warning<br/>(late blight: Hutton Criteria)"]
             TCB["TCB daily prices<br/>(Excel + scanned-PDF reader)"]
             Anomaly["Price check<br/>Isolation Forest + z-score"]
             Medicine["Medicine shop prices<br/>(daily) + farmer reports"]
         end
-        DB[("SQLite: passports")]
+        DB[("SQLite: passports,<br/>alert subscriptions")]
     end
+
+    Cron["⏰ GitHub Actions<br/>alert check 5× a day"]
 
     Cam --> Leaf & Organ
     Leaf & Organ --> Vision --> Rx
     Cam --> CV --> Rx
     Rx --> Medicine
-    Mic --> Whisper --> LLM
+    Mic --> Whisper --> LLM --> TTS --> UI
     Weather --> Rx
+    Weather --> Alerts
+    Cron --> Alerts
+    Alerts -->|web push| UI
     TCB --> Anomaly
     Rx & Anomaly & Weather --> UI
     UI --> Passport --> DB
@@ -221,13 +230,15 @@ For the crops at the bottom of this list the app asks the vision model to double
 
 * Farmers speak in Bangla (browser speech recognition, or Groq Whisper for recorded audio). The LLM pulls out the crop, symptoms, affected part and timing.
 * Everyday farming words (*আলুর মড়ক, ধানের ব্লাস্ট, পাতা কুঁকড়ানো, লেদা পোকা*) are understood without typing.
-* The AI chat answers farming questions in Bangla and can read the answer aloud.
+* The AI chat answers farming questions in Bangla, in short answers with headings and bullet points that are easy to read on a phone.
+* Each answer knows **today's date, the season and the field's real forecast**, and is told not to invent weather, doses or mixing ratios: when unsure it says to follow the product label or ask the local Sub-Assistant Agriculture Officer.
+* **Listen** reads the answer aloud in a natural Bangla voice (Microsoft's neural voice through `edge-tts`). Long answers are split into sentences, so the voice starts in about a second.
 
-### 4. Weather-Gated Spray Window
+### 4. Weather-Gated Spray Window & Disease Early Warning
 
 `backend/services/weather_service.py`
 
-* Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind).
+* Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind). If Open-Meteo does not answer, the forecast comes from **MET Norway** (the free source behind yr.no) instead, and if neither answers the app says so rather than showing made-up numbers.
 * Warns against spraying when **rain chance ≥ 40%** in the coming hours or **wind > 15 km/h** (spray drift), and suggests a better time.
 
 **Disease early warning** (`backend/services/disease_alerts.py`, `backend/routes/alert_routes.py`)
@@ -262,7 +273,7 @@ Anything uncertain is dropped, never guessed: a digit that matches no stored dig
 
 `frontend/src/components/FertilizerCalculator.jsx` · `frontend/src/components/CropPassport.jsx`
 
-* **Fertilizer calculator:** urea, TSP, MOP and zinc for the crop, land size (decimals) and soil type.
+* **Fertilizer calculator:** urea, TSP, MOP and zinc sulphate for the crop, land size (decimals) and soil type, from the usual BARI and BRRI rates per hectare (small amounts shown in grams). It reminds the farmer to follow a soil test or the local agriculture officer if they say otherwise.
 * **Digital Crop Passport:** a one-page PDF made in the browser, with a QR code recording the crop, diagnosis, severity, location and date, for micro-loans, crop insurance or buyers.
 
 ### 7. Offline Diagnosis on the Phone
@@ -322,7 +333,7 @@ Thank you to the researchers who published these datasets openly.
 
 </details>
 
-**Other sources:** pesticide registrations from the Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*; market prices from the Trading Corporation of Bangladesh (TCB); weather from Open-Meteo. MangoLeafBD is licensed CC BY-NC (non-commercial); Onkur is free and non-commercial.
+**Other sources:** pesticide registrations from the Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*; market prices from the Trading Corporation of Bangladesh (TCB); weather from Open-Meteo and MET Norway (api.met.no, CC BY 4.0). MangoLeafBD is licensed CC BY-NC (non-commercial); Onkur is free and non-commercial.
 
 ---
 
@@ -330,13 +341,13 @@ Thank you to the researchers who published these datasets openly.
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite 8, Lucide icons, html2pdf.js, onnxruntime-web, service worker (offline) |
-| Backend | FastAPI, Pydantic v2, SQLAlchemy + SQLite |
+| Frontend | React 19, Vite 8, Lucide icons, html2pdf.js, onnxruntime-web, service worker (offline + notifications), installable web app |
+| Backend | FastAPI, Pydantic v2, SQLAlchemy + SQLite, pywebpush (notifications), edge-tts (Bangla voice) |
 | Own AI models | EfficientNet-B0 (timm, PyTorch) → ONNX, ONNX Runtime on CPU |
 | Hosted AI (Groq) | `openai/gpt-oss-120b` (LLM), `qwen/qwen3.8-27b` (vision check), Whisper (Bangla speech) |
 | Computer vision | OpenCV (lesion area, TCB table reader), scikit-learn (Isolation Forest) |
-| Data sources | Open-Meteo (weather), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices) |
-| Hosting | Vercel (frontend), Render (backend) |
+| Data sources | Open-Meteo and MET Norway (weather), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices), BARI / BRRI (fertilizer rates) |
+| Hosting | Vercel (frontend), Render (backend), GitHub Actions (keeps the server awake, runs the alert check) |
 
 ---
 
@@ -349,23 +360,27 @@ agro-ai/
 │   ├── config.py                    # API keys, model names, paths
 │   ├── data/                        # Disease database, DAE pesticide list, prices, OCR templates
 │   ├── models/                      # onkur_leaf.onnx, onkur_organ.onnx + labels
-│   ├── routes/                      # intake, vision, weather, market, passport, medicine prices
+│   ├── routes/                      # intake, vision, weather, alerts, market, passport, medicine prices
 │   └── services/
 │       ├── leaf_model.py            # Runs the two ONKUR disease models (ONNX)
 │       ├── vision_engine.py         # Diagnosis pipeline: models, vision check, lesion %, treatment
 │       ├── nlp_intake.py            # Bangla voice / text intake and AI chat
 │       ├── weather_service.py       # Open-Meteo forecast and spray safety window
+│       ├── disease_alerts.py        # Disease early warning (potato late blight)
+│       ├── audio_tts.py             # Natural Bangla voice (edge-tts)
 │       ├── anomaly_detector.py      # Fair price check (Isolation Forest + z-score)
 │       ├── market_prices.py         # Daily crop prices from TCB
 │       ├── tcb_ocr.py               # Reader for TCB's scanned PDF tables
 │       └── medicine_prices.py       # Daily medicine shop prices + farmer reports
 ├── frontend/                        # React 19 + Vite app
-│   ├── public/                      # sw.js (offline), offline/ (browser models), samples/
+│   ├── public/                      # sw.js (offline + notifications), manifest, offline/ (browser models), samples/
 │   └── src/
 │       ├── App.jsx                  # Tabs and navigation
-│       ├── services/                # api.js (backend calls), offlineScan.js (on-phone diagnosis)
-│       └── components/              # LeafScanner, PriceChecker, AdvisoryPanel, AIChatPrompt,
+│       ├── services/                # api.js (backend calls), offlineScan.js (on-phone diagnosis),
+│       │                            # alerts.js (notifications), speech.js (Listen)
+│       └── components/              # LeafScanner, PriceChecker, AdvisoryPanel, DiseaseAlert, AIChatPrompt,
 │                                    # VoiceIntake, FertilizerCalculator, CropPassport, ModelAccuracy ...
+├── .github/workflows/               # keep-awake (pings the server), disease-alerts (alert check)
 ├── docs/                            # Model card, medicine tables, screenshots
 ├── tests/                           # Model training & evaluation, TCB reader check
 └── requirements.txt                 # Python dependencies
@@ -412,7 +427,7 @@ Open `http://localhost:5173` in Chrome (best support for Bangla voice input).
 | `GROQ_LLM_MODEL` | `openai/gpt-oss-120b` | Text model for chat, intake and explanations |
 | `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Double-checks low-confidence photos; empty turns it off |
 | `GROQ_WHISPER_MODEL` | `whisper-large-v3-turbo` | Bangla speech to text |
-| `DATABASE_URL` | `sqlite:///backend/agro_ai.db` | Database for crop passports |
+| `DATABASE_URL` | `sqlite:///backend/agro_ai.db` | Database for crop passports and alert subscriptions |
 | `DISABLE_PRICE_REFRESH` | (unset) | `1` turns off the daily medicine and crop price refresh |
 | `VITE_API_BASE_URL` | the Render backend | Frontend: which backend to call |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | (none) | Key pair for disease alert notifications; without them alerts show in the app only. Make a pair with `venv/bin/python -m backend.make_push_keys` |
@@ -434,7 +449,12 @@ Open `http://localhost:5173` in Chrome (best support for Bangla voice input).
 | GET | `/api/medicine-prices`, `/api/medicine-prices/{brand}` | Medicine shop prices |
 | POST | `/api/medicine-prices/report` | Farmer reports a price paid |
 | POST | `/api/generate-passport` | Create a Digital Crop Passport |
-| POST | `/api/tts` | Bangla text to speech |
+| POST | `/api/speak` | Bangla text to speech (MP3, for Listen) |
+| GET | `/api/alerts` | Disease risk for a field from its forecast |
+| POST | `/api/alerts/subscribe`, `/api/alerts/unsubscribe` | Turn phone notifications on or off |
+| POST | `/api/alerts/test` | Send this phone its current alert now (marked as a test) |
+| POST | `/api/alerts/run` | Check all subscribed fields and notify (run by GitHub Actions) |
+| POST | `/api/tts` | Bangla text to speech (older, returns a file link) |
 
 </details>
 
@@ -455,8 +475,10 @@ venv/bin/python tests/tcb_ocr/build_templates.py --check
 * **Only registered pesticides:** chemical advice comes from the DAE list of registered pesticides, always with the dose, the pre-harvest interval and an organic alternative.
 * **Careful with chemicals:** low-confidence results are double-checked by a vision model; on the phone, an unsure result shows the closest matches and no spray; problems a spray cannot cure get care advice only.
 * **Rain-aware spraying:** the spray window helps keep chemicals from being washed into canals and rivers by rain.
+* **Grounded chat:** the AI chat gets the real date, season and forecast, and is told not to make up weather, doses or mixing ratios.
+* **Calm alerts:** a phone hears about a disease risk at most once a day and never at night (9 pm to 7 am); every alert says what to do, not just that there is a risk.
 * **Honest prices:** every market and medicine price shows where it came from and when it was checked.
-* **Privacy:** no sign-up or account. The field location is kept in the farmer's own browser; it is used for the weather forecast and, if the farmer makes a Crop Passport, printed on it.
+* **Privacy:** no sign-up or account. The field location is kept in the farmer's own browser; it is used for the weather forecast and, if the farmer makes a Crop Passport, printed on it. Only a farmer who turns on alerts has the field's location and the phone's notification address stored on the server, and turning alerts off deletes them.
 
 ---
 
