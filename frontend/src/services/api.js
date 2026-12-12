@@ -74,6 +74,12 @@ export const requestAudioTTS = async (text, language = 'bn') => {
   return response.data;
 };
 
+// Natural neural-voice MP3 of an answer (Bangla or English), as a Blob
+export const requestSpeechAudio = async (text, language = 'bn') => {
+  const response = await api.post('/api/speak', { text, language }, { responseType: 'blob', timeout: 60000 });
+  return response.data;
+};
+
 export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null) => {
   const response = await api.post('/api/agro-chat', { prompt, language, location });
   return response.data;

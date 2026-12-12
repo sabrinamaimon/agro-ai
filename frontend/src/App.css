@@ -1015,6 +1015,12 @@ body {
   border-bottom: none;
 }
 
+.speech-error {
+  align-self: center;
+  font-size: 0.78rem;
+  color: #B45309;
+}
+
 /* Loading state bubble */
 .loading-bubble {
   display: inline-flex;

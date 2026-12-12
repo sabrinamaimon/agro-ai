@@ -23,3 +23,4 @@ venv-ml/
 
 # TCB reports downloaded by tests/tcb_ocr/build_templates.py
 tests/tcb_ocr/pdfs/
+voice-samples/

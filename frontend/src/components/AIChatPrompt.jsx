@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquare, Send, Bot, User, Volume2, Copy, Check, CornerDownLeft, Mic, MicOff, RefreshCw } from 'lucide-react';
+import { MessageSquare, Send, Bot, User, Volume2, Copy, Check, CornerDownLeft, Mic, MicOff, RefreshCw, Square, Loader2 } from 'lucide-react';
 import { sendAgroChatPrompt } from '../services/api';
 import ChatText from './ChatText';
 import { plainText } from '../services/chatFormat';
+import { speak, stopSpeaking } from '../services/speech';
 
 export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }) {
   const formatTime = () => {
@@ -22,6 +23,11 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
   const [loading, setLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState(null);
+  // Listen button: which answer is loading or playing, and which one could not be read
+  const [speech, setSpeech] = useState({ index: null, state: 'idle' });
+  const [speechErrorIndex, setSpeechErrorIndex] = useState(null);
+
+  useEffect(() => () => stopSpeaking(), []);
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -170,12 +176,23 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
     }
   };
 
-  const speakText = (text) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === 'bn' ? 'bn-BD' : 'en-US';
-    window.speechSynthesis.speak(utterance);
+  const speakText = async (text, idx) => {
+    if (speech.index === idx && speech.state !== 'idle') {
+      stopSpeaking();
+      setSpeech({ index: null, state: 'idle' });
+      return;
+    }
+    setSpeechErrorIndex(null);
+    setSpeech({ index: idx, state: 'loading' });
+    try {
+      const started = await speak(text, language, {
+        onEnd: () => setSpeech((cur) => (cur.index === idx ? { index: null, state: 'idle' } : cur)),
+      });
+      if (started) setSpeech((cur) => (cur.index === idx ? { index: idx, state: 'playing' } : cur));
+    } catch {
+      setSpeech((cur) => (cur.index === idx ? { index: null, state: 'idle' } : cur));
+      setSpeechErrorIndex(idx);
+    }
   };
 
   const copyToClipboard = (text, idx) => {
@@ -272,11 +289,16 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                     <button 
                       type="button" 
                       className="bubble-action-btn"
-                      onClick={() => speakText(plainText(msg.text))}
+                      onClick={() => speakText(plainText(msg.text), index)}
                       title={language === 'bn' ? 'অডিও শুনুন' : 'Listen audio'}
                     >
-                      <Volume2 size={13} />
-                      <span>{language === 'bn' ? 'শুনুন' : 'Listen'}</span>
+                      {speech.index === index && speech.state === 'loading' ? (
+                        <><Loader2 size={13} className="spin" /><span>{language === 'bn' ? 'তৈরি হচ্ছে…' : 'Preparing…'}</span></>
+                      ) : speech.index === index && speech.state === 'playing' ? (
+                        <><Square size={12} /><span>{language === 'bn' ? 'থামান' : 'Stop'}</span></>
+                      ) : (
+                        <><Volume2 size={13} /><span>{language === 'bn' ? 'শুনুন' : 'Listen'}</span></>
+                      )}
                     </button>
                     <button 
                       type="button" 
@@ -287,6 +309,11 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                       {copiedIndex === index ? <Check size={13} className="text-emerald" /> : <Copy size={13} />}
                       <span>{copiedIndex === index ? (language === 'bn' ? 'কপি হয়েছে' : 'Copied!') : (language === 'bn' ? 'কপি' : 'Copy')}</span>
                     </button>
+                    {speechErrorIndex === index && (
+                      <span className="speech-error">
+                        {language === 'bn' ? 'অডিও এখন পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।' : 'Audio is not available right now. Please try again shortly.'}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>

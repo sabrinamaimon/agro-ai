@@ -1,12 +1,14 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Volume2, Download, Share2, FileText, CheckCircle, AlertOctagon, ArrowRight, ShieldCheck } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
-import { requestAudioTTS } from '../services/api';
+import { speak, stopSpeaking } from '../services/speech';
 
 export default function CropPassport({ language, intake, diagnosis, price, gpsLocation, setActiveTab, onLoadDemo }) {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
-  const audioRef = useRef(null);
+  const [audioError, setAudioError] = useState(false);
+
+  useEffect(() => () => stopSpeaking(), []);
 
   if (!diagnosis) {
     return (
@@ -44,30 +46,11 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
   const activeDiagnosis = diagnosis;
   const farmerLocation = gpsLocation?.areaName || intake?.geographic_union || activeDiagnosis.union || (language === 'bn' ? 'মাঠের স্থানীয় অঞ্চল, বাংলাদেশ' : 'Field Local Hub, Bangladesh');
 
-  const fallbackSpeech = (textToSpeak) => {
-    if (!('speechSynthesis' in window)) {
-      alert(language === 'bn' ? 'ব্রাউজার অডিও ভয়েস সমর্থিত নয়।' : 'Speech synthesis not supported in browser.');
+  const playBengaliAudio = async () => {
+    if (isPlayingAudio || isGeneratingAudio) {
+      stopSpeaking();
       setIsPlayingAudio(false);
       setIsGeneratingAudio(false);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.lang = language === 'bn' ? 'bn-BD' : 'en-US';
-    utterance.rate = 0.9;
-    utterance.onend = () => { setIsPlayingAudio(false); setIsGeneratingAudio(false); };
-    utterance.onerror = () => { setIsPlayingAudio(false); setIsGeneratingAudio(false); };
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const playBengaliAudio = async () => {
-    if (isPlayingAudio) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setIsPlayingAudio(false);
       return;
     }
 
@@ -80,31 +63,14 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
       : `Critical Advisory: Diagnosed ${activeDiagnosis.name} on ${activeDiagnosis.cropType} with ${activeDiagnosis.damagePercentage}% surface damage. Recommended chemical treatment: ${activeDiagnosis.chemicalRemedy}. ${activeDiagnosis.sprayAdvice}. Maintain mandatory ${activeDiagnosis.phiDays} days pre-harvest interval.`;
 
     setIsGeneratingAudio(true);
-
+    setAudioError(false);
     try {
-      const ttsResult = await requestAudioTTS(textToSpeak, language);
-      setIsGeneratingAudio(false);
-      if (ttsResult && ttsResult.audio_url) {
-        const audioUrl = ttsResult.audio_url.startsWith('http') 
-          ? ttsResult.audio_url 
-          : `http://localhost:8000${ttsResult.audio_url}`;
-        const audio = new Audio(audioUrl);
-        audioRef.current = audio;
-        setIsPlayingAudio(true);
-        audio.onended = () => setIsPlayingAudio(false);
-        audio.onerror = () => {
-          fallbackSpeech(textToSpeak);
-        };
-        await audio.play();
-        return;
-      }
-    } catch (e) {
-      console.warn("Edge-TTS unavailable, falling back to browser speech", e);
-      setIsGeneratingAudio(false);
+      const started = await speak(textToSpeak, language, { onEnd: () => setIsPlayingAudio(false) });
+      if (started) setIsPlayingAudio(true);
+    } catch {
+      setAudioError(true);
     }
-
-    setIsPlayingAudio(true);
-    fallbackSpeech(textToSpeak);
+    setIsGeneratingAudio(false);
   };
 
   const downloadPDF = () => {
@@ -161,7 +127,6 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
         <button 
           className={`btn ${isPlayingAudio ? 'btn-danger' : 'btn-success'}`}
           onClick={playBengaliAudio}
-          disabled={isGeneratingAudio}
         >
           {isGeneratingAudio ? (
             <Volume2 className="spin" size={20} />
@@ -176,6 +141,11 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
                 : (language === 'bn' ? 'বাংলা ভয়েস ব্রিফিং শুনুন (Listen Bengali Audio)' : 'Play Spoken Bengali Audio')}
           </span>
         </button>
+        {audioError && (
+          <p className="speech-error">
+            {language === 'bn' ? 'অডিও এখন পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।' : 'Audio is not available right now. Please try again shortly.'}
+          </p>
+        )}
 
         <div className="action-row">
           <button className="btn btn-outline" onClick={downloadPDF}>

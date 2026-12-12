@@ -5,15 +5,29 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.schema import CropPassport, DiagnosisRecord
 from backend.schemas.pydantic_models import TTSRequest, TTSResponse, CropPassportResponse
-from backend.services.audio_tts import generate_bengali_speech
+from fastapi import HTTPException
+from fastapi.responses import Response
+from backend.services.audio_tts import generate_bengali_speech, speech_mp3, BN_VOICE, EN_VOICE
 
 router = APIRouter(prefix="/api", tags=["Task 5: Bengali Audio Advisory & Crop Passport"])
 
 @router.post("/tts", response_model=TTSResponse)
 async def generate_speech_endpoint(payload: TTSRequest):
-    voice = payload.voice or ("bn-BD-PradeepNeural" if payload.language == "bn" else "en-US-GuyNeural")
-    audio_url = await generate_bengali_speech(text=payload.text, voice=voice)
+    voice = BN_VOICE if payload.language == "bn" else EN_VOICE
+    try:
+        audio_url = await generate_bengali_speech(text=payload.text, voice=voice, language=payload.language)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Voice service unavailable")
     return TTSResponse(audio_url=audio_url)
+
+@router.post("/speak")
+async def speak_endpoint(payload: TTSRequest):
+    """Natural Bangla (or English) voice for any answer, returned as MP3 audio."""
+    try:
+        audio = await speech_mp3(payload.text, language=payload.language)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Voice service unavailable")
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 @router.post("/generate-passport", response_model=CropPassportResponse)
 async def generate_passport_endpoint(
