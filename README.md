@@ -118,9 +118,12 @@ flowchart TD
 * Serves as verifiable proof for micro-credit agricultural loans, crop insurance claims, and wholesale fair-price negotiations.
 
 ### 7. ONKUR Leaf-Disease Model (`backend/services/leaf_model.py`)
+
+Full details of both models (data, training, evaluation, weak classes, safety rules): **[Model card](docs/MODEL_CARD.md)**.
+
 * Our own image classifier, trained on **67,396 leaf photos**: 66,372 from 17 public Bangladeshi datasets plus 1,024 field photos from PlantDoc: **29 crops, 114 diseases and pests** (143 classes including healthy).
 * EfficientNet-B0 (ImageNet-pretrained) fine-tuned at 224 px and exported to ONNX, so it runs on the backend's CPU with no GPU and no paid API.
-* The farmer chooses the crop, and only that crop's classes can win, so every scan gets **one definite answer**. When the model's confidence is below 60%, the vision model chooses between its top two classes.
+* The farmer chooses the crop, and only that crop's classes can win, so every scan gets **one definite answer**. When the model's confidence is below 60% (90% for the weaker crops: cabbage, brinjal, tomato, bitter gourd, maize), the vision model chooses among the crop's classes or rejects them all.
 * Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so no test photo has a near-copy in training.
 * Medicines for model results come from DAE Plant Protection Wing's **List of Registered Agricultural Pesticides**. A brand registered for exactly that crop and problem is shown with its registration number; otherwise the right active ingredient is shown with a note to check the label (`docs/leaf_class_medicines.md`).
 
@@ -129,6 +132,7 @@ flowchart TD
 | Test | Photos | Accuracy |
 |---|---|---|
 | Held-out test split of our datasets | 9,876 | **90.5%** overall, 91.0% averaged over classes |
+| PlantDoc field photos (other source, never trained on) | 236 | **66%** (was 36% before field training) |
 
 For best results the app asks farmers for a close-up of one infected leaf in daylight. The in-app page *রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট* shows these numbers per crop and per disease.
 
