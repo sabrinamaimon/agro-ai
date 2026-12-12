@@ -426,6 +426,7 @@ _CATEGORY = {
     "fungal": ("Fungal", "ছত্রাকজনিত"), "bacterial": ("Bacterial", "ব্যাকটেরিয়াজনিত"),
     "viral": ("Viral", "ভাইরাসজনিত"), "insect": ("Insect Pest", "পোকামাকড়জনিত"), "mite": ("Mite", "মাকড়জনিত"),
     "nutrient": ("Nutrient", "পুষ্টির অভাবজনিত"), "physiological": ("Physiological", "শারীরবৃত্তীয়"),
+    "injury": ("Injury", "আঘাতজনিত"),
 }
 
 
@@ -435,7 +436,7 @@ def model_class_entry(class_id: str, info: Dict[str, Any]) -> Optional[Dict[str,
     medicines mapped to it in leaf_classes.json (brands, companies and doses copied from existing
     database entries). None when the class has no mapped medicine.
     """
-    if not info.get("medicines") and not info.get("dae_medicines"):
+    if info.get("care_only") or (not info.get("medicines") and not info.get("dae_medicines")):
         return None
     by_id = {d.get("id"): d for d in load_pathology_db()}
     meds, phi = [], 0
@@ -459,12 +460,14 @@ def model_class_entry(class_id: str, info: Dict[str, Any]) -> Optional[Dict[str,
     cause = info.get("cause_type", "unknown")
     care_bn, care_en = _GENERIC_CARE.get(cause, _GENERIC_CARE["unknown"])
     cat_en, cat_bn = _CATEGORY.get(cause, ("Other", "অন্যান্য"))
+    part = info.get("part", "leaf")
+    part_bn = {"leaf": "পাতার", "fruit": "ফলের", "tuber": "কন্দের", "stem": "কাণ্ডের"}.get(part, "")
     return {
         "id": class_id, "crop_bn": info.get("crop_bn"), "crop_en": info.get("crop_en"),
         "name_bn": info.get("name_bn"), "name_en": info.get("name_en"), "pathogen": info.get("pathogen", ""),
-        "category": cat_en, "category_bn": cat_bn, "plant_parts": ["leaf"],
-        "symptoms_bn": f"{info.get('name_bn')} — অঙ্কুরের নিজস্ব মডেল পাতার ছবি দেখে এই রোগটি শনাক্ত করেছে ({cat_bn} সমস্যা)।",
-        "symptoms_en": f"{info.get('name_en')}, identified from the leaf photo by ONKUR's own model ({cat_en.lower()} problem).",
+        "category": cat_en, "category_bn": cat_bn, "plant_parts": ["fruit" if part == "tuber" else part],
+        "symptoms_bn": f"{info.get('name_bn')} — অঙ্কুরের নিজস্ব মডেল {part_bn} ছবি দেখে এই রোগটি শনাক্ত করেছে ({cat_bn} সমস্যা)।",
+        "symptoms_en": f"{info.get('name_en')}, identified from the {part} photo by ONKUR's own model ({cat_en.lower()} problem).",
         "commercial_medicines": meds, "organic_remedy_bn": care_bn, "organic_remedy_en": care_en,
         "phi_days": phi or 14, "spray_advice_bn": _GENERIC_SPRAY[0], "spray_advice_en": _GENERIC_SPRAY[1],
         # A brand DAE registered for exactly this crop and problem needs no extra warning

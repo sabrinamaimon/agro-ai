@@ -36,13 +36,14 @@ MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 class Leaves(Dataset):
     def __init__(self, rows, cls_index, tf):
         self.rows, self.cls_index, self.tf = rows, cls_index, tf
+        self.root = PREP   # kept on the object: DataLoader workers re-import this module (PREP resets)
 
     def __len__(self):
         return len(self.rows)
 
     def __getitem__(self, i):
         r = self.rows[i]
-        return self.tf(Image.open(PREP / r["path"]).convert("RGB")), self.cls_index[r["target"]]
+        return self.tf(Image.open(self.root / r["path"]).convert("RGB")), self.cls_index[r["target"]]
 
 
 def masked_predict(logits, crops_of_batch, crop_mask):
@@ -77,8 +78,11 @@ def main():
     ap.add_argument("--field", action="store_true", help="add PlantDoc train photos")
     ap.add_argument("--field-share", type=float, default=0.4, help="share of a class's draws that are field photos")
     ap.add_argument("--strong-aug", action="store_true")
+    ap.add_argument("--data", default="prepared", help="folder under tests/cv_eval/data (organ = fruit, stem, tuber)")
+    ap.add_argument("--eval-only", action="store_true", help="skip training; test the saved model in --out")
     args = ap.parse_args()
-    global OUT
+    global OUT, PREP
+    PREP = DATA / args.data
     if args.out:
         OUT = DATA / args.out
     OUT.mkdir(parents=True, exist_ok=True)
@@ -151,7 +155,7 @@ def main():
         return sum(sum(v) / len(v) for v in per.values()) / len(per)
 
     best = -1
-    for ep in range(args.epochs):
+    for ep in range(0 if args.eval_only else args.epochs):
         model.train()
         t0, tot, n = time.time(), 0.0, 0
         for x, y in dl_train:
@@ -196,7 +200,7 @@ def main():
                   per_crop={c: v[0] / v[1] for c, v in sorted(per_crop.items())},
                   per_class={t: dict(acc=per[t][0] / per[t][1], test_images=fam_test[t], test_families=fams[t],
                                      confused_with={k: v for k, v in conf[t].most_common(3) if k != t})
-                             for t in classes})
+                             for t in classes if t in per})   # a cross-dataset test may lack some classes
     if part["field_test"]:
         ft = evaluate(model, dl["field_test"], part["field_test"], crop_mask, dev)
         report["field_test"] = sum(p == cls_index[r["target"]] for p, r in zip(ft, part["field_test"])) / len(ft)
@@ -210,7 +214,7 @@ def main():
              f"- Overall: **{report['test_overall']:.1%}**  |  class-balanced: **{report['test_balanced']:.1%}**", "",
              "| Crop | Accuracy |", "|---|---|"] + [f"| {c} | {a:.1%} |" for c, a in report["per_crop"].items()] + [
              "", "| Class | Accuracy | Test photos (families) | Most confused with |", "|---|---|---|---|"]
-    for t in classes:
+    for t in report["per_class"]:
         pc = report["per_class"][t]
         cw = ", ".join(f"{k} ({v})" for k, v in pc["confused_with"].items()) or "-"
         lines.append(f"| {t} | {pc['acc']:.1%} | {pc['test_images']} ({pc['test_families']}) | {cw} |")

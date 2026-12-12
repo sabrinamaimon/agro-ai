@@ -145,6 +145,8 @@ async def diagnose_leaf_image_endpoint(
         "modelConfidence": diagnosis.get("modelConfidence"),
         "labelCheck": bool(diagnosis.get("labelCheck", False)),
         "labelNote": diagnosis.get("labelNote"),
+        "careOnly": bool(diagnosis.get("careOnly", False)),
+        "modelKind": diagnosis.get("modelKind"),
         "market": market
     }
 
@@ -158,4 +160,6 @@ def leaf_model_info():
     credits_file = DATA_DIR / "dataset_credits.json"
     report = json.loads(report_file.read_text(encoding="utf-8")) if report_file.exists() else None
     credits = json.loads(credits_file.read_text(encoding="utf-8"))["datasets"] if credits_file.exists() else []
-    return {"model": leaf_model.model_version(), "report": report, "datasets": credits}
+    organ_file = DATA_DIR / "organ_model_report.json"
+    organ = json.loads(organ_file.read_text(encoding="utf-8")) if organ_file.exists() else None
+    return {"model": leaf_model.model_version(), "report": report, "organ_report": organ, "datasets": credits}

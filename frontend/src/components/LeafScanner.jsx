@@ -493,7 +493,11 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             <div className="unlisted-banner mt-3">
               <AlertTriangle size={18} />
               <span>
-                {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
+                {diagnosisResult.careOnly
+                  ? (language === 'bn'
+                    ? 'এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই। নিচের পরিচর্যাগুলো মেনে চলুন; সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                    : 'A chemical spray does not help with this problem. Follow the care steps below; if unsure, ask your local agriculture officer.')
+                  : diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
                   ? (language === 'bn'
                     ? 'এই রোগের জন্য যাচাই করা নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
                     : 'A verified disease-specific medicine for this disease is not in our list yet, so guidance for this type of problem is shown. Ask your local agriculture officer before spraying.')

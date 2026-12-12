@@ -634,7 +634,8 @@ _CAUSE_LABELS = {
     "fungal": ("ছত্রাকজনিত", "fungal"), "bacterial": ("ব্যাকটেরিয়াজনিত", "bacterial"),
     "viral": ("ভাইরাসজনিত", "viral"), "insect": ("পোকামাকড়জনিত", "insect pest"),
     "mite": ("মাকড়জনিত", "mite"), "nutrient": ("পুষ্টির অভাবজনিত", "nutrient deficiency"),
-    "physiological": ("শারীরবৃত্তীয় (আবহাওয়া/যত্নজনিত)", "physiological"), "unknown": ("অজানা", "unknown"),
+    "physiological": ("শারীরবৃত্তীয় (আবহাওয়া/যত্নজনিত)", "physiological"),
+    "injury": ("আঘাতজনিত (রোগ নয়)", "injury (not a disease)"), "unknown": ("অজানা", "unknown"),
 }
 
 
@@ -671,6 +672,9 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
         g = dict(g, medicines=[], phi_days=0,
                  organic_bn="আক্রান্ত কন্দ বা শিকড় বীজ হিসেবে ব্যবহার করবেন না; শোধন করা সুস্থ বীজ লাগান। জমিতে পানি জমতে দেবেন না, আবার কন্দ গঠনের সময় মাটি যেন একেবারে শুকিয়ে না যায়। একই জমিতে বারবার একই ফসল না করে শস্য পর্যায় মেনে চলুন। এটি মাটি বা বীজবাহিত সমস্যা, পাতায় স্প্রে করে সারে না; বীজ ও মাটি শোধনের জন্য উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।",
                  organic_en="Do not use affected tubers or roots as seed; plant treated, healthy seed. Avoid waterlogging, but do not let the soil dry out while tubers form. Rotate crops. This is a soil- or seed-borne problem that leaf sprays do not cure; ask your local agriculture officer about seed and soil treatment.")
+    care = choice.get("care")      # our model's class says a spray is the wrong answer (organ_classes.json)
+    if care:
+        g = dict(g, medicines=[], phi_days=0, organic_bn=care[0], organic_en=care[1])
 
     if sure:
         name_bn = dx["name_bn"] or dx["name_en"]
@@ -678,7 +682,13 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
     else:
         name = "রোগটি নিশ্চিতভাবে চেনা যায়নি (Unidentified problem)" if bn else "Unidentified problem (রোগটি নিশ্চিতভাবে চেনা যায়নি)"
 
-    if from_model:
+    if care:
+        description = (
+            f"অঙ্কুরের নিজস্ব রোগ-শনাক্তকরণ মডেল ছবি দেখে এটি শনাক্ত করেছে; এটি একটি {cause_bn} সমস্যা। এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই, তাই নিচে কী করতে হবে তা দেওয়া হলো।"
+            if bn else
+            f"ONKUR's own disease model identified this from the photo; it is a {cause_en} problem. A chemical spray does not help here, so what to do is given below."
+        )
+    elif from_model:
         description = (
             f"অঙ্কুরের নিজস্ব রোগ-শনাক্তকরণ মডেল ছবি দেখে এটি শনাক্ত করেছে; এটি একটি {cause_bn} সমস্যা। এই রোগের জন্য যাচাই করা নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো।"
             if bn else
@@ -716,7 +726,10 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
                 response_format={"type": "json_object"}, temperature=0.2)
             prose = json.loads(completion.choices[0].message.content)
             if isinstance(prose, dict):
-                note = (("এই রোগের যাচাই করা নির্দিষ্ট ওষুধ এখনো তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
+                note = (("এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই, তাই নিচে কী করতে হবে তা দেওয়া হলো।" if bn
+                         else "A chemical spray does not help here, so what to do is given below.")
+                        if care else
+                        ("এই রোগের যাচাই করা নির্দিষ্ট ওষুধ এখনো তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
                          else "A verified disease-specific medicine is not in our list yet, so general guidance is given below.")
                         if from_model else
                         ("এটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
@@ -733,6 +746,9 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
         header = ("এই রোগের জন্য নির্দিষ্ট ওষুধ আমাদের তালিকায় নেই। এই ধরনের রোগে সাধারণভাবে ব্যবহৃত, তালিকাভুক্ত ওষুধ:"
                   if bn else "No disease-specific medicine is in our list. Commonly used, listed products for this type of problem:")
         chem = header + "\n\n" + "\n\n".join(_medicine_lines(meds, language))
+    elif care:
+        chem = ("এই সমস্যায় রাসায়নিক স্প্রে করবেন না; ওপরের পরিচর্যাগুলো মেনে চলুন।"
+                if bn else "Do not spray chemicals for this problem; follow the care steps above.")
     else:
         chem = ("অনুমানে কোনো রাসায়নিক স্প্রে করবেন না। সঠিক ওষুধের জন্য উপসহকারী কৃষি কর্মকর্তাকে দেখান।"
                 if bn else "Do not spray any chemical on a guess. Ask your local agriculture officer for the right product.")
@@ -757,6 +773,7 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
         "visibleSymptoms": choice["visible_symptoms"],
         "inDatabase": False,
         "causeType": g["cause_type"],
+        "careOnly": bool(care),
     }
 
 
@@ -774,17 +791,22 @@ def _image_data_url(image_bytes: bytes, max_side: int = 768) -> Optional[str]:
 def _vision_tiebreak_sync(image_bytes: bytes, options: List[Dict[str, Any]], target_crop: str,
                           organ_name_bn: str) -> Optional[str]:
     """
-    Asks the vision model which of the crop's leaf-model classes the photo shows. It may also answer
-    "other" (not a leaf, or none of these), which returns "other".
+    Asks the vision model which of the crop's model classes (leaf, fruit, stem or tuber) the photo shows.
+    It may also answer "other" (none of these), which returns "other".
     """
     data_url = _image_data_url(image_bytes)
     if not data_url:
         return None
-    listing = "\n".join(f"- {o['id']}: {o.get('name_en')} ({o.get('pathogen') or o.get('cause_type')})" for o in options)
+    listing = "\n".join(f"- {o['id']}: {o.get('name_en')}"
+                        f"{' [' + o['part'] + ']' if o.get('part') else ' [leaf]'} ({o.get('pathogen') or o.get('cause_type')})"
+                        for o in options)
+    parts = {o.get("part") or "leaf" for o in options}
+    other = ("- other: the photo is not a leaf (for example a fruit, stem or root), or it shows none of these\n"
+             if parts == {"leaf"} else "- other: the photo shows a plant part or a problem that is not in this list\n")
     prompt = (
         f"You are an expert plant pathologist in Bangladesh. The photo shows the {organ_name_bn} of a "
-        f"{target_crop} plant. Our leaf-disease model is unsure. Options:\n{listing}\n"
-        "- other: the photo is not a leaf (for example a fruit, stem or root), or it shows none of these\n"
+        f"{target_crop} plant. Our disease model is unsure. Options (the plant part is in brackets):\n{listing}\n"
+        + other +
         "Look at the photo and choose the ONE option it shows. Reply with JSON only: {\"choice\": \"<id>\"}"
     )
     from groq import Groq
@@ -809,43 +831,60 @@ def _vision_tiebreak_sync(image_bytes: bytes, options: List[Dict[str, Any]], tar
 async def run_leaf_model(image_bytes: Optional[bytes], crop_hint: Optional[str], part_key: str,
                          target_crop: str, organ_name_bn: str) -> Optional[Dict[str, Any]]:
     """
-    ONKUR's own classifier for leaf photos of the crops it was trained on. When its first choice is
-    below leaf_model.tie_break_below(crop), the vision model picks among the crop's classes, or says the
-    photo is none of them. If vision gives no answer (no key, quota used up), the model's own answer is
-    kept when it is at least leaf_model.TIE_BREAK_BELOW sure. None when not applicable.
+    ONKUR's own classifiers: the leaf model for leaf photos, the fruit, stem and tuber model for those
+    parts, and both when the part is "auto". When the best answer is below its model's threshold, or
+    both models ran (the photo could be either a leaf or another part), the vision model picks among
+    their classes or says the photo is none of them. If vision gives no answer (no key, quota used up),
+    the best model answer is kept when it is at least leaf_model.TIE_BREAK_BELOW sure. None when not
+    applicable.
     """
-    if not image_bytes or part_key not in ("leaf", "auto") or not leaf_model.supports(crop_hint):
+    if not image_bytes:
         return None
     import asyncio
-    try:
-        pred = await asyncio.to_thread(leaf_model.predict, image_bytes, crop_hint)
-    except Exception as e:
-        logger.warning(f"Leaf model failed: {e}")
+    runs = []
+    if part_key in ("leaf", "auto") and leaf_model.supports(crop_hint):
+        runs.append(("leaf", None))
+    if part_key in leaf_model.ORGAN_PARTS and leaf_model.supports(crop_hint, "organ"):
+        runs.append(("organ", leaf_model.ORGAN_PARTS[part_key]))
+    preds = {}
+    for which, parts in runs:
+        try:
+            p = await asyncio.to_thread(leaf_model.predict, image_bytes, crop_hint, 3, which, parts)
+        except Exception as e:
+            logger.warning(f"{which} model failed: {e}")
+            p = None
+        if p:
+            p["parts"] = parts
+            preds[which] = p
+    if not preds:
         return None
-    if not pred:
-        return None
+    pred = max(preds.values(), key=lambda p: p["confidence"])
     pred["decided_by"] = "model"
-    if pred["confidence"] < leaf_model.tie_break_below(pred.get("crop")):
-        # Unsure (often a busy field photo, or not a leaf at all): the vision model chooses among ALL of
-        # this crop's classes, which on field photos was right far more often than the model's top two
+    if len(preds) > 1 or pred["confidence"] < leaf_model.tie_break_below(pred.get("crop"), pred["model"]):
+        # Unsure (often a busy field photo, or another part of the plant): the vision model chooses among
+        # ALL of this crop's classes, which on field photos was right far more often than the model's top two
         pick, every = None, []
         if GROQ_API_KEY and GROQ_VISION_MODEL:
             try:
-                every = leaf_model.predict(image_bytes, crop_hint, top_k=100)["top"]
+                for which, p in preds.items():
+                    full = leaf_model.predict(image_bytes, crop_hint, 100, which, p["parts"]) or {"top": []}
+                    every += [dict(o, model=which) for o in full["top"]]
                 pick = await asyncio.to_thread(_vision_tiebreak_sync, image_bytes, every, target_crop, organ_name_bn)
             except Exception as e:
                 logger.warning(f"Vision tie-break failed: {e}")
         unsure = pred["confidence"] < leaf_model.TIE_BREAK_BELOW
         if pick == "other" or (pick is None and part_key == "auto" and unsure):
-            return None            # not a leaf problem the model knows: the vision path diagnoses it
+            return None            # not a problem our models know: the vision path diagnoses it
         if pick:
-            if pick not in {t["id"] for t in pred["top"]}:
-                pred["top"] = [t for t in every if t["id"] == pick] + pred["top"][:2]
+            src = next(o for o in every if o["id"] == pick)
+            pred = preds[src["model"]]
             pred["decided_by"] = "model+vision"
+            if pick not in {o["id"] for o in pred["top"]}:
+                pred["top"] = [src] + pred["top"][:2]
             if pick != pred["class_id"]:
-                pred["top"] = sorted(pred["top"], key=lambda t: t["id"] != pick)
+                pred["top"] = sorted(pred["top"], key=lambda o: o["id"] != pick)
                 pred["class_id"] = pick
-                pred["info"] = leaf_model.class_info(pick)
+                pred["info"] = leaf_model.class_info(pick, src["model"])
     return pred
 
 
@@ -859,7 +898,9 @@ def _model_possible(pred: Dict[str, Any], language: str) -> List[Dict[str, Any]]
 
 
 def _model_fields(pred: Dict[str, Any]) -> Dict[str, Any]:
+    # diagnosedBy keeps the "onkur-leaf-model" prefix the app looks for; modelKind says which of our models
     return {"diagnosedBy": "onkur-leaf-model" if pred["decided_by"] == "model" else "onkur-leaf-model+vision",
+            "modelKind": pred.get("model", "leaf"),
             "modelClass": pred["class_id"], "modelConfidence": round(float(pred["top"][0]["confidence"]), 3)}
 
 
@@ -928,7 +969,8 @@ async def diagnose_pathology_with_ai(
             choice = {"diagnosis": {"name_en": model_top.get("name_en", ""), "name_bn": model_top.get("name_bn", ""),
                                     "pathogen": model_top.get("pathogen", ""),
                                     "cause_type": model_top.get("cause_type", "unknown"), "confidence": 1.0},
-                      "visible_symptoms": ""}
+                      "visible_symptoms": "",
+                      "care": (model_top["care_bn"], model_top["care_en"]) if model_top.get("care_only") else None}
             res = await build_unlisted_result(
                 choice, target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
                 severity=severity, damage_pct=damage_pct, temp=temp, humidity=humidity, language=language,

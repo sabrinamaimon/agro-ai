@@ -1,0 +1,368 @@
+{
+ "arch": "efficientnet_b0.ra_in1k",
+ "input_size": 224,
+ "test_overall": 0.9366,
+ "test_balanced": 0.8837,
+ "images": {
+  "train": 14792,
+  "val": 2891,
+  "test": 3266
+ },
+ "classes": 27,
+ "problems": 22,
+ "crops": 5,
+ "per_crop": {
+  "brinjal": {
+   "acc": 0.8962,
+   "test_images": 260,
+   "classes": 5,
+   "crop_bn": "বেগুন",
+   "crop_en": "Brinjal"
+  },
+  "guava": {
+   "acc": 0.9917,
+   "test_images": 480,
+   "classes": 3,
+   "crop_bn": "পেয়ারা",
+   "crop_en": "Guava"
+  },
+  "potato": {
+   "acc": 0.9269,
+   "test_images": 2189,
+   "classes": 9,
+   "crop_bn": "আলু",
+   "crop_en": "Potato"
+  },
+  "rice": {
+   "acc": 0.9931,
+   "test_images": 145,
+   "classes": 2,
+   "crop_bn": "ধান",
+   "crop_en": "Rice"
+  },
+  "tomato": {
+   "acc": 0.9219,
+   "test_images": 192,
+   "classes": 8,
+   "crop_bn": "টমেটো",
+   "crop_en": "Tomato"
+  }
+ },
+ "per_class": {
+  "brinjal-fruit-borer": {
+   "acc": 0.8763,
+   "test_images": 97,
+   "crop": "brinjal",
+   "part": "fruit",
+   "name_bn": "বেগুনের ডগা ও ফল ছিদ্রকারী পোকা",
+   "name_en": "Brinjal Shoot and Fruit Borer",
+   "cause_type": "insect",
+   "confused_with": {
+    "brinjal-fruit-cracking": 6,
+    "brinjal-fruit-phomopsis": 3
+   }
+  },
+  "brinjal-fruit-cracking": {
+   "acc": 0.8214,
+   "test_images": 28,
+   "crop": "brinjal",
+   "part": "fruit",
+   "name_bn": "বেগুন ফাটা",
+   "name_en": "Brinjal Fruit Cracking",
+   "cause_type": "physiological",
+   "confused_with": {
+    "brinjal-fruit-borer": 2,
+    "brinjal-fruit-phomopsis": 2
+   }
+  },
+  "brinjal-fruit-healthy": {
+   "acc": 0.987,
+   "test_images": 77,
+   "crop": "brinjal",
+   "part": "fruit",
+   "name_bn": "সুস্থ বেগুন",
+   "name_en": "Healthy brinjal fruit",
+   "cause_type": "healthy",
+   "confused_with": {
+    "brinjal-fruit-borer": 1
+   }
+  },
+  "brinjal-fruit-phomopsis": {
+   "acc": 0.76,
+   "test_images": 25,
+   "crop": "brinjal",
+   "part": "fruit",
+   "name_bn": "বেগুনের ফোমোপসিস ফল পচা",
+   "name_en": "Brinjal Phomopsis Blight (fruit rot)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "brinjal-fruit-wet-rot": 5,
+    "brinjal-fruit-cracking": 1
+   }
+  },
+  "brinjal-fruit-wet-rot": {
+   "acc": 0.9091,
+   "test_images": 33,
+   "crop": "brinjal",
+   "part": "fruit",
+   "name_bn": "বেগুনের ফল ভেজা পচা",
+   "name_en": "Brinjal Fruit Wet Rot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "brinjal-fruit-phomopsis": 3
+   }
+  },
+  "guava-fruit-anthracnose": {
+   "acc": 1.0,
+   "test_images": 232,
+   "crop": "guava",
+   "part": "fruit",
+   "name_bn": "পেয়ারার এ্যানথ্রাকনোজ রোগ",
+   "name_en": "Guava Anthracnose",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "guava-fruit-fly": {
+   "acc": 0.9821,
+   "test_images": 112,
+   "crop": "guava",
+   "part": "fruit",
+   "name_bn": "পেয়ারার ফলের মাছি পোকা",
+   "name_en": "Guava Fruit Fly",
+   "cause_type": "insect",
+   "confused_with": {
+    "guava-fruit-anthracnose": 1,
+    "guava-fruit-healthy": 1
+   }
+  },
+  "guava-fruit-healthy": {
+   "acc": 0.9853,
+   "test_images": 136,
+   "crop": "guava",
+   "part": "fruit",
+   "name_bn": "সুস্থ পেয়ারা",
+   "name_en": "Healthy guava fruit",
+   "cause_type": "healthy",
+   "confused_with": {
+    "guava-fruit-anthracnose": 2
+   }
+  },
+  "potato-blackleg": {
+   "acc": 0.7778,
+   "test_images": 9,
+   "crop": "potato",
+   "part": "stem",
+   "name_bn": "আলুর কালো পা (ব্ল্যাকলেগ) রোগ",
+   "name_en": "Potato Blackleg",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "potato-tuber-black-scurf": 2
+   }
+  },
+  "potato-tuber-black-scurf": {
+   "acc": 1.0,
+   "test_images": 7,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর কালো দাগ (ব্ল্যাক স্কার্ফ) রোগ",
+   "name_en": "Potato Black Scurf",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "potato-tuber-brown-rot": {
+   "acc": 1.0,
+   "test_images": 16,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর বাদামি পচা (ব্যাকটেরিয়াজনিত ঢলে পড়া) রোগ",
+   "name_en": "Potato Brown Rot (Bacterial Wilt)",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "potato-tuber-bruising": {
+   "acc": 0.965,
+   "test_images": 143,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুতে আঘাতের কালো দাগ (ব্ল্যাকস্পট ব্রুজিং)",
+   "name_en": "Potato Blackspot Bruising",
+   "cause_type": "injury",
+   "confused_with": {
+    "potato-tuber-soft-rot": 3,
+    "potato-tuber-brown-rot": 2
+   }
+  },
+  "potato-tuber-common-scab": {
+   "acc": 0.9084,
+   "test_images": 262,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর স্ক্যাব রোগ",
+   "name_en": "Potato Common Scab",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "potato-tuber-healthy": 13,
+    "potato-blackleg": 6
+   }
+  },
+  "potato-tuber-dry-rot": {
+   "acc": 0.8738,
+   "test_images": 927,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর শুকনো পচা রোগ",
+   "name_en": "Potato Dry Rot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "potato-tuber-soft-rot": 52,
+    "potato-tuber-healthy": 22
+   }
+  },
+  "potato-tuber-healthy": {
+   "acc": 0.9863,
+   "test_images": 730,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "সুস্থ আলু",
+   "name_en": "Healthy potato tuber",
+   "cause_type": "healthy",
+   "confused_with": {
+    "potato-tuber-dry-rot": 10
+   }
+  },
+  "potato-tuber-pink-rot": {
+   "acc": 0.75,
+   "test_images": 8,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর গোলাপি পচা রোগ",
+   "name_en": "Potato Pink Rot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "potato-blackleg": 1,
+    "potato-tuber-black-scurf": 1
+   }
+  },
+  "potato-tuber-soft-rot": {
+   "acc": 1.0,
+   "test_images": 87,
+   "crop": "potato",
+   "part": "tuber",
+   "name_bn": "আলুর নরম পচা রোগ",
+   "name_en": "Potato Soft Rot",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "rice-stem-healthy": {
+   "acc": 0.9857,
+   "test_images": 70,
+   "crop": "rice",
+   "part": "stem",
+   "name_bn": "সুস্থ ধানের কাণ্ড",
+   "name_en": "Healthy rice stem",
+   "cause_type": "healthy",
+   "confused_with": {
+    "rice-stem-rot": 1
+   }
+  },
+  "rice-stem-rot": {
+   "acc": 1.0,
+   "test_images": 75,
+   "crop": "rice",
+   "part": "stem",
+   "name_bn": "ধানের কাণ্ড পচা রোগ",
+   "name_en": "Rice Stem Rot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "tomato-fruit-anthracnose": {
+   "acc": 0.75,
+   "test_images": 4,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটো ফলের এ্যানথ্রাকনোজ রোগ",
+   "name_en": "Tomato Fruit Anthracnose",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-fruit-late-blight": 1
+   }
+  },
+  "tomato-fruit-blossom-end-rot": {
+   "acc": 1.0,
+   "test_images": 5,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটোর ফলের নিচে পচা (ব্লসম এন্ড রট)",
+   "name_en": "Tomato Blossom End Rot",
+   "cause_type": "nutrient",
+   "confused_with": {}
+  },
+  "tomato-fruit-borer": {
+   "acc": 1.0,
+   "test_images": 10,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটোর ফল ছিদ্রকারী পোকা",
+   "name_en": "Tomato Fruit Borer",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "tomato-fruit-cracking": {
+   "acc": 1.0,
+   "test_images": 8,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটো ফল ফাটা",
+   "name_en": "Tomato Fruit Cracking",
+   "cause_type": "physiological",
+   "confused_with": {}
+  },
+  "tomato-fruit-healthy": {
+   "acc": 0.9167,
+   "test_images": 72,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "সুস্থ টমেটো ফল",
+   "name_en": "Healthy tomato fruit",
+   "cause_type": "healthy",
+   "confused_with": {
+    "tomato-fruit-blossom-end-rot": 3,
+    "tomato-fruit-target-spot": 1
+   }
+  },
+  "tomato-fruit-late-blight": {
+   "acc": 0.5,
+   "test_images": 2,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটো ফলের নাবি ধসা (লেট ব্লাইট)",
+   "name_en": "Tomato Late Blight (fruit)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-fruit-borer": 1
+   }
+  },
+  "tomato-fruit-mold": {
+   "acc": 0.125,
+   "test_images": 8,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটো ফলে ছাঁচ ও পচন",
+   "name_en": "Tomato Fruit Mould / Rot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-fruit-target-spot": 7
+   }
+  },
+  "tomato-fruit-target-spot": {
+   "acc": 1.0,
+   "test_images": 83,
+   "crop": "tomato",
+   "part": "fruit",
+   "name_bn": "টমেটো ফলের টার্গেট স্পট রোগ",
+   "name_en": "Tomato Target Spot (fruit)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  }
+ }
+}

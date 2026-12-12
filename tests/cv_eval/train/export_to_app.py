@@ -5,7 +5,10 @@ Puts a trained leaf model into the app:
 The report is what the accuracy page shows: held-out test accuracy per crop and per class,
 with names, and how many photos each figure rests on.
 
-Run: venv-ml/bin/python -I tests/cv_eval/train/export_to_app.py
+With --organ, the fruit, stem and tuber model instead (models_organ -> onkur_organ.onnx,
+organ_labels.json; organ_classes.json; report -> organ_model_report.json).
+
+Run: venv-ml/bin/python -I tests/cv_eval/train/export_to_app.py [--organ]
 """
 import csv
 import json
@@ -16,19 +19,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 import sys as _sys
 # --from <folder> exports another training round, e.g. --from models_v3
-MODELS = ROOT / "tests/cv_eval/data" / (_sys.argv[_sys.argv.index("--from") + 1] if "--from" in _sys.argv else "models")
-SPLITS = ROOT / "tests/cv_eval/data/prepared/splits.csv"
+ORGAN = "--organ" in _sys.argv
+MODELS = ROOT / "tests/cv_eval/data" / (_sys.argv[_sys.argv.index("--from") + 1] if "--from" in _sys.argv
+                                        else "models_organ" if ORGAN else "models")
+SPLITS = ROOT / "tests/cv_eval/data" / ("organ" if ORGAN else "prepared") / "splits.csv"
 APP_MODELS = ROOT / "backend/models"
-REPORT = ROOT / "backend/data/leaf_model_report.json"
+KIND = "organ" if ORGAN else "leaf"
+REPORT = ROOT / f"backend/data/{KIND}_model_report.json"
+APP_ONNX, APP_LABELS = ("onkur_organ.onnx", "organ_labels.json") if ORGAN else ("onkur_leaf.onnx", "labels.json")
 
 
 def main():
     rep = json.loads((MODELS / "test_report.json").read_text())
     labels = json.loads((MODELS / "labels.json").read_text())
-    info = json.loads((ROOT / "backend/data/leaf_classes.json").read_text(encoding="utf-8"))["classes"]
+    info = json.loads((ROOT / f"backend/data/{KIND}_classes.json").read_text(encoding="utf-8"))["classes"]
     missing = [c for c in labels["classes"] if c not in info]
     if missing:
-        raise SystemExit(f"leaf_classes.json has no entry for {missing}: run build_leaf_classes.py first")
+        raise SystemExit(f"{KIND}_classes.json has no entry for {missing}: run build_{KIND}_classes.py first")
 
     rows = list(csv.DictReader(open(SPLITS, encoding="utf-8")))
     split_n = Counter(r["split"] for r in rows)
@@ -38,6 +45,7 @@ def main():
     for c, v in rep["per_class"].items():
         i = info[c]
         per_class[c] = {"acc": round(v["acc"], 4), "test_images": v["test_images"], "crop": i["crop"],
+                        **({"part": i["part"]} if ORGAN else {}),
                         "name_bn": i["name_bn"], "name_en": i["name_en"], "cause_type": i["cause_type"],
                         "confused_with": {k: n for k, n in v["confused_with"].items()}}
         t = crop_tot[i["crop"]]
@@ -67,8 +75,8 @@ def main():
         out["field_test"] = json.loads(field.read_text())
 
     APP_MODELS.mkdir(exist_ok=True)
-    shutil.copy2(MODELS / "onkur_leaf.onnx", APP_MODELS / "onkur_leaf.onnx")
-    shutil.copy2(MODELS / "labels.json", APP_MODELS / "labels.json")
+    shutil.copy2(MODELS / "onkur_leaf.onnx", APP_MODELS / APP_ONNX)
+    shutil.copy2(MODELS / "labels.json", APP_MODELS / APP_LABELS)
     REPORT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"model + labels -> {APP_MODELS}; report -> {REPORT}")
     print(f"test {out['test_overall']:.1%} overall, {out['test_balanced']:.1%} balanced; "

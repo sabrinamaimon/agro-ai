@@ -26,6 +26,10 @@ MODEL_DIR = Path(__file__).resolve().parents[1] / "models"
 MODEL_FILE = MODEL_DIR / "onkur_leaf.onnx"
 LABELS_FILE = MODEL_DIR / "labels.json"
 CLASSES_FILE = DATA_DIR / "leaf_classes.json"
+# The fruit, stem and tuber model (same format; trained by tests/cv_eval/train/train.py --data organ)
+ORGAN_MODEL_FILE = MODEL_DIR / "onkur_organ.onnx"
+ORGAN_LABELS_FILE = MODEL_DIR / "organ_labels.json"
+ORGAN_CLASSES_FILE = DATA_DIR / "organ_classes.json"
 
 # Model crop key -> names the app or a farmer may use for it (English lower-case, Bengali as written).
 CROP_ALIASES = {
@@ -73,12 +77,23 @@ WEAK_CROP_TIE_BREAK = {"cabbage": 0.90, "brinjal": 0.90, "tomato": 0.90, "bitter
 DISABLED_CLASSES = {"brinjal-white-mold"}
 
 
-def tie_break_below(crop: Optional[str]) -> float:
+# The fruit, stem and tuber model learnt from far fewer photos: the vision model checks any answer below this.
+ORGAN_TIE_BREAK = 0.85
+
+# The app's plant part -> parts of the fruit, stem and tuber model's classes that fit it.
+ORGAN_PARTS = {"fruit": {"fruit", "tuber"}, "stem": {"stem"}, "root": {"tuber", "stem"},
+               "auto": {"fruit", "tuber", "stem"}}
+
+
+def tie_break_below(crop: Optional[str], which: str = "leaf") -> float:
+    if which == "organ":
+        return ORGAN_TIE_BREAK
     return WEAK_CROP_TIE_BREAK.get(crop or "", TIE_BREAK_BELOW)
 
 
 class _Model:
-    def __init__(self):
+    def __init__(self, which: str = "leaf"):
+        self.which = which
         self.lock = threading.Lock()
         self.session = None
         self.labels: Dict[str, Any] = {}
@@ -95,20 +110,28 @@ class _Model:
                 return True
             try:
                 import onnxruntime as ort
-                self.labels = json.loads(LABELS_FILE.read_text(encoding="utf-8"))
-                self.info = json.loads(CLASSES_FILE.read_text(encoding="utf-8"))["classes"]
+                # file paths read here (not at import) so a test can point them elsewhere first
+                model_file, labels_file, classes_file = ((MODEL_FILE, LABELS_FILE, CLASSES_FILE) if self.which == "leaf"
+                                                         else (ORGAN_MODEL_FILE, ORGAN_LABELS_FILE, ORGAN_CLASSES_FILE))
+                self.labels = json.loads(labels_file.read_text(encoding="utf-8"))
+                self.info = json.loads(classes_file.read_text(encoding="utf-8"))["classes"]
                 opts = ort.SessionOptions()
                 opts.intra_op_num_threads = 2
-                self.session = ort.InferenceSession(str(MODEL_FILE), opts, providers=["CPUExecutionProvider"])
-                logger.info("Leaf model loaded: %d classes", len(self.labels["classes"]))
+                self.session = ort.InferenceSession(str(model_file), opts, providers=["CPUExecutionProvider"])
+                logger.info("%s model loaded: %d classes", self.which.capitalize(), len(self.labels["classes"]))
                 return True
             except Exception as e:
                 self.failed = True
-                logger.warning("Leaf model unavailable (%s); using the vision model only.", e)
+                logger.warning("%s model unavailable (%s); using the vision model only.", self.which.capitalize(), e)
                 return False
 
 
-_MODEL = _Model()
+_MODEL = _Model("leaf")
+_ORGAN = _Model("organ")
+
+
+def _pick(which: str) -> _Model:
+    return _ORGAN if which == "organ" else _MODEL
 
 
 def crop_key(crop_text: Optional[str]) -> Optional[str]:
@@ -126,9 +149,9 @@ def crop_key(crop_text: Optional[str]) -> Optional[str]:
     return None
 
 
-def supports(crop_text: Optional[str]) -> bool:
-    key = crop_key(crop_text)
-    return bool(key) and _MODEL.load() and key in set(_MODEL.labels.get("crop_of", {}).values())
+def supports(crop_text: Optional[str], which: str = "leaf") -> bool:
+    key, m = crop_key(crop_text), _pick(which)
+    return bool(key) and m.load() and key in set(m.labels.get("crop_of", {}).values())
 
 
 def _preprocess(image_bytes: bytes, size: int, mean, std) -> Optional[np.ndarray]:
@@ -148,36 +171,39 @@ def _preprocess(image_bytes: bytes, size: int, mean, std) -> Optional[np.ndarray
     return np.concatenate([x, x[..., ::-1]], axis=0).copy()   # original + horizontal flip
 
 
-def predict(image_bytes: bytes, crop_text: Optional[str], top_k: int = 3) -> Optional[Dict[str, Any]]:
+def predict(image_bytes: bytes, crop_text: Optional[str], top_k: int = 3, which: str = "leaf",
+            parts: Optional[set] = None) -> Optional[Dict[str, Any]]:
     """
     Returns {"crop", "class_id", "confidence", "top": [{"id", "confidence", ...info}], "info"} or
     None when the model is missing, the crop is not one it knows, or the image cannot be read.
     """
-    key = crop_key(crop_text)
-    if not key or not image_bytes or not _MODEL.load():
+    key, m = crop_key(crop_text), _pick(which)
+    if not key or not image_bytes or not m.load():
         return None
-    labels = _MODEL.labels
+    labels = m.labels
     classes: List[str] = labels["classes"]
-    allowed = np.array([labels["crop_of"][c] == key and c not in DISABLED_CLASSES for c in classes])
+    allowed = np.array([labels["crop_of"][c] == key and c not in DISABLED_CLASSES
+                        and (parts is None or m.info.get(c, {}).get("part") in parts) for c in classes])
     if not allowed.any():
         return None
     x = _preprocess(image_bytes, labels["size"], labels["mean"], labels["std"])
     if x is None:
         return None
-    sess = _MODEL.session
+    sess = m.session
     logits = sess.run(None, {sess.get_inputs()[0].name: x})[0].mean(axis=0)
     logits = np.where(allowed, logits, -np.inf)
     p = np.exp(logits - logits[allowed].max())
     p = p / p.sum()
     order = [int(i) for i in np.argsort(-p) if allowed[i]][:top_k]
-    top = [{"id": classes[i], "confidence": round(float(p[i]), 4), **_MODEL.info.get(classes[i], {})} for i in order]
+    top = [{"id": classes[i], "confidence": round(float(p[i]), 4), **m.info.get(classes[i], {})} for i in order]
     return {"crop": key, "class_id": top[0]["id"], "confidence": top[0]["confidence"], "top": top,
-            "info": _MODEL.info.get(top[0]["id"], {})}
+            "info": m.info.get(top[0]["id"], {}), "model": which}
 
 
-def class_info(class_id: str) -> Dict[str, Any]:
-    _MODEL.load()
-    return _MODEL.info.get(class_id, {})
+def class_info(class_id: str, which: str = "leaf") -> Dict[str, Any]:
+    m = _pick(which)
+    m.load()
+    return m.info.get(class_id, {})
 
 
 def model_version() -> Dict[str, Any]:

@@ -193,6 +193,36 @@ For best results the app asks farmers for a close-up of one infected leaf in day
 
 MangoLeafBD is licensed CC BY-NC (non-commercial); ONKUR is free and non-commercial. Pesticide registrations: Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*.
 
+### 8. ONKUR Fruit, Stem & Tuber Model (`backend/services/leaf_model.py`, `organ` model)
+
+Farmers photograph whatever part of the plant is sick, not only leaves. A second classifier (EfficientNet-B0, ONNX) covers photos of **fruits, tubers and stems**: **5 crops, 22 diseases and problems** (27 classes including healthy), trained on 20,949 photos from 8 open Bangladeshi datasets.
+
+* The farmer's chosen plant part decides the model: *Leaf* uses the leaf model, *Fruit / Tuber*, *Stem* and *Root* use this one, and *Auto-Detect* runs both and lets the vision model choose between their classes.
+* Below 85% confidence the vision model double-checks the answer, and it can reject it ("none of these"), in which case no model answer is shown.
+* Problems a spray does not cure (tuber rots, scab, bruising, fruit cracking, fruit fly) get **care advice and no chemical**. Fruit borers and anthracnose get DAE-registered brands where DAE lists the crop and pest.
+* Datasets that photograph one tuber from several sides, or ship only augmented copies, are grouped so that no copy of a test photo is in training.
+
+| Crop (part) | Accuracy | Test photos | Problems |
+|---|---|---|---|
+| Rice (stem) | 99.3% | 145 | Rice Stem Rot |
+| Guava (fruit) | 99.2% | 480 | Guava Anthracnose, Guava Fruit Fly |
+| Potato (tuber) | 92.7% | 2189 | Potato Blackleg, Potato Black Scurf, Potato Brown Rot (Bacterial Wilt), Potato Blackspot Bruising, Potato Common Scab, Potato Dry Rot, Potato Pink Rot, Potato Soft Rot |
+| Tomato (fruit) | 92.2% | 192 | Tomato Fruit Anthracnose, Tomato Blossom End Rot, Tomato Fruit Borer, Tomato Fruit Cracking, Tomato Late Blight (fruit), Tomato Fruit Mould / Rot, Tomato Target Spot (fruit) |
+| Brinjal (fruit) | 89.6% | 260 | Brinjal Shoot and Fruit Borer, Brinjal Fruit Cracking, Brinjal Phomopsis Blight (fruit rot), Brinjal Fruit Wet Rot |
+
+Held-out test split: **93.7%** overall (3,266 photos). Some tomato-fruit classes rest on only a few distinct fruits, so their figures are rough.
+
+| Dataset | Authors | Institutions | Licence | Photos used |
+|---|---|---|---|---|
+| [PotatoCare: Deep learning based potato disease dataset](https://doi.org/10.17632/7vm7xskfg4.2) | Samiul Islam et al. | East West University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,831 |
+| [Multi-view RGB image dataset of four potato varieties with visually assessed scab and dry-rot severity](https://doi.org/10.17632/rgn2d2jb7f.1) | Samiul Islam Saif et al. | American International University-Bangladesh, Hajee Mohammad Danesh Science and Technology University, Jahangirnagar University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 8,863 |
+| [Potato Disease Recognition Dataset](https://doi.org/10.17632/pmbc875pr7.1) | Md Mafiul Hasan Matin Mafi et al. | Daffodil International University, Jahangirnagar University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 483 |
+| [TFDD: Tomato Fruit Disease Detection dataset](https://doi.org/10.17632/ktfnhjspjn.3) | Shraboni Biswas Naboni et al. | American International University-Bangladesh, International University of Business Agriculture and Technology | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 263 |
+| [Tomato Leaf and Fruit Disease Image Dataset (fruit classes)](https://doi.org/10.17632/9jxvtgh325.1) | Foysal Sheikh et al. | Netrokona University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 985 |
+| [Rice Disease Image Dataset (stem classes)](https://doi.org/10.17632/jw7hp6r5gj.1) | Nishat Sultana Raki et al. | Netrokona University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 999 |
+| [BrinjalFruitX: A Field-Collected Image Dataset of brinjal fruit diseases](https://doi.org/10.17632/ngc58fsxgd.1) | Md. Zahid Hasan et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,741 |
+| [Guava Fruit Disease Dataset](https://doi.org/10.17632/bkdkc4n835.1) | Md Al Amin et al. | Hajee Mohammad Danesh Science and Technology University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,784 |
+
 ---
 
 ## 📂 Project Structure

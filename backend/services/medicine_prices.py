@@ -70,11 +70,12 @@ def brand_names() -> List[str]:
     except Exception:
         return []
     meds = [m for d in diseases for m in d.get("commercial_medicines", [])]
-    try:   # medicines chosen for the leaf model's diseases (DAE registered brands)
-        leaf = json.loads((DISEASE_DB.parent / "leaf_classes.json").read_text(encoding="utf-8")).get("classes", {})
-        meds += [m for c in leaf.values() for m in c.get("dae_medicines", [])]
-    except Exception:
-        pass
+    for name in ("leaf_classes.json", "organ_classes.json"):   # DAE registered brands chosen for our models' classes
+        try:
+            classes = json.loads((DISEASE_DB.parent / name).read_text(encoding="utf-8")).get("classes", {})
+            meds += [m for c in classes.values() for m in c.get("dae_medicines", [])]
+        except Exception:
+            pass
     names = set()
     for m in meds:
         for part in str(m.get("brand_name", "")).split("/"):

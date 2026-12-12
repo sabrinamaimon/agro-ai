@@ -18,11 +18,12 @@ import torch
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-PREP = HERE.parent / "data" / "prepared"
 ap = argparse.ArgumentParser()
+ap.add_argument("--data", default="prepared", help="folder under tests/cv_eval/data (organ = fruit, stem, tuber)")
 ap.add_argument("--thresh", type=float, default=0.91)
 ap.add_argument("--seed", type=int, default=7)
 args = ap.parse_args()
+PREP = HERE.parent / "data" / args.data
 
 rows = list(csv.DictReader(open(PREP / "manifest.csv")))
 emb_file = PREP / "embeddings_by_path.npz"  # cached per image, so only new images are embedded
@@ -74,6 +75,36 @@ for t, idx in by_target.items():
         for i in members:
             group_of[i] = f"{t}#{n}"
     print(f"{t:32s} {len(idx):5d} {len(fams):6d} {max(map(len, fams.values())):6d}")
+
+# Datasets that photograph one object several times from different sides (which the features above
+# do not see as copies): photos taken in one burst, under BURST_GAP seconds apart, are one object.
+import re, datetime as _dt  # noqa: E402
+BURST_GAP = 30
+burst = defaultdict(list)
+for i, r in enumerate(rows):
+    m = re.search(r"IMG_?(\d{8})_?(\d{6})", r["src"])
+    if r["dataset"] == "potato_bogura" and m:
+        burst[(r["target"], r["src"].split("/")[0])].append((_dt.datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S"), i))
+for (t, folder), items in burst.items():
+    items.sort()
+    n, prev = 0, None
+    for ts, i in items:
+        if prev is not None and (ts - prev).total_seconds() > BURST_GAP:
+            n += 1
+        group_of[i] = f"{t}#burst-{folder}-{n}"
+        prev = ts
+# Datasets that ship only augmented copies named "<original no.>_..._augmented_<k>": one original = one family
+# (their own train/val/test folders put copies of the same photo on both sides, so those folders are ignored)
+for i, r in enumerate(rows):
+    m = re.match(r"(\d+)_.*augmented", r["src"].split("/")[-1])
+    if r["dataset"] == "guava_hstu" and m:
+        group_of[i] = f"{r['target']}#orig-{m.group(1)}"
+if burst:
+    sizes = defaultdict(int)
+    for g in group_of.values():
+        if "#burst-" in g:
+            sizes[g] += 1
+    print(f"photo bursts: {len(sizes)} objects, biggest {max(sizes.values())} photos")
 
 # Split families 70/15/15 inside every class.
 rng = random.Random(args.seed)

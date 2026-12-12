@@ -102,16 +102,45 @@ export default function ModelAccuracy({ language }) {
         </>
       )}
 
+      {data.organ_report && (
+        <>
+          <h3 className="accuracy-sub">{bn ? 'ফল, কাণ্ড ও কন্দের মডেল' : 'Fruit, stem and tuber model'}</h3>
+          <p className="accuracy-small">
+            {bn
+              ? `পাতা ছাড়া অন্য অংশের ছবির জন্য আলাদা মডেল: ${num(data.organ_report.crops)}টি ফসল, ${num(data.organ_report.problems)}টি রোগ ও সমস্যা। পরীক্ষার ছবিতে ${pct(data.organ_report.test_overall)} সঠিক (${num(data.organ_report.images.test.toLocaleString('en-US'))}টি ছবি)। এই মডেল পাতার মডেলের চেয়ে কম ছবিতে শিখেছে; মডেল নিশ্চিত না হলে ছবি-বোঝার এআই আবার যাচাই করে।`
+              : `A separate model for photos of other parts: ${data.organ_report.crops} crops, ${data.organ_report.problems} diseases and problems. ${pct(data.organ_report.test_overall)} correct on test photos (${data.organ_report.images.test.toLocaleString('en-US')} photos). It learned from fewer photos than the leaf model; when it is unsure, the vision AI checks again.`}
+          </p>
+          <div className="accuracy-table" role="table">
+            {Object.entries(data.organ_report.per_crop).sort((x, y) => y[1].acc - x[1].acc).map(([crop, v]) => {
+              const part = Object.values(data.organ_report.per_class).find((c) => c.crop === crop && c.part !== 'stem')?.part
+                || Object.values(data.organ_report.per_class).find((c) => c.crop === crop)?.part;
+              const partName = { fruit: bn ? 'ফল' : 'fruit', tuber: bn ? 'কন্দ' : 'tuber', stem: bn ? 'কাণ্ড' : 'stem' }[part] || '';
+              return (
+                <div key={crop} className="accuracy-row-wrap">
+                  <div className="accuracy-row">
+                    <span className="acc-crop">{bn ? `${v.crop_bn} (${partName})` : `${v.crop_en} (${partName})`}</span>
+                    <span className="acc-bar"><span style={{ width: `${v.acc * 100}%` }} /></span>
+                    <span className="acc-val">{pct(v.acc)}</span>
+                    <span className="acc-meta">{bn ? `${num(v.classes)} শ্রেণী · ${num(v.test_images)} ছবি` : `${v.classes} classes · ${v.test_images} photos`}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
       <h3 className="accuracy-sub"><Database size={18} /> {bn ? 'যাদের ডেটা থেকে মডেল শিখেছে' : 'Whose data the model learned from'}</h3>
       <p className="accuracy-small">
         {bn
-          ? 'বাংলাদেশের গবেষকদের ১৭টি উন্মুক্ত ডেটাসেট, আর মাঠের অগোছালো ছবিতে ভালো করার জন্য PlantDoc-এর ছবি। শুধু আসল ছবি ব্যবহার করা হয়েছে, কৃত্রিমভাবে বাড়ানো কপি নয়। সব ডেটাসেটের লেখক ও প্রতিষ্ঠানের প্রতি কৃতজ্ঞতা।'
-          : '17 open datasets by researchers in Bangladesh, plus PlantDoc photos for busy field scenes. Only original photos were used, not augmented copies. With thanks to every author and institution.'}
+          ? 'পাতার মডেলে বাংলাদেশের গবেষকদের ১৭টি উন্মুক্ত ডেটাসেট আর মাঠের অগোছালো ছবিতে ভালো করার জন্য PlantDoc-এর ছবি; ফল, কাণ্ড ও কন্দের মডেলে বাংলাদেশের আরও ৮টি ডেটাসেট। শুধু আসল ছবি ব্যবহার করা হয়েছে, কৃত্রিমভাবে বাড়ানো কপি নয়। সব ডেটাসেটের লেখক ও প্রতিষ্ঠানের প্রতি কৃতজ্ঞতা।'
+          : 'Leaf model: 17 open datasets by researchers in Bangladesh, plus PlantDoc photos for busy field scenes; fruit, stem and tuber model: 8 more Bangladeshi datasets. Only original photos were used, not augmented copies. With thanks to every author and institution.'}
       </p>
       <ul className="credits-list">
         {data.datasets.map((d) => (
           <li key={d.key}>
             <a href={d.url} target="_blank" rel="noopener noreferrer">{d.name} <ExternalLink size={12} /></a>
+            {d.model === 'organ' && <span className="acc-meta">{bn ? ' (ফল, কাণ্ড ও কন্দের মডেল)' : ' (fruit, stem and tuber model)'}</span>}
             <span className="acc-meta">
               {d.authors}{d.institutions.length ? ` · ${d.institutions.join(', ')}` : ''} · {d.licence} · {bn ? `${num(d.images_used)}টি ছবি` : `${d.images_used} photos`}
             </span>
