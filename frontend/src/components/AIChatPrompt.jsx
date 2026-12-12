@@ -106,7 +106,10 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
 
     try {
       const locParam = gpsLocation?.areaName || (language === 'bn' ? 'বাংলাদেশ' : 'Bangladesh');
-      const data = await sendAgroChatPrompt(query, language, locParam);
+      const coords = Number.isFinite(gpsLocation?.lat) && Number.isFinite(gpsLocation?.lon)
+        ? { lat: gpsLocation.lat, lon: gpsLocation.lon }
+        : null;
+      const data = await sendAgroChatPrompt(query, language, locParam, coords);
       setMessages([...newMsgList, { 
         sender: 'ai', 
         text: data.response,

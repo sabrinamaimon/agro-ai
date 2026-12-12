@@ -80,8 +80,9 @@ export const requestSpeechAudio = async (text, language = 'bn') => {
   return response.data;
 };
 
-export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null) => {
-  const response = await api.post('/api/agro-chat', { prompt, language, location });
+export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null, coords = null) => {
+  // coords ({ lat, lon }) let the server add the field's real weather to the answer
+  const response = await api.post('/api/agro-chat', { prompt, language, location, lat: coords?.lat ?? null, lon: coords?.lon ?? null });
   return response.data;
 };
 

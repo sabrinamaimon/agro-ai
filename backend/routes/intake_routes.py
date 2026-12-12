@@ -93,6 +93,40 @@ from backend.services.pathology_service import (
     format_ground_truth_for_prompt
 )
 
+def _season(month: int) -> str:
+    if month in (11, 12, 1, 2):
+        return "Rabi season (winter: cool, dry, foggy mornings; potato, wheat, mustard, winter vegetables; Boro rice seedbeds and transplanting)"
+    if month in (3, 4, 5, 6):
+        return "Kharif-1 season (pre-monsoon summer: hot, nor'wester storms; Aus rice, jute, summer vegetables; Boro harvest)"
+    return "Kharif-2 season (monsoon: heavy rain, humid; Aman rice)"
+
+
+async def _field_context(lat, lon, loc_str: str):
+    """Today's date and season in Bangladesh, and the field's real weather when the
+    phone sent its coordinates, so the chat never has to guess either."""
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone(timedelta(hours=6)))
+    today = f"{now.strftime('%d %B %Y')}, {_season(now.month)}"
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return today, ""
+    try:
+        from backend.services.weather_service import fetch_weather
+        w = await asyncio.wait_for(asyncio.to_thread(fetch_weather, loc_str, lat, lon, "en"), timeout=6)
+        days = w.get("dailyForecast") or []
+        parts = [f"now {w.get('temperature')}°C, humidity {w.get('humidity')}%, wind {w.get('windSpeed')} km/h, {w.get('condition')}"]
+        for d in days[:3]:
+            parts.append(f"{d.get('day')}: {d.get('minTemp')}-{d.get('maxTemp')}°C, rain chance {d.get('rainProb')}%")
+        if w.get("spraySafety"):
+            parts.append(f"spraying: {w.get('spraySafety')}")
+        return today, "; ".join(parts)
+    except Exception as e:
+        logger.warning(f"Chat weather lookup failed: {e}")
+        return today, ""
+
+
 @router.post("/agro-chat")
 async def agro_chat_endpoint(request: Request):
     """
@@ -109,6 +143,7 @@ async def agro_chat_endpoint(request: Request):
         return {"response": "অনুগ্রহ করে ফসল, সার, বীজ বা রোগবালাই সম্পর্কে আপনার প্রশ্নটি লিখুন।" if lang == "bn" else "Please enter your agricultural query."}
 
     loc_str = str(user_location) if isinstance(user_location, str) else str(user_location.get("areaName", "বাংলাদেশ"))
+    today_line, weather_line = await _field_context(data.get("lat"), data.get("lon"), loc_str)
 
     # RAG Retrieval of verified Bangladesh Crop Pathology Ground Truth
     matched_candidates = match_pathologies(query_or_crop=prompt, max_results=3)
@@ -138,11 +173,18 @@ async def agro_chat_endpoint(request: Request):
                 "CRITICAL CULTURAL & LINGUISTIC RULES:\n"
                 "1. GREETING: If greeting the farmer, use neutral and respectful Bangladeshi agricultural greetings: 'আসসালামু আলাইকুম / শুভদিন! আমি অঙ্কুর কৃষি সহকারী।' NEVER say 'নমস্কার' unless the user specifically used it first.\n"
                 "2. BANGLISH COMPREHENSION: Farmers and agriculture students frequently type in phonetic Banglish (e.g., 'alur patay dag ki osudh dibo', 'dhaner poka marar upay ki', 'jomi te ki sar dibo', 'shorishar jab poka', 'shosar patay sada dag'). You MUST understand Banglish perfectly and respond in fluent, natural Bengali (বাংলা) script with warm, concise, and direct practical instructions.\n"
-                "3. LOCATION RELEVANCE: Explicitly ground your response in the user's location and its typical agricultural season (Aman, Boro, Rabi, Kharif).\n"
+                "3. LOCATION & SEASON: Ground the advice in the user's location and in TODAY'S DATE AND SEASON given below.\n"
                 "4. FORMAT FOR A PHONE SCREEN: Farmers read this on a small phone. Keep the answer short (about 120-250 words). "
                 "Use at most 3-4 short sections, each with a bold title line like **সার প্রয়োগ** (no # headings), "
                 "and simple bullet points starting with '- '. Do NOT use tables, code, HTML or horizontal rules. "
                 "Put the most important action first, and end with one short line on what to watch for.\n"
+                "5. NO MADE-UP FACTS: Use ONLY the weather given below; never invent temperatures, rain or forecasts, and if no weather is given, state no weather numbers. "
+                "Give a dose, mixing ratio or waiting period (PHI) only when it is in the verified data below or you are certain of it; otherwise tell the farmer to follow the dose printed on the product label. "
+                "Give doses per litre of water only; never state spray volume per area (litres per hectare, bigha or decimal) or per kg of seed unless the verified data gives it. "
+                "Reference: Bordeaux mixture 1% = 10 g copper sulphate (তুঁতে) + 10 g lime (চুন) in 1 litre of water (1:1:100): dissolve each in half the water separately, pour the copper sulphate solution into the lime solution, and use it fresh the same day (never store it). "
+                "If you are not sure what the problem is, say so in one line, give only safe general steps, and suggest scanning a photo in Onkur or asking the local Sub-Assistant Agriculture Officer (উপসহকারী কৃষি কর্মকর্তা).\n"
+                f"TODAY: {today_line}\n"
+                f"FIELD WEATHER: {weather_line or 'not available (do not state any weather numbers)'}\n"
                 f"{grounding_directive}\n"
                 f"Respond in {'Bengali (বাংলা)' if lang == 'bn' else 'English'}."
             )
