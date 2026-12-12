@@ -810,8 +810,9 @@ async def run_leaf_model(image_bytes: Optional[bytes], crop_hint: Optional[str],
                          target_crop: str, organ_name_bn: str) -> Optional[Dict[str, Any]]:
     """
     ONKUR's own classifier for leaf photos of the crops it was trained on. When its first choice is
-    below leaf_model.TIE_BREAK_BELOW, the vision model picks between its top two (it can only pick
-    one of those two, so the answer stays within the trained classes). None when not applicable.
+    below leaf_model.tie_break_below(crop), the vision model picks among the crop's classes, or says the
+    photo is none of them. If vision gives no answer (no key, quota used up), the model's own answer is
+    kept when it is at least leaf_model.TIE_BREAK_BELOW sure. None when not applicable.
     """
     if not image_bytes or part_key not in ("leaf", "auto") or not leaf_model.supports(crop_hint):
         return None
@@ -824,7 +825,7 @@ async def run_leaf_model(image_bytes: Optional[bytes], crop_hint: Optional[str],
     if not pred:
         return None
     pred["decided_by"] = "model"
-    if pred["confidence"] < leaf_model.TIE_BREAK_BELOW:
+    if pred["confidence"] < leaf_model.tie_break_below(pred.get("crop")):
         # Unsure (often a busy field photo, or not a leaf at all): the vision model chooses among ALL of
         # this crop's classes, which on field photos was right far more often than the model's top two
         pick, every = None, []
@@ -834,7 +835,8 @@ async def run_leaf_model(image_bytes: Optional[bytes], crop_hint: Optional[str],
                 pick = await asyncio.to_thread(_vision_tiebreak_sync, image_bytes, every, target_crop, organ_name_bn)
             except Exception as e:
                 logger.warning(f"Vision tie-break failed: {e}")
-        if pick == "other" or (pick is None and part_key == "auto"):
+        unsure = pred["confidence"] < leaf_model.TIE_BREAK_BELOW
+        if pick == "other" or (pick is None and part_key == "auto" and unsure):
             return None            # not a leaf problem the model knows: the vision path diagnoses it
         if pick:
             if pick not in {t["id"] for t in pred["top"]}:

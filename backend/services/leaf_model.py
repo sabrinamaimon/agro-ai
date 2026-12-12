@@ -64,6 +64,18 @@ _ALIAS_TO_CROP = {a: c for c, names in CROP_ALIASES.items() for a in names}
 # Below this the model's first choice is checked against its second by the vision model.
 TIE_BREAK_BELOW = 0.60
 
+# Crops whose training photos are weak (few distinct leaves, web pictures or mixed labels):
+# the vision model double-checks every answer that is not near-certain.
+WEAK_CROP_TIE_BREAK = {"cabbage": 0.90, "brinjal": 0.90, "tomato": 0.90, "bittergourd": 0.90, "maize": 0.90}
+
+# Classes the model is never allowed to answer: their training photos show no visible sign of the
+# disease, so a "yes" from the model would be a guess (brinjal white mold: 57 leaves, no mould visible).
+DISABLED_CLASSES = {"brinjal-white-mold"}
+
+
+def tie_break_below(crop: Optional[str]) -> float:
+    return WEAK_CROP_TIE_BREAK.get(crop or "", TIE_BREAK_BELOW)
+
 
 class _Model:
     def __init__(self):
@@ -146,7 +158,7 @@ def predict(image_bytes: bytes, crop_text: Optional[str], top_k: int = 3) -> Opt
         return None
     labels = _MODEL.labels
     classes: List[str] = labels["classes"]
-    allowed = np.array([labels["crop_of"][c] == key for c in classes])
+    allowed = np.array([labels["crop_of"][c] == key and c not in DISABLED_CLASSES for c in classes])
     if not allowed.any():
         return None
     x = _preprocess(image_bytes, labels["size"], labels["mean"], labels["std"])
