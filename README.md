@@ -1,31 +1,92 @@
-# Onkur (অঙ্কুর) — AI Field Intelligence & Agricultural Protection Platform 🌱
+<div align="center">
 
-> **A voice-first, climate-resilient field intelligence companion for smallholder farmers in Bangladesh.**  
-> Engineered by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn*.  
-> Combines conversational Bengali symptom intake, OpenCV-driven leaf pathology segmentation, localized weather-gated spray safety windows, middleman syndicate price alerts, and verifiable QR-coded Digital Crop Passports.
+<img src="frontend/public/onkur-logo.png" alt="Onkur logo" width="110" />
 
-[![Live Web App](https://img.shields.io/badge/Live%20Demo-Vercel-emerald?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
-[![Video Pitch Demo](https://img.shields.io/badge/YouTube-Video%20Demo-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
-[![Backend API](https://img.shields.io/badge/Backend%20API-Render-46E3B7?style=for-the-badge&logo=render)](https://agro-ai-backend-5uto.onrender.com)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python)](https://python.org)
-[![React](https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite)](https://vitejs.dev)
-[![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8?style=for-the-badge&logo=opencv)](https://opencv.org)
-[![Groq LPU](https://img.shields.io/badge/Groq%20LPU-LLaMA--3%20%26%20Whisper-f55036?style=for-the-badge)](https://groq.com)
+# Onkur (অঙ্কুর)
+
+### AI crop doctor, spray planner and fair-price guard for Bangladeshi farmers
+
+*Take a photo or speak in Bangla: Onkur names the disease, tells you what to spray and when, and warns you if a trader offers too little.*
+
+[![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
+[![Video Demo](https://img.shields.io/badge/Video-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
+[![Model Card](https://img.shields.io/badge/Model%20Card-2%20own%20models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
+[![Works Offline](https://img.shields.io/badge/Diagnosis-works%20offline-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
+
+Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn*.
+
+</div>
 
 ---
 
-## 🌾 The Problem & The "Onkur" Mission
+## ✨ At a Glance
 
-Over 70% of Bangladeshi smallholder farmers are functionally locked out of traditional agricultural technology due to literacy and language barriers. Furthermore, standard digital tools fail to address the core daily risks of rural agriculture:
+| 🧠 Own AI models | 🌾 Coverage | 🎯 Test accuracy | 📴 Offline | 📈 Market prices |
+|:---:|:---:|:---:|:---:|:---:|
+| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from the government (TCB) |
 
-1. **The Literacy & Dialect Trap:** Rural farmers cannot type botanical symptoms or navigate dense English drop-downs. They describe plant illness verbally in regional dialects (e.g., Bogura, Rangpur, Jessore).
-2. **The "Blind Spraying" Disaster:** Lacking meteorological context, farmers spray costly chemical pesticides hours before rain, washing away active ingredients, polluting local canals, and wasting critical household savings.
-3. **Superficial "Toy" Scanners:** Generic AI apps return textbook disease names without calculating physical damage percentage, calibrating chemical dosages, or providing mandatory Pre-Harvest Intervals (PHI).
-4. **Middleman Syndicate Exploitation:** Farmers have zero market intelligence, forcing them to sell fresh harvests to local syndicates (farias/aratdars) at 30–50% below government fair baselines.
+---
 
-**Onkur (অঙ্কুর)**—meaning *new sprout*—bridges this divide with an honest, lightweight, high-speed field intelligence platform designed specifically for low-end smartphones and low-bandwidth rural connectivity.
+## 📸 Screenshots
+
+| Home | Disease diagnosis result |
+|:---:|:---:|
+| ![Home](docs/screenshots/1-home.jpg) | ![Diagnosis result](docs/screenshots/2-leaf-scan.jpg) |
+| **Fair price check** (live TCB prices) | **Weather & spray safety** |
+| ![Fair price check](docs/screenshots/5-price-check.jpg) | ![Weather and spray advice](docs/screenshots/4-weather.jpg) |
+| **Fertilizer calculator** | **AI farming chat** |
+| ![Fertilizer calculator](docs/screenshots/6-fertilizer.jpg) | ![AI chat](docs/screenshots/3-ai-chat.jpg) |
+
+<details><summary>Model accuracy page (in the app)</summary>
+
+![Model accuracy](docs/screenshots/7-accuracy.jpg)
+
+</details>
+
+---
+
+## 📑 Contents
+
+1. [The Problem](#-the-problem)
+2. [How a Farmer Uses Onkur](#-how-a-farmer-uses-onkur)
+3. [System Architecture](#️-system-architecture)
+4. [Features](#-features)
+5. [Datasets & Credits](#-datasets--credits)
+6. [Tech Stack](#-tech-stack)
+7. [Project Structure](#-project-structure)
+8. [Run It Locally](#-run-it-locally)
+9. [Responsible AI & Safety](#️-responsible-ai--safety)
+10. [Team](#-team-gray-metrics)
+
+---
+
+## 🌾 The Problem
+
+1. **Language and literacy:** many farmers cannot type plant symptoms or read English menus. They describe problems by voice, in their own dialect.
+2. **Guesswork spraying:** a wrong pesticide, the wrong dose, or spraying just before rain wastes money and pollutes canals.
+3. **Disease names without action:** generic plant apps give a textbook name, but not what to buy in a Bangladeshi shop, how much to mix, or how many days to wait before harvest.
+4. **Unfair prices:** without market information, farmers sell to local traders (*foria / aratdar*) at whatever price is offered.
+
+**Onkur (অঙ্কুর, "new sprout")** answers all four in Bangla, on a basic smartphone, even with a weak connection.
+
+---
+
+## 👩‍🌾 How a Farmer Uses Onkur
+
+```mermaid
+flowchart LR
+    A["📷 Photo of the sick plant<br/>or 🎤 describe it by voice"] --> B["🧠 Onkur names the disease<br/>(own model + vision check)"]
+    B --> C["💊 What to spray<br/>DAE-registered brand, dose, PHI, price"]
+    C --> D["🌦️ When to spray<br/>rain & wind check for the field"]
+    D --> E["💰 Selling the harvest<br/>is the trader's price fair?"]
+```
+
+1. **Diagnose:** choose the crop and plant part, upload a photo (or speak). Onkur's own model names the disease with its confidence and the damaged area.
+2. **Treat:** organic and chemical treatment, with DAE-registered brands, dose per litre, pre-harvest interval (PHI) and today's shop price.
+3. **Time the spray:** a field-level forecast says whether rain or wind will wash the spray away.
+4. **Sell fairly:** type the price a trader offers; Onkur compares it with the latest government market price.
+5. **Prove it:** a QR-coded Digital Crop Passport (PDF) records the diagnosis for loans, insurance or buyers.
 
 ---
 
@@ -33,128 +94,69 @@ Over 70% of Bangladeshi smallholder farmers are functionally locked out of tradi
 
 ```mermaid
 flowchart TD
-    subgraph FarmerClient["Farmer Client (React 19 + Vite PWA)"]
-        UI["Bilingual UI (Anek Bangla & Poppins)"]
-        Mic["Web Speech API (bn-BD Audio Stream)"]
-        Cam["Mobile Camera / Leaf Image Upload"]
-        PassportGen["html2pdf.js (QR Digital Crop Passport)"]
-        AudioBrief["Web Speech Synthesis (Spoken Bengali Audio)"]
+    subgraph Phone["📱 Farmer's phone (React 19 + Vite)"]
+        UI["Bangla / English UI"]
+        Mic["Voice input (Web Speech API)"]
+        Cam["Camera / photo upload"]
+        Offline["Offline diagnosis<br/>onnxruntime-web + service worker"]
+        Passport["QR Crop Passport (html2pdf.js)"]
     end
 
-    subgraph BackendAPI["Backend Engine (FastAPI on Render)"]
-        Router["FastAPI REST Router & Pydantic v2 Validation"]
-        
-        subgraph VisionSubsystem["Quantitative Vision Engine"]
-            CV["OpenCV Image Preprocessor (Gaussian Blur)"]
-            HSV["HSV Color-Space Morphological Masking"]
-            LesionCalc["Necrotic Lesion Surface Area % Calculator"]
-            SeverityTier["Severity Classifier (Mild / Moderate / Severe / Critical)"]
+    subgraph Server["⚙️ Backend (FastAPI on Render)"]
+        subgraph Diagnosis["Disease diagnosis"]
+            Leaf["ONKUR leaf model<br/>EfficientNet-B0 · ONNX"]
+            Organ["ONKUR fruit / stem / tuber model<br/>EfficientNet-B0 · ONNX"]
+            Vision["Groq vision check<br/>(qwen3.8-27b, low-confidence cases)"]
+            CV["OpenCV lesion area %"]
+            Rx["Treatment: DAE-registered pesticides,<br/>dose, PHI, organic options"]
         end
-
-        subgraph NLPVoiceSubsystem["Voice & Intent Engine"]
-            Whisper["Groq Whisper-large-v3 (bn-BD ASR)"]
-            IntentParser["Colloquial Bengali Agronomic Entity Extractor"]
+        subgraph Voice["Voice & chat"]
+            Whisper["Groq Whisper (Bangla speech)"]
+            LLM["Groq LLM (gpt-oss-120b)"]
         end
-
-        subgraph TelemetryAdvisorySubsystem["Field Advisory & Guardrails"]
-            WeatherService["Open-Meteo Real-Time Weather Integration"]
-            SprayEngine["Deterministic Spray Safety Window (Rain & Wind Gating)"]
-            MarketService["Market Price Benchmark (TCB daily, auto-updated)"]
-            SyndicateAlert["Middleman Price Under-cut Anomaly Detector"]
-            LLaMAReasoner["Groq LLaMA-3 Agronomic Prescription Reasoner"]
+        subgraph Field["Field & market"]
+            Weather["Open-Meteo forecast →<br/>spray safety window"]
+            TCB["TCB daily prices<br/>(Excel + scanned-PDF reader)"]
+            Anomaly["Price check<br/>Isolation Forest + z-score"]
+            Medicine["Medicine shop prices<br/>(daily) + farmer reports"]
         end
-
-        DB[("SQLite Database: agro_ai.db (Passports & Price Spreads)")]
+        DB[("SQLite: passports")]
     end
 
-    Mic --> Whisper --> IntentParser --> Router
-    Cam --> CV --> HSV --> LesionCalc --> SeverityTier --> Router
-    Router --> WeatherService --> SprayEngine
-    Router --> MarketService --> SyndicateAlert
-    SeverityTier & SprayEngine & SyndicateAlert --> LLaMAReasoner
-    LLaMAReasoner --> Router
-    Router --> DB
-    Router --> UI --> AudioBrief & PassportGen
+    Cam --> Leaf & Organ
+    Leaf & Organ --> Vision --> Rx
+    Cam --> CV --> Rx
+    Rx --> Medicine
+    Mic --> Whisper --> LLM
+    Weather --> Rx
+    TCB --> Anomaly
+    Rx & Anomaly & Weather --> UI
+    UI --> Passport --> DB
+    Cam -. "no internet" .-> Offline
 ```
 
 ---
 
-## 🔬 Core Technical Capabilities
+## 🔬 Features
 
-### 1. Voice-First Bengali Dialect Intake (`backend/services/nlp_intake.py`)
-* Captures raw spoken Bengali audio (`bn-BD`) via the browser's Web Speech API and Groq Whisper.
-* Employs structured prompt contracts to extract essential parameters: `crop_name`, `planting_time`, `symptoms`, and `affected_part`.
-* Normalizes regional agricultural jargon (e.g., *"আলুর মড়ক"*, *"ধানের ব্লাস্ট"*, *"পাতা কুঁকড়ানো"*, *"লেদা পোকা"*) into standardized botanical entities with zero manual typing.
+### 1. Crop Disease Diagnosis with Our Own Models
 
-### 2. Quantitative OpenCV Lesion Segmentation (`backend/services/vision_engine.py`)
-* Instead of relying on opaque, expensive cloud vision wrappers, Onkur executes server-side OpenCV image processing:
-  * Applies Gaussian blur filtering to reduce noisy mobile camera artifacts.
-  * Transforms color spaces into **HSV (Hue, Saturation, Value)** to isolate necrotic spots, fungal mycelium, and chlorotic yellowing.
-  * Calculates the exact mathematical ratio of necrotic lesion pixels to total foliage surface area:
-    $$\text{Damage Severity \%} = \left( \frac{\text{Lesion Pixels}}{\text{Total Foliage Pixels}} \right) \times 100$$
-  * Categorizes into calibrated risk tiers: **Mild (<15%)**, **Moderate (15–30%)**, **Severe (30–50%)**, and **Critical (>50%)**.
+`backend/services/leaf_model.py` · full details in the **[Model card](docs/MODEL_CARD.md)**
 
-### 3. Climate-Gated Spray Safety Window (`backend/services/weather_service.py`)
-* Queries hyper-local hourly meteorological telemetry from the **Open-Meteo API** (precipitation probability, relative humidity, temperature, and 10m wind velocity).
-* Enforces deterministic safety thresholds:
-  * **Risky Spray Warning:** Triggered if precipitation probability exceeds **40%** within 6–12 hours, or if wind speed exceeds **15 km/h** (preventing chemical drift and toxic runoff).
-  * Saves farmers from wasting high-cost chemical inputs hours before monsoonal showers.
+* **Two image classifiers trained by us** (EfficientNet-B0, exported to ONNX, run on a normal CPU with no paid API):
 
-### 4. 4-Tier Calibrated Treatment Regimen (`backend/services/pathology_service.py`)
-* Grounded in Bangladesh Agricultural Research Institute (**BARI**) crop protection standards.
-* Delivers an actionable 4-tier action plan:
-  1. **Chemical Treatment:** Specific active ingredients with legally mandated **Pre-Harvest Intervals (PHI)** in days.
-  2. **Organic Biocontrol:** Eco-friendly non-chemical alternatives (Neem seed oil, Trichoderma).
-  3. **Cultural Management:** Field drainage, sunlight exposure, and crop spacing.
-  4. **Fertilizer Balancing:** Recommended N-P-K (Urea, TSP, DAP, MOP) ratio adjustments per decimal.
+  | Model | Covers | Training photos | Held-out test accuracy |
+  |---|---|---|---|
+  | **Leaf model** | 29 crops, 114 diseases & pests (143 classes) | 67,396 | **90.5%** (9,876 photos) |
+  | **Fruit, stem & tuber model** | potato tuber, tomato / brinjal / guava fruit, rice stem: 22 problems (27 classes) | 20,949 | **93.7%** (3,266 photos) |
 
-### 5. Middleman Syndicate Anomaly Detector (`backend/services/anomaly_detector.py`, `backend/services/market_prices.py`)
-* Compares the price a trader offers against the market price, with an Isolation Forest and a z-score over the crop's recent prices, and warns the farmer when the offer is unusually low.
-* **Prices update themselves every day.** The Trading Corporation of Bangladesh ([TCB](https://tcb.gov.bd/pages/daily-rmps)) publishes Dhaka's retail and wholesale prices each working day. A background thread on the server checks TCB once a day and reads the newest report, whichever form it comes in:
-  * **Excel** (about once a week): read directly.
-  * **Scanned PDF** (most days; a photo of the printed table, no text inside): read by our own reader, `backend/services/tcb_ocr.py`. TCB prints every report from the same template and font, so instead of a general OCR model it straightens the page, finds the table's ruling lines with OpenCV, recognises our rows by comparing each row's name with a stored picture of that name, and reads each Bengali digit by matching it against stored pictures of the ten digits (cut from the 10 Dec 2026 report, whose values were checked by hand).
-  * Anything uncertain is dropped, never guessed: a digit that matches no stored digit closely, a row whose two copies on the page (main table and "changed prices" table) disagree, a minimum above the maximum, or a price more than twice or less than half the last known one. A dropped item falls back to the newest older report that could be read (up to 6 reports back).
-  * Checked on the 7–10 Dec 2026 scanned reports: every price of the 7 crop rows read matches the printed value (`venv/bin/python tests/tcb_ocr/build_templates.py --check`).
-  * We first tried Groq's vision model on these scans; it confused the Bengali digits ১, ২ and ৯ (for example 90 read as 20), so it is not used for prices.
-* What comes from TCB:
+* The farmer picks the crop, so only that crop's diseases can win and every scan gets one clear answer. The plant part picks the model (*Auto-Detect* runs both).
+* When the model is not confident, a vision model (Groq) looks at the photo too and chooses among that crop's diseases, or rejects them all.
+* Field photos from a source never used in training (PlantDoc): **66%**, up from 36% before we added field photos to training.
+* Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so the test set has no copies of training photos.
+* OpenCV measures the damaged leaf area (**Healthy, Mild < 15%, Moderate < 30%, Severe < 50%, Critical**).
 
-  | Crop | Retail price | Wholesale benchmark |
-  |---|---|---|
-  | Onion | TCB retail | TCB wholesale |
-  | Potato, green chilli, brinjal (and tomato when listed) | TCB retail | Estimated from TCB retail with the crop's usual wholesale/retail ratio, marked `*` on the page |
-  | Rice (miniket), wheat (packet atta) | TCB retail | Hand-checked |
-  | Jute, maize | Hand-checked | Hand-checked |
-
-* Hand-checked prices live in `backend/data/dam_market_prices.json`; the last TCB snapshot is kept in `backend/data/tcb_prices.json`, each price with the date of its own report. A TCB price older than 21 days is not used.
-* **The page always says how old a price is:** "Last updated: 06 Dec 2026 (TCB)", a link to the TCB report, which wholesale prices are estimated, and the date of the hand-checked ones.
-* tcb.gov.bd does not send its intermediate certificate, so the public Sectigo intermediate is bundled in `backend/data/certs/` and added to the trusted roots. Certificate checking stays on.
-* Set `DISABLE_PRICE_REFRESH=1` to turn off the daily refresh (medicine and crop prices).
-
-### 6. Verifiable Digital Crop Passport (`frontend/src/`)
-* Generates a one-page, client-side vector PDF using `html2pdf.js`.
-* Features an embedded, scannable **QR Code verification hash** that records farmer location, crop type, severity score, and timestamp.
-* Serves as verifiable proof for micro-credit agricultural loans, crop insurance claims, and wholesale fair-price negotiations.
-
-### 7. ONKUR Leaf-Disease Model (`backend/services/leaf_model.py`)
-
-Full details of both models (data, training, evaluation, weak classes, safety rules): **[Model card](docs/MODEL_CARD.md)**.
-
-* Our own image classifier, trained on **67,396 leaf photos**: 66,372 from 17 public Bangladeshi datasets plus 1,024 field photos from PlantDoc: **29 crops, 114 diseases and pests** (143 classes including healthy).
-* EfficientNet-B0 (ImageNet-pretrained) fine-tuned at 224 px and exported to ONNX, so it runs on the backend's CPU with no GPU and no paid API.
-* The farmer chooses the crop, and only that crop's classes can win, so every scan gets **one definite answer**. When the model's confidence is below 60% (90% for the weaker crops: cabbage, brinjal, tomato, bitter gourd, maize), the vision model chooses among the crop's classes or rejects them all.
-* Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so no test photo has a near-copy in training.
-* Medicines for model results come from DAE Plant Protection Wing's **List of Registered Agricultural Pesticides**. A brand registered for exactly that crop and problem is shown with its registration number; otherwise the right active ingredient is shown with a note to check the label (`docs/leaf_class_medicines.md`).
-
-**Results**
-
-| Test | Photos | Accuracy |
-|---|---|---|
-| Held-out test split of our datasets | 9,876 | **90.5%** overall, 91.0% averaged over classes |
-| PlantDoc field photos (other source, never trained on) | 236 | **66%** (was 36% before field training) |
-
-For best results the app asks farmers for a close-up of one infected leaf in daylight. The in-app page *রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট* shows these numbers per crop and per disease.
-
-<details><summary>Accuracy per crop (held-out test split)</summary>
+<details><summary>Accuracy per crop, leaf model (held-out test split)</summary>
 
 | Crop | Accuracy | Test photos |
 |---|---|---|
@@ -188,9 +190,94 @@ For best results the app asks farmers for a close-up of one infected leaf in day
 | Tomato | 70.8% | 496 |
 | Brinjal | 64.3% | 485 |
 
+For the crops at the bottom of this list the app asks the vision model to double-check below 90% confidence (60% for the rest).
+
 </details>
 
-**Datasets used (thank you to their authors)**
+<details><summary>Accuracy per crop, fruit / stem / tuber model</summary>
+
+| Crop (part) | Accuracy | Test photos | Problems |
+|---|---|---|---|
+| Rice (stem) | 99.3% | 145 | Rice Stem Rot |
+| Guava (fruit) | 99.2% | 480 | Anthracnose, Fruit Fly |
+| Potato (tuber) | 92.7% | 2,189 | Blackleg, Black Scurf, Brown Rot, Blackspot Bruising, Common Scab, Dry Rot, Pink Rot, Soft Rot |
+| Tomato (fruit) | 92.2% | 192 | Anthracnose, Blossom End Rot, Fruit Borer, Fruit Cracking, Late Blight, Fruit Mould / Rot, Target Spot |
+| Brinjal (fruit) | 89.6% | 260 | Shoot and Fruit Borer, Fruit Cracking, Phomopsis Blight, Fruit Wet Rot |
+
+</details>
+
+### 2. Treatment a Farmer Can Actually Buy
+
+`backend/services/vision_engine.py` · `backend/services/medicine_prices.py`
+
+* Medicines come from the DAE Plant Protection Wing's **List of Registered Agricultural Pesticides**. A brand registered for exactly that crop and pest is shown with its registration number; otherwise the active ingredient is shown with a note to check the label ([leaf](docs/leaf_class_medicines.md), [fruit / stem](docs/organ_class_medicines.md)).
+* Every chemical comes with its dose per litre, **pre-harvest interval (PHI)** and an organic alternative.
+* Problems a spray cannot cure (tuber rots, scab, bruising, fruit cracking) get care advice and **no chemical**.
+* **Live medicine prices:** checked once a day from an online agri shop (krishigor.com), plus "how much did you pay?" reports from farmers (median of the last 30 days). Every price shows its source and date.
+
+### 3. Voice-First Bangla Intake & AI Chat
+
+`backend/services/nlp_intake.py`
+
+* Farmers speak in Bangla (browser speech recognition, or Groq Whisper for recorded audio). The LLM pulls out the crop, symptoms, affected part and timing.
+* Everyday farming words (*আলুর মড়ক, ধানের ব্লাস্ট, পাতা কুঁকড়ানো, লেদা পোকা*) are understood without typing.
+* The AI chat answers farming questions in Bangla and can read the answer aloud.
+
+### 4. Weather-Gated Spray Window
+
+`backend/services/weather_service.py`
+
+* Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind).
+* Warns against spraying when **rain chance ≥ 40%** in the coming hours or **wind > 15 km/h** (spray drift), and suggests a better time.
+
+### 5. Fair Price Check, Updated Every Day
+
+`backend/services/anomaly_detector.py` · `backend/services/market_prices.py` · `backend/services/tcb_ocr.py`
+
+* The farmer types the price a trader offers. An **Isolation Forest** and a **z-score** over the crop's recent prices flag an unusually low offer and show how much lower it is.
+* **Prices update themselves.** Once a day the server reads the newest report from the Trading Corporation of Bangladesh ([TCB](https://tcb.gov.bd/pages/daily-rmps)), Dhaka's official daily retail and wholesale prices. The page shows the report date ("Last updated: 10 Dec 2026 (TCB)") and a link to the source.
+* Potato, onion, green chilli, brinjal, rice and atta come from TCB. Onion wholesale is TCB's own; other wholesale benchmarks are estimated from the retail price (marked `*`). Crops TCB does not list keep hand-checked prices with their date.
+
+<details><summary>How we read TCB's scanned PDF reports</summary>
+
+TCB publishes an Excel file about once a week; on other days the report is a **scanned PDF**, a photo of the printed table with no text inside. A general-purpose vision model (we tried Groq's) confused the Bengali digits ১, ২ and ৯, so we built a small reader for TCB's fixed template instead:
+
+1. take the page images out of the PDF and straighten them;
+2. find the table's ruling lines and cells with OpenCV;
+3. recognise our rows by comparing each row's name with a stored picture of that name;
+4. read each Bengali digit by matching it against stored pictures of the ten digits, cut from a report whose values were checked by hand.
+
+Anything uncertain is dropped, never guessed: a digit that matches no stored digit closely, two copies of a row on the page that disagree, or a price more than double or less than half the last known one. Such an item falls back to the newest older report that could be read. On the 7–10 Dec 2026 reports every value read matches the printed table (`tests/tcb_ocr/build_templates.py --check`).
+
+`tcb.gov.bd` does not send its intermediate TLS certificate, so the public Sectigo intermediate is bundled in `backend/data/certs/`; certificate checking stays on.
+
+</details>
+
+### 6. Fertilizer Calculator & Digital Crop Passport
+
+`frontend/src/components/FertilizerCalculator.jsx` · `frontend/src/components/CropPassport.jsx`
+
+* **Fertilizer calculator:** urea, TSP, MOP and zinc for the crop, land size (decimals) and soil type.
+* **Digital Crop Passport:** a one-page PDF made in the browser, with a QR code recording the crop, diagnosis, severity, location and date, for micro-loans, crop insurance or buyers.
+
+### 7. Offline Diagnosis on the Phone
+
+`frontend/src/services/offlineScan.js` · `frontend/public/sw.js`
+
+After the site has been opened once with internet, a scan works **with no connection at all**:
+
+* A service worker keeps the app, both models and every result card on the phone.
+* Both classifiers run in the browser with onnxruntime-web (WebAssembly), at about **80 ms per photo**. On 60 test photos the phone gave the same answer as the server in 59.
+* The result cards (medicines, doses, care advice) are built by the server's own code, so an offline answer tells the farmer exactly what an online one would.
+* If the server cannot be reached (no signal, server asleep), the app switches to the phone automatically. When the phone's model is unsure, it shows the closest matches instead of recommending a chemical.
+
+---
+
+## 📚 Datasets & Credits
+
+Thank you to the researchers who published these datasets openly.
+
+<details><summary><b>Leaf model: 18 datasets, 67,396 photos</b></summary>
 
 | Dataset | Authors | Institution | Licence | Photos used |
 |---|---|---|---|---|
@@ -213,26 +300,9 @@ For best results the app asks farmers for a close-up of one infected leaf in day
 | [UGV - Guava Leaves Disease Dataset Bangladesh](https://doi.org/10.17632/cc3rttngdr.3) | Sadib Hassan et al. | University of Global Village (UGV) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 437 |
 | [PlantDoc (train split)](https://github.com/pratikkayal/PlantDoc-Dataset) | Davinder Singh et al. | IIT Gandhinagar | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,024 |
 
-MangoLeafBD is licensed CC BY-NC (non-commercial); ONKUR is free and non-commercial. Pesticide registrations: Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*.
+</details>
 
-### 8. ONKUR Fruit, Stem & Tuber Model (`backend/services/leaf_model.py`, `organ` model)
-
-Farmers photograph whatever part of the plant is sick, not only leaves. A second classifier (EfficientNet-B0, ONNX) covers photos of **fruits, tubers and stems**: **5 crops, 22 diseases and problems** (27 classes including healthy), trained on 20,949 photos from 8 open Bangladeshi datasets.
-
-* The farmer's chosen plant part decides the model: *Leaf* uses the leaf model, *Fruit / Tuber*, *Stem* and *Root* use this one, and *Auto-Detect* runs both and lets the vision model choose between their classes.
-* Below 85% confidence the vision model double-checks the answer, and it can reject it ("none of these"), in which case no model answer is shown.
-* Problems a spray does not cure (tuber rots, scab, bruising, fruit cracking, fruit fly) get **care advice and no chemical**. Fruit borers and anthracnose get DAE-registered brands where DAE lists the crop and pest.
-* Datasets that photograph one tuber from several sides, or ship only augmented copies, are grouped so that no copy of a test photo is in training.
-
-| Crop (part) | Accuracy | Test photos | Problems |
-|---|---|---|---|
-| Rice (stem) | 99.3% | 145 | Rice Stem Rot |
-| Guava (fruit) | 99.2% | 480 | Guava Anthracnose, Guava Fruit Fly |
-| Potato (tuber) | 92.7% | 2189 | Potato Blackleg, Potato Black Scurf, Potato Brown Rot (Bacterial Wilt), Potato Blackspot Bruising, Potato Common Scab, Potato Dry Rot, Potato Pink Rot, Potato Soft Rot |
-| Tomato (fruit) | 92.2% | 192 | Tomato Fruit Anthracnose, Tomato Blossom End Rot, Tomato Fruit Borer, Tomato Fruit Cracking, Tomato Late Blight (fruit), Tomato Fruit Mould / Rot, Tomato Target Spot (fruit) |
-| Brinjal (fruit) | 89.6% | 260 | Brinjal Shoot and Fruit Borer, Brinjal Fruit Cracking, Brinjal Phomopsis Blight (fruit rot), Brinjal Fruit Wet Rot |
-
-Held-out test split: **93.7%** overall (3,266 photos). Some tomato-fruit classes rest on only a few distinct fruits, so their figures are rough.
+<details><summary><b>Fruit, stem & tuber model: 8 datasets, 20,949 photos</b></summary>
 
 | Dataset | Authors | Institutions | Licence | Photos used |
 |---|---|---|---|---|
@@ -245,15 +315,23 @@ Held-out test split: **93.7%** overall (3,266 photos). Some tomato-fruit classes
 | [BrinjalFruitX: A Field-Collected Image Dataset of brinjal fruit diseases](https://doi.org/10.17632/ngc58fsxgd.1) | Md. Zahid Hasan et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,741 |
 | [Guava Fruit Disease Dataset](https://doi.org/10.17632/bkdkc4n835.1) | Md Al Amin et al. | Hajee Mohammad Danesh Science and Technology University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,784 |
 
+</details>
 
-### 9. Offline Diagnosis on the Phone (`frontend/src/services/offlineScan.js`)
+**Other sources:** pesticide registrations from the Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*; market prices from the Trading Corporation of Bangladesh (TCB); weather from Open-Meteo. MangoLeafBD is licensed CC BY-NC (non-commercial); Onkur is free and non-commercial.
 
-Many fields have weak or no mobile internet. After the site has been opened once online, a service worker (`frontend/public/sw.js`) keeps the app, both models and the result cards on the phone, and a scan works with no connection at all:
+---
 
-* Both classifiers run in the browser with onnxruntime-web (WebAssembly). Weights are stored as float16 (8 MB per model) and computed in float32; on 60 test photos the browser gave the same answer as the server in 59 cases (the other was a plant-part setting), at about 80 ms per photo.
-* The result card for every class, with its medicines, doses and care advice, is pre-built by the server's own code (`tests/cv_eval/train/export_offline_cards.py`), so an offline answer never differs from an online one in what it tells the farmer to spray.
-* There is no vision double-check offline, so below the same confidence threshold at which the server would ask the vision model, the app says it is not sure, shows the closest matches and gives no medicine.
-* Lesion area, weather, live prices and crops outside our models need internet. When the server cannot be reached (no signal, server asleep), the app switches to the phone automatically.
+## 🧰 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 8, Lucide icons, html2pdf.js, onnxruntime-web, service worker (offline) |
+| Backend | FastAPI, Pydantic v2, SQLAlchemy + SQLite |
+| Own AI models | EfficientNet-B0 (timm, PyTorch) → ONNX, ONNX Runtime on CPU |
+| Hosted AI (Groq) | `openai/gpt-oss-120b` (LLM), `qwen/qwen3.8-27b` (vision check), Whisper (Bangla speech) |
+| Computer vision | OpenCV (lesion area, TCB table reader), scikit-learn (Isolation Forest) |
+| Data sources | Open-Meteo (weather), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices) |
+| Hosting | Vercel (frontend), Render (backend) |
 
 ---
 
@@ -261,113 +339,134 @@ Many fields have weak or no mobile internet. After the site has been opened once
 
 ```text
 agro-ai/
-├── backend/                        # FastAPI Python Backend
-│   ├── config.py                   # API keys, path definitions, Groq & Open-Meteo configs
-│   ├── database.py                 # SQLAlchemy database session & engine
-│   ├── main.py                     # FastAPI application entrypoint & middleware
-│   ├── data/                       # Ground-truth pathology databases & crop dictionaries
-│   ├── models/                     # SQLAlchemy ORM models (CropPassport, MarketRate)
-│   ├── routes/                     # REST API route handlers
-│   │   ├── intake_routes.py        # Voice and text symptom intake endpoints
-│   │   ├── vision_routes.py        # Image pathology analysis endpoints
-│   │   ├── weather_routes.py       # Open-Meteo weather advisory endpoints
-│   │   ├── market_routes.py        # Market syndicate anomaly endpoints
-│   │   └── passport_routes.py      # Digital Crop Passport generation endpoints
-│   ├── schemas/                    # Pydantic v2 request/response data contracts
-│   └── services/                   # Core business logic & AI pipelines
-│       ├── nlp_intake.py           # Speech parsing & LLaMA-3 intent extraction
-│       ├── vision_engine.py        # OpenCV HSV lesion segmentation & severity math
-│       ├── pathology_service.py    # BARI-grounded crop pathology database lookup
-│       ├── weather_service.py      # Weather telemetry & spray safety index
-│       ├── anomaly_detector.py     # Middleman price deviation algorithms
-│       ├── market_prices.py        # Daily crop prices from TCB (retail + wholesale)
-│       └── tcb_ocr.py              # Reads TCB's scanned PDF price tables (Bengali digits)
-│
-├── frontend/                       # React 19 + Vite Web Application
-│   ├── index.html                  # HTML5 entrypoint with Google Fonts (Anek Bangla, Poppins)
-│   ├── package.json                # Dependencies (React 19, Lucide React, html2pdf.js, Axios)
-│   ├── vite.config.ts              # Vite bundle configuration
+├── backend/                         # FastAPI backend
+│   ├── main.py                      # App entry point, routers, daily price refresh
+│   ├── config.py                    # API keys, model names, paths
+│   ├── data/                        # Disease database, DAE pesticide list, prices, OCR templates
+│   ├── models/                      # onkur_leaf.onnx, onkur_organ.onnx + labels
+│   ├── routes/                      # intake, vision, weather, market, passport, medicine prices
+│   └── services/
+│       ├── leaf_model.py            # Runs the two ONKUR disease models (ONNX)
+│       ├── vision_engine.py         # Diagnosis pipeline: models, vision check, lesion %, treatment
+│       ├── nlp_intake.py            # Bangla voice / text intake and AI chat
+│       ├── weather_service.py       # Open-Meteo forecast and spray safety window
+│       ├── anomaly_detector.py      # Fair price check (Isolation Forest + z-score)
+│       ├── market_prices.py         # Daily crop prices from TCB
+│       ├── tcb_ocr.py               # Reader for TCB's scanned PDF tables
+│       └── medicine_prices.py       # Daily medicine shop prices + farmer reports
+├── frontend/                        # React 19 + Vite app
+│   ├── public/                      # sw.js (offline), offline/ (browser models), samples/
 │   └── src/
-│       ├── App.jsx                 # Top-level workspace coordinator & navigation
-│       ├── main.jsx                # React root entrypoint
-│       ├── index.css               # Modern emerald palette styles
-│       ├── components/             # Reusable UI modules
-│       │   ├── VoiceIntakeCard.jsx # Web Speech API voice intake with sample chips
-│       │   ├── LeafScanner.jsx     # Leaf upload, camera stream & damage % gauge
-│       │   ├── WeatherCard.jsx     # Live Open-Meteo weather & spray safety indicator
-│       │   ├── MarketCard.jsx      # Syndicate price undercut comparison chart
-│       │   ├── CropPassport.jsx    # QR-coded printable PDF synthesis preview
-│       │   └── FertilizerCalc.jsx  # Decimal-wise N-P-K dosage calculator
-│       └── utils/                  # Helper utilities & API connectors
-│
-├── requirements.txt                # Python backend dependencies
-└── README.md                       # Master technical whitepaper & documentation
+│       ├── App.jsx                  # Tabs and navigation
+│       ├── services/                # api.js (backend calls), offlineScan.js (on-phone diagnosis)
+│       └── components/              # LeafScanner, PriceChecker, AdvisoryPanel, AIChatPrompt,
+│                                    # VoiceIntake, FertilizerCalculator, CropPassport, ModelAccuracy ...
+├── docs/                            # Model card, medicine tables, screenshots
+├── tests/                           # Model training & evaluation, TCB reader check
+└── requirements.txt                 # Python dependencies
 ```
 
 ---
 
-## 🚀 Local Development Setup
+## 🚀 Run It Locally
 
-### Prerequisites
-* **Node.js** v18+ and **npm**
-* **Python** 3.10+
-* A free **Groq Cloud API Key** (for LLaMA-3 and Whisper inference)
+**Needs:** Python 3.10+, Node.js 18+, and a free [Groq API key](https://console.groq.com/keys).
 
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/sabrinamaimon/agro-ai.git
 cd agro-ai
 ```
 
-### 2. Backend Setup (FastAPI)
+**Backend**
+
 ```bash
-# Create and activate a virtual environment
 python3 -m venv venv
-source venv/bin/activate    # On Windows: venv\Scripts\activate
-
-# Install backend dependencies
+source venv/bin/activate           # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# Configure environment variables
-cp .env.example .env
-# Edit .env and insert your GROQ_API_KEY
-
-# Start the FastAPI backend server
+cp .env.example .env               # then put your GROQ_API_KEY in .env
 uvicorn backend.main:app --reload --port 8000
 ```
-* Interactive Swagger API Docs will be available at: `http://localhost:8000/docs`
 
-### 3. Frontend Setup (React 19 + Vite)
+API docs: `http://localhost:8000/docs`
+
+**Frontend** (in a second terminal)
+
 ```bash
-# Open a new terminal and navigate to frontend
 cd frontend
-
-# Install dependencies
 npm install
-
-# Start the Vite development server
-npm run dev
+VITE_API_BASE_URL=http://localhost:8000 npm run dev
 ```
-* Open `http://localhost:5173` in Google Chrome (recommended for full Web Speech API audio support).
+
+Open `http://localhost:5173` in Chrome (best support for Bangla voice input).
+
+<details><summary>Environment variables</summary>
+
+| Variable | Default | What it does |
+|---|---|---|
+| `GROQ_API_KEY` | (none) | Groq key for the LLM, vision check and Whisper |
+| `GROQ_LLM_MODEL` | `openai/gpt-oss-120b` | Text model for chat, intake and explanations |
+| `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Double-checks low-confidence photos; empty turns it off |
+| `GROQ_WHISPER_MODEL` | `whisper-large-v3-turbo` | Bangla speech to text |
+| `DATABASE_URL` | `sqlite:///backend/agro_ai.db` | Database for crop passports |
+| `DISABLE_PRICE_REFRESH` | (unset) | `1` turns off the daily medicine and crop price refresh |
+| `VITE_API_BASE_URL` | the Render backend | Frontend: which backend to call |
+
+</details>
+
+<details><summary>API endpoints</summary>
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/diagnose-vision` | Diagnose a crop photo |
+| GET | `/api/leaf-model` | Model accuracy and dataset credits |
+| POST | `/api/intake-voice` | Bangla voice / text symptom intake |
+| POST | `/api/agro-chat` | AI farming chat |
+| GET | `/api/weather-advisory` | Forecast and spray safety window |
+| POST | `/api/agronomic-reasoning` | Field advice from weather and crop |
+| GET | `/api/market-benchmarks` | Latest market prices with source and date |
+| POST | `/api/price-anomaly` | Check a trader's offered price |
+| GET | `/api/medicine-prices`, `/api/medicine-prices/{brand}` | Medicine shop prices |
+| POST | `/api/medicine-prices/report` | Farmer reports a price paid |
+| POST | `/api/generate-passport` | Create a Digital Crop Passport |
+| POST | `/api/tts` | Bangla text to speech |
+
+</details>
+
+<details><summary>Reproduce the model numbers</summary>
+
+Training and evaluation scripts are in `tests/cv_eval/`; the exact commands are in the [Model card](docs/MODEL_CARD.md). The TCB reader can be re-checked with:
+
+```bash
+venv/bin/python tests/tcb_ocr/build_templates.py --check
+```
+
+</details>
 
 ---
 
-## 🛡️ Responsible AI, Safety & Privacy
+## 🛡️ Responsible AI & Safety
 
-* **Zero Harmful Recommendations:** Onkur strictly prohibits recommending lethal chemical combinations or WHO Class Ia/Ib pesticides. Every chemical active ingredient is coupled with mandatory safety intervals (PHI) and eco-friendly organic alternatives.
-* **Environmental Stewardship:** By integrating real-time rainfall forecasts, Onkur prevents farmers from spraying chemicals immediately before rainstorms, directly mitigating chemical runoff into Bangladesh's delta waterways.
-* **Farmer Privacy by Design:** Onkur collects zero biometric, financial, or national identity data. Location coordinates are utilized in-memory strictly for querying localized weather forecasts and are immediately anonymized.
+* **Only registered pesticides:** chemical advice comes from the DAE list of registered pesticides, always with the dose, the pre-harvest interval and an organic alternative.
+* **Careful with chemicals:** low-confidence results are double-checked by a vision model; on the phone, an unsure result shows the closest matches and no spray; problems a spray cannot cure get care advice only.
+* **Rain-aware spraying:** the spray window helps keep chemicals from being washed into canals and rivers by rain.
+* **Honest prices:** every market and medicine price shows where it came from and when it was checked.
+* **Privacy:** no sign-up or account. The field location is kept in the farmer's own browser; it is used for the weather forecast and, if the farmer makes a Crop Passport, printed on it.
 
 ---
 
 ## 👥 Team Gray Metrics
 
-* **Sabrina Maimon Mihiya** — *Team Lead, Product Architect & Frontend Engineer*
-* **Md. Shifat Reza** — *AI Systems & Full-Stack Engineer*
-* **Muntakim Fuad Mahi** — *Agronomic Logic & Research*
-* **Sadia Binte Alam** — *UI/UX & Product Design*
+| Member | Role |
+|---|---|
+| **Sabrina Maimon Mihiya** | Team Lead, Product Architect & Frontend Engineer |
+| **Md. Shifat Reza** | AI Systems & Full-Stack Engineer |
+| **Muntakim Fuad Mahi** | Agronomic Logic & Research |
+| **Sadia Binte Alam** | UI/UX & Product Design |
 
 ---
 
-## 📄 License
-This project is open-source under the [MIT License](LICENSE). Built with heart for the farmers of Bangladesh.
+<div align="center">
+
+📄 Open source under the [MIT License](LICENSE) · Built with ❤️ for the farmers of Bangladesh
+
+</div>
