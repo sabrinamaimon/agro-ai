@@ -20,8 +20,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     { 
       stepBn: "ধাপ ০২ / ০৬", 
       stepEn: "Step 02 / 06",
-      textBn: "পাতার ছবি তুলে বা আপলোড করে ৯৮% নির্ভুল কম্পিউটার ভিশন প্যাথোলজি ডায়াগনোসিস পান।",
-      textEn: "Capture or upload leaf canopy photos for 98% accurate computer vision pathology."
+      textBn: "পাতার ছবি তুলে বা আপলোড করে আমাদের নিজস্ব মডেলে রোগ নির্ণয় পান (পরীক্ষায় ৯০.৫% সঠিক)।",
+      textEn: "Capture or upload a leaf photo for diagnosis by our own model (90.5% on test photos)."
     },
     { 
       stepBn: "ধাপ ০৩ / ০৬", 
@@ -291,8 +291,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </span>
                   <p className="card-problem-text font-serif-bn">
                     {language === 'bn' 
-                      ? 'পাতার দাগ, পোকার ফুটো বা পচনের স্পষ্ট ছবি দিয়ে মুহূর্তেই ৯৮% নির্ভুল ডায়াগনোসিস পেতে।'
-                      : 'Scan leaf lesions, holes, or rot with camera for instant 98% accurate pathology.'}
+                      ? 'পাতার দাগ, পোকার ফুটো বা পচনের স্পষ্ট ছবি দিয়ে মুহূর্তেই রোগ নির্ণয় পেতে (পরীক্ষায় ৯০.৫% সঠিক)।'
+                      : 'Scan leaf lesions, holes, or rot with the camera for an instant diagnosis (90.5% on test photos).'}
                   </p>
                 </div>
 
