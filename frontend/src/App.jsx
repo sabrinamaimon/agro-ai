@@ -14,6 +14,7 @@ import GpsModal from './components/GpsModal';
 import Footer from './components/Footer';
 import { findNearestDistrict } from './data/bangladeshDistricts';
 import './App.css';
+import './styles/workspace.css';
 
 const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5'];
 
@@ -333,7 +334,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app-container ${activeTab === 'home' ? 'app-container-home' : ''}`}>
+    <div className={`app-container ${activeTab === 'home' ? 'app-container-home' : 'workspace-page'}`}>
       {/* Header & Navbar Tabs */}
       <Navbar 
         language={language} 

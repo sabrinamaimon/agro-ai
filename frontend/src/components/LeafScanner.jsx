@@ -152,7 +152,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
   return (
     <div className="card task-card scanner-premium-card">
       {/* Production-Grade Clean Header */}
-      <div className="card-header border-b pb-3">
+      <div className="card-header ws-scanner-header">
         <h2>{language === 'bn' ? 'ফসলের রোগ নির্ণয়' : 'Crop Disease Diagnosis'}</h2>
         <p className="card-desc">
           {language === 'bn' 
@@ -503,7 +503,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             {!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms && (
               <div className="data-item full-width">
                 <span className="data-label">{language === 'bn' ? 'ছবিতে দেখা লক্ষণ' : 'Seen in Photo'}</span>
-                <p className="text-sm mt-1 text-gray-800">{diagnosisResult.visibleSymptoms}</p>
+                <p className="ws-result-paragraph">{diagnosisResult.visibleSymptoms}</p>
               </div>
             )}
 
@@ -514,7 +514,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                     ? (language === 'bn' ? 'পরীক্ষার ফলাফল' : 'Inspection Result')
                     : (language === 'bn' ? 'রোগের লক্ষণ ও বিবরণ' : 'Clinical Symptoms & Description')}
                 </span>
-                <p className="text-sm mt-1 leading-relaxed text-gray-800">
+                <p className="ws-result-paragraph">
                   {diagnosisResult.description}
                 </p>
               </div>
@@ -527,7 +527,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                     ? (language === 'bn' ? 'আবহাওয়াজনিত রোগের ঝুঁকি' : 'Weather Disease Risk')
                     : (language === 'bn' ? 'আবহাওয়া প্রভাব ও সংক্রমণের কারণ' : 'Climate Trigger & Root Cause')}
                 </span>
-                <p className="text-sm mt-1 leading-relaxed text-gray-800">
+                <p className="ws-result-paragraph">
                   {diagnosisResult.root_cause}
                 </p>
               </div>
@@ -538,65 +538,61 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
           {(diagnosisResult.organicRemedy || diagnosisResult.chemicalRemedy) && (
             <div className="grid-2 mt-4 font-serif-bn">
               {diagnosisResult.organicRemedy && (
-                <div className="remedy-card organic p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
-                  <div className="remedy-title flex items-center gap-2 text-emerald-900 font-bold mb-2">
-                    <Leaf size={18} className="text-emerald-600" />
-                    <span className="text-base font-bold">
+                <div className="remedy-card organic">
+                  <div className="remedy-title">
+                    <Leaf size={18} className="text-emerald" />
+                    <span>
                       {diagnosisResult.isHealthy
                         ? (language === 'bn' ? 'রোগ প্রতিরোধে পরিচর্যা' : 'Preventive Care')
                         : (language === 'bn' ? 'জৈব ও প্রাকৃতিক প্রতিকার' : 'Organic Control')}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-800 whitespace-pre-line leading-relaxed font-medium">
+                  <p className="remedy-body-text">
                     {diagnosisResult.organicRemedy}
                   </p>
                 </div>
               )}
 
               {diagnosisResult.chemicalRemedy && (
-                <div className="remedy-card chemical p-3.5 rounded-xl border border-blue-200 bg-blue-50/50">
-                  <div className="remedy-title flex items-center justify-between text-blue-900 font-bold mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <FlaskConical size={18} className="text-blue-600" />
-                      <span className="text-base font-bold">
+                <div className="remedy-card chemical">
+                  <div className="remedy-title remedy-title-between">
+                    <div className="remedy-title-group">
+                      <FlaskConical size={18} className="text-blue" />
+                      <span>
                         {diagnosisResult.inDatabase === false
                           ? (language === 'bn' ? 'সাধারণ রাসায়নিক পরামর্শ' : 'General Chemical Guidance')
                           : (language === 'bn' ? 'অনুমোদিত রাসায়নিক ও ছত্রাকনাশক' : 'Chemical Control')}
                       </span>
                     </div>
                     {diagnosisResult.phiDays > 0 && (
-                      <span className="text-xs px-2.5 py-0.5 rounded font-semibold bg-blue-100 text-blue-900 border border-blue-300">
+                      <span className="phi-badge">
                         {language === 'bn' ? `নিরাপদ বিরতি (PHI): ${toBengaliDigits(diagnosisResult.phiDays)} দিন` : `PHI: ${diagnosisResult.phiDays} Days`}
                       </span>
                     )}
                   </div>
 
                   {diagnosisResult.commercialMedicines && diagnosisResult.commercialMedicines.length > 0 ? (
-                    <div className="space-y-3">
+                    <div className="medicine-list">
                       {diagnosisResult.commercialMedicines.map((med, idx) => (
                         <div 
                           key={idx} 
-                          className={`p-3 rounded-lg border ${med.is_recommended ? 'bg-white border-blue-300 shadow-sm' : 'bg-slate-50 border-slate-200'}`}
+                          className={`medicine-card ${med.is_recommended ? 'is-recommended' : 'is-alternative'}`}
                         >
-                          <div className="flex items-start justify-between gap-2 flex-wrap">
+                          <div className="medicine-card-header">
                             <div>
-                              <div className="text-base font-bold text-gray-950">
+                              <div className="medicine-brand-name">
                                 {med.brand_name}
-                                <span className="text-xs font-normal text-gray-600 ml-1.5">
+                                <span className="medicine-company">
                                   ({med.company})
                                 </span>
                               </div>
-                              <div className="text-xs text-gray-700 mt-0.5">
-                                <span className="font-semibold text-slate-800">{language === 'bn' ? 'সক্রিয় উপাদান: ' : 'Active: '}</span>
+                              <div className="medicine-generic">
+                                <span className="medicine-generic-label">{language === 'bn' ? 'সক্রিয় উপাদান: ' : 'Active: '}</span>
                                 <span>{med.generic_name}</span>
                               </div>
                             </div>
                             <span 
-                              className={`text-xs px-2.5 py-0.5 rounded font-bold whitespace-nowrap ${
-                                med.is_recommended 
-                                  ? 'bg-amber-100 text-amber-900 border border-amber-300' 
-                                  : 'bg-slate-200 text-slate-700'
-                              }`}
+                              className={`medicine-badge ${med.is_recommended ? 'recommended' : 'alternative'}`}
                             >
                               {language === 'bn' 
                                 ? (med.badge_bn || (med.is_recommended ? 'গোল্ড স্ট্যান্ডার্ড' : 'বিকল্প ব্র্যান্ড')) 
@@ -604,13 +600,13 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                             </span>
                           </div>
 
-                          <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap text-xs">
-                            <div className="text-gray-900 font-medium text-xs leading-relaxed">
-                              <span className="text-blue-800 font-bold">{language === 'bn' ? 'প্রয়োগ মাত্রা: ' : 'Dose: '}</span>
+                          <div className="medicine-card-footer">
+                            <div className="medicine-dosage">
+                              <span className="medicine-dosage-label">{language === 'bn' ? 'প্রয়োগ মাত্রা: ' : 'Dose: '}</span>
                               <span>{language === 'bn' ? med.dosage_bn : (med.dosage_en || med.dosage_bn)}</span>
                             </div>
                             {med.approx_price_bdt && (
-                              <div className="font-bold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded">
+                              <div className="medicine-price-pill">
                                 {language === 'bn' 
                                   ? `খুচরা বাজারদর: ৳${toBengaliDigits(med.approx_price_bdt)} টাকা` 
                                   : `Retail: ৳${med.approx_price_bdt}`} {med.pack_size ? `(${med.pack_size})` : ''}
@@ -621,7 +617,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                       ))}
                     </div>
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium whitespace-pre-line leading-relaxed space-y-2">
+                    <div className="remedy-body-text">
                       {diagnosisResult.chemicalRemedy}
                     </div>
                   )}
@@ -631,9 +627,9 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
           )}
 
           {diagnosisResult.sprayAdvice && (
-            <div className="spray-advice-strip mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2">
-              <CloudRain size={18} className="text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="text-xs text-amber-900 leading-relaxed">
+            <div className="spray-advice-strip">
+              <CloudRain size={18} className="spray-advice-icon" />
+              <div className="spray-advice-body">
                 <strong>{language === 'bn' ? 'স্প্রে করার সময়সূচী ও সতর্কতা: ' : 'Spray Advisory: '}</strong>
                 <span>{diagnosisResult.sprayAdvice}</span>
               </div>

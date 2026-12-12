@@ -1,0 +1,1427 @@
+/* ==========================================================================
+   ONKUR (অঙ্কুর) — CONTEMPORARY AGRICULTURAL EDITORIAL WORKSPACE SYSTEM
+   Scoped exclusively under .workspace-page so Homepage / Hero remain untouched.
+   ========================================================================== */
+
+.workspace-page {
+  /* ------------------------------------------------------------------------
+     1. Design Tokens (Color System)
+     ------------------------------------------------------------------------ */
+  --onkur-forest: #183D2B;
+  --onkur-forest-deep: #102A1D;
+  --onkur-brand: #286344;
+  --onkur-action: #35A875;
+  --onkur-action-strong: #237A52;
+  --onkur-sage: #E8F1E9;
+  --onkur-cream: #F6F3E9;
+  --onkur-bg: #F7F8F4;
+  --onkur-surface: #FFFFFF;
+  --onkur-gold: #C5A45B;
+  --onkur-gold-soft: #F3EAD3;
+  --onkur-gold-deep: #7D6022;
+  --onkur-text: #26352B;
+  --onkur-text-secondary: #58685E;
+  --onkur-text-muted: #718075;
+  --onkur-border: #E2E9E1;
+  --onkur-border-strong: #C9D6C8;
+
+  /* Semantic Status Tokens */
+  --onkur-success-bg: #E8F1E9;
+  --onkur-success-border: #A8D4B7;
+  --onkur-success-text: #185A37;
+  --onkur-warning-bg: #FBF6E8;
+  --onkur-warning-border: #E3C988;
+  --onkur-warning-text: #7A5610;
+  --onkur-danger-bg: #FDF0EE;
+  --onkur-danger-border: #EAB6B0;
+  --onkur-danger-text: #992B22;
+  --onkur-info-bg: #EDF3F8;
+  --onkur-info-border: #B7CDE0;
+  --onkur-info-text: #1E4B73;
+
+  /* ------------------------------------------------------------------------
+     2. Spacing Scale (4 / 8 / 12 / 16 / 24 / 32 / 40 / 48 / 64)
+     ------------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ------------------------------------------------------------------------
+     3. Typography, Radii & Elevation
+     ------------------------------------------------------------------------ */
+  --font-workspace: 'Poppins', 'Anek Bangla', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Noto Serif Bengali', 'Anek Bangla', serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 2px 10px -2px rgba(24, 61, 43, 0.06);
+  --shadow-elevated: 0 10px 28px -6px rgba(24, 61, 43, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(53, 168, 117, 0.22);
+  --control-height: 44px;
+
+  /* Page Shell */
+  background-color: var(--onkur-bg);
+  color: var(--onkur-text);
+  min-height: 100vh;
+  padding: var(--space-4) var(--space-8) var(--space-8);
+  font-family: var(--font-workspace);
+}
+
+.workspace-page * {
+  font-family: var(--font-workspace);
+}
+
+.workspace-page .font-serif-bn {
+  font-family: var(--font-editorial);
+}
+
+.workspace-page .font-cinzel {
+  font-family: 'Cinzel', serif;
+}
+
+.workspace-page .font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.workspace-page .main-layout {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* --------------------------------------------------------------------------
+   4. Typography Hierarchy
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-page-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .ws-section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .ws-card-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--onkur-text);
+  margin: 0;
+}
+
+.workspace-page .ws-body {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--onkur-text);
+}
+
+.workspace-page .ws-supporting {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .ws-meta {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--onkur-text-muted);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   5. Workspace Navbar, Tab Strip, Drawer & Footer Harmonization
+   -------------------------------------------------------------------------- */
+.workspace-page .navbar {
+  max-width: 1180px;
+  margin: 0 auto var(--space-6);
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-3) var(--space-4) var(--space-3);
+}
+
+.workspace-page .navbar-top {
+  border-bottom: 1px solid var(--onkur-border);
+  padding: var(--space-1) 0 var(--space-3);
+  gap: var(--space-3);
+}
+
+.workspace-page .logo-title {
+  color: var(--onkur-forest);
+  font-weight: 800;
+}
+
+.workspace-page .logo-badge-en {
+  color: var(--onkur-gold-deep);
+}
+
+.workspace-page .logo-subtitle {
+  color: var(--onkur-text-muted);
+}
+
+.workspace-page .navbar-back-btn {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-bg);
+  color: var(--onkur-forest);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.workspace-page .navbar-back-btn:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .navbar-location-btn {
+  min-height: 36px;
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-forest);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.82rem;
+}
+
+.workspace-page .navbar-location-btn:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-action);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .location-edit-pill {
+  background-color: #E7DFC9;
+  color: var(--onkur-forest);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+}
+
+.workspace-page .lang-toggle-pill {
+  background-color: var(--onkur-bg);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.workspace-page .lang-pill-btn {
+  color: var(--onkur-text-secondary);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font-size: 0.78rem;
+}
+
+.workspace-page .lang-pill-btn.active {
+  background-color: var(--onkur-forest);
+  color: var(--onkur-surface);
+  box-shadow: 0 2px 6px rgba(24, 61, 43, 0.22);
+}
+
+.workspace-page .navbar-menu-btn {
+  background-color: var(--onkur-forest);
+  border: 1px solid rgba(197, 164, 91, 0.45);
+  color: var(--onkur-cream);
+  padding: 6px 14px;
+  min-height: 36px;
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .navbar-menu-btn:hover {
+  background-color: var(--onkur-brand);
+  border-color: var(--onkur-gold);
+}
+
+/* Fix 1440px horizontal overflow by wrapping cleanly on desktop */
+.workspace-page .navbar-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
+  overflow-x: visible;
+}
+
+.workspace-page .nav-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--onkur-text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workspace-page .nav-tab-btn:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-border);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .nav-tab-btn.active {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+  color: var(--onkur-surface);
+  box-shadow: 0 3px 10px rgba(24, 61, 43, 0.2);
+}
+
+.workspace-page .nav-tab-btn.active svg {
+  color: var(--onkur-gold);
+}
+
+/* Fix Drawer Location Badge Contrast */
+.workspace-page .drawer-location-badge .drawer-loc-inner,
+.workspace-page .drawer-location-badge .text-slate-200 {
+  color: #F1F5F9;
+}
+
+/* Workspace Footer Container Alignment & Link Contrast */
+.workspace-page .app-main-footer {
+  max-width: 1180px;
+  margin: var(--space-10) auto 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid rgba(197, 164, 91, 0.35);
+}
+
+.workspace-page .footer-contact-row a,
+.workspace-page .text-gold-hover {
+  color: #E8D3B7;
+  text-decoration: none;
+}
+
+.workspace-page .footer-contact-row a:hover,
+.workspace-page .text-gold-hover:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
+.workspace-page .helpline-pill {
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. Reusable Component Styles — Cards
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-card,
+.workspace-page .card,
+.workspace-page .task-card {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+  color: var(--onkur-text);
+}
+
+.workspace-page .card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .card-header h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .card-desc {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--onkur-text-secondary);
+  margin-bottom: var(--space-4);
+}
+
+.workspace-page .ws-result-card,
+.workspace-page .result-box,
+.workspace-page .premium-result-card {
+  background-color: var(--onkur-surface);
+  border: 1.5px solid var(--onkur-border-strong);
+  border-top: 3px solid var(--onkur-brand);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .result-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .result-header h4 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .ws-feature-card,
+.workspace-page .workflow-step-box {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .ws-stat-card,
+.workspace-page .stat-card {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.workspace-page .stat-card h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .stat-card p {
+  font-size: 0.8rem;
+  color: var(--onkur-text-secondary);
+  margin: 2px 0 0;
+}
+
+.workspace-page .ws-advisory-card,
+.workspace-page .advisory-card-premium {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--onkur-border);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .advisory-content-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   7. Reusable Component Styles — Buttons
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-btn,
+.workspace-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.workspace-page .ws-btn-primary,
+.workspace-page .btn-primary,
+.workspace-page .btn-gps-primary,
+.workspace-page .btn-scan-action,
+.workspace-page .btn-chat-send {
+  background-color: var(--onkur-brand);
+  border-color: var(--onkur-brand);
+  color: var(--onkur-surface);
+  box-shadow: 0 3px 10px rgba(40, 99, 68, 0.22);
+}
+
+.workspace-page .ws-btn-primary:hover:not(:disabled),
+.workspace-page .btn-primary:hover:not(:disabled),
+.workspace-page .btn-gps-primary:hover:not(:disabled),
+.workspace-page .btn-scan-action:hover:not(:disabled),
+.workspace-page .btn-chat-send:hover:not(:disabled) {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+  color: var(--onkur-surface);
+}
+
+.workspace-page .ws-btn-secondary,
+.workspace-page .btn-success {
+  background-color: var(--onkur-action-strong);
+  border-color: var(--onkur-action-strong);
+  color: var(--onkur-surface);
+}
+
+.workspace-page .ws-btn-secondary:hover:not(:disabled),
+.workspace-page .btn-success:hover:not(:disabled) {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+}
+
+.workspace-page .ws-btn-outline,
+.workspace-page .btn-outline,
+.workspace-page .btn-action-outline {
+  background-color: var(--onkur-surface);
+  border: 1.5px solid var(--onkur-border-strong);
+  color: var(--onkur-forest);
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  text-decoration: none;
+}
+
+.workspace-page .ws-btn-outline:hover:not(:disabled),
+.workspace-page .btn-outline:hover:not(:disabled),
+.workspace-page .btn-action-outline:hover:not(:disabled) {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .ws-btn-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .ws-btn-ghost:hover:not(:disabled) {
+  background-color: var(--onkur-sage);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .btn-danger,
+.workspace-page .btn-action-danger {
+  background-color: var(--onkur-danger-bg);
+  border: 1px solid var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.workspace-page .btn-danger {
+  background-color: #B91C1C;
+  border-color: #B91C1C;
+  color: var(--onkur-surface);
+}
+
+.workspace-page .btn-whatsapp {
+  background-color: #16803C;
+  border-color: #16803C;
+  color: var(--onkur-surface);
+}
+
+.workspace-page .btn-whatsapp:hover:not(:disabled) {
+  background-color: #126630;
+}
+
+.workspace-page .btn-sm {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.85rem;
+}
+
+.workspace-page .ws-btn:disabled,
+.workspace-page .btn:disabled,
+.workspace-page .ws-btn.is-disabled {
+  background-color: #E7ECE7;
+  border-color: var(--onkur-border);
+  color: var(--onkur-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.workspace-page .ws-btn.is-loading {
+  opacity: 0.88;
+  cursor: progress;
+}
+
+.workspace-page .btn-diagnose-action {
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+}
+
+.workspace-page .btn-diagnose-action.active {
+  background: linear-gradient(135deg, var(--onkur-forest) 0%, var(--onkur-brand) 100%);
+  box-shadow: 0 4px 14px rgba(24, 61, 43, 0.28);
+}
+
+.workspace-page .btn-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-warning-border);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-warning-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.workspace-page .btn-retry:hover {
+  background-color: var(--onkur-cream);
+}
+
+/* --------------------------------------------------------------------------
+   8. Reusable Component Styles — Forms & Controls (Fixes Double Select Arrow)
+   -------------------------------------------------------------------------- */
+.workspace-page .input-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--onkur-forest);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .ws-input,
+.workspace-page .ws-select,
+.workspace-page .ws-textarea,
+.workspace-page .input-field {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 10px 14px;
+  background-color: var(--onkur-surface);
+  border: 1.5px solid var(--onkur-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--onkur-text);
+  font-size: 0.94rem;
+  line-height: 1.45;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.workspace-page .ws-input:focus,
+.workspace-page .ws-select:focus,
+.workspace-page .ws-textarea:focus,
+.workspace-page .input-field:focus {
+  border-color: var(--onkur-action);
+  box-shadow: var(--shadow-focus);
+}
+
+.workspace-page .ws-input.is-error,
+.workspace-page .ws-select.is-error,
+.workspace-page .ws-textarea.is-error,
+.workspace-page .input-field.is-error {
+  border-color: var(--onkur-danger-text);
+  background-color: var(--onkur-danger-bg);
+}
+
+/* Use clean single native select arrow to prevent duplicate native + SVG chevrons */
+.workspace-page select.input-field,
+.workspace-page .ws-select {
+  -webkit-appearance: auto;
+  -moz-appearance: auto;
+  appearance: auto;
+  background-color: var(--onkur-surface);
+  background-image: none;
+  padding-right: 12px;
+  cursor: pointer;
+}
+
+/* Search & Dropdown Triggers */
+.workspace-page .crop-dropdown-trigger,
+.workspace-page .category-dropdown-trigger,
+.workspace-page .part-dropdown-trigger {
+  min-height: 50px;
+  border: 1.5px solid var(--onkur-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+}
+
+.workspace-page .crop-dropdown-trigger.has-value,
+.workspace-page .category-dropdown-trigger.has-value,
+.workspace-page .part-dropdown-trigger.has-value {
+  border-color: var(--onkur-action);
+  background-color: var(--onkur-sage);
+}
+
+.workspace-page .crop-dropdown-panel,
+.workspace-page .category-dropdown-panel,
+.workspace-page .part-dropdown-panel {
+  border: 1px solid var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+}
+
+.workspace-page .dropdown-search-wrapper {
+  background-color: var(--onkur-bg);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+/* File Upload Dropzone */
+.workspace-page .ws-dropzone,
+.workspace-page .dropzone-label,
+.workspace-page .upload-box {
+  background-color: var(--onkur-bg);
+  border: 2px dashed var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-8) var(--space-4);
+}
+
+.workspace-page .ws-dropzone:hover,
+.workspace-page .dropzone-label:hover,
+.workspace-page .upload-box:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+}
+
+.workspace-page .dropzone-icon-circle {
+  background-color: var(--onkur-sage);
+  color: var(--onkur-brand);
+}
+
+/* Chat Input */
+.workspace-page .chat-modern-input-wrapper {
+  border: 1.5px solid var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.workspace-page .chat-modern-input-wrapper:focus-within {
+  border-color: var(--onkur-action);
+  box-shadow: var(--shadow-focus);
+}
+
+/* --------------------------------------------------------------------------
+   9. Alerts, Banners & Advisory Strips (Repaired Missing Styles)
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-alert,
+.workspace-page .alert-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--onkur-info-border);
+  background-color: var(--onkur-info-bg);
+  color: var(--onkur-info-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.workspace-page .ws-alert svg,
+.workspace-page .alert-strip svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.workspace-page .ws-alert-success,
+.workspace-page .alert-strip.success {
+  background-color: var(--onkur-success-bg);
+  border-color: var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .ws-alert-warning,
+.workspace-page .alert-strip.warning,
+.workspace-page .unlisted-banner,
+.workspace-page .action-guidance-pill {
+  background-color: var(--onkur-warning-bg);
+  border-color: var(--onkur-warning-border);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .ws-alert-danger,
+.workspace-page .alert-strip.danger {
+  background-color: var(--onkur-danger-bg);
+  border-color: var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .ws-alert-info,
+.workspace-page .alert-strip.info {
+  background-color: var(--onkur-info-bg);
+  border-color: var(--onkur-info-border);
+  color: var(--onkur-info-text);
+}
+
+/* --------------------------------------------------------------------------
+   10. Badges, Tabs, Tables, Dividers, Loading, Skeletons & Empty States
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid var(--onkur-border);
+  background-color: var(--onkur-bg);
+  color: var(--onkur-text);
+}
+
+.workspace-page .ws-badge.success {
+  background-color: var(--onkur-success-bg);
+  border-color: var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .ws-badge.warning {
+  background-color: var(--onkur-warning-bg);
+  border-color: var(--onkur-warning-border);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .ws-badge.danger {
+  background-color: var(--onkur-danger-bg);
+  border-color: var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .ws-badge.info {
+  background-color: var(--onkur-info-bg);
+  border-color: var(--onkur-info-border);
+  color: var(--onkur-info-text);
+}
+
+.workspace-page .ws-badge.gold {
+  background-color: var(--onkur-gold-soft);
+  border-color: #DFC384;
+  color: var(--onkur-gold-deep);
+}
+
+.workspace-page .ws-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--onkur-border);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.workspace-page .ws-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspace-page .ws-tab.active {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .ws-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-surface);
+}
+
+.workspace-page .ws-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.workspace-page .ws-table th,
+.workspace-page .ws-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--onkur-border);
+  text-align: left;
+  color: var(--onkur-text);
+}
+
+.workspace-page .ws-table th {
+  background-color: var(--onkur-cream);
+  color: var(--onkur-forest);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.workspace-page .ws-divider {
+  height: 1px;
+  width: 100%;
+  background-color: var(--onkur-border);
+  border: none;
+  margin: var(--space-4) 0;
+}
+
+.workspace-page .ws-loading,
+.workspace-page .weather-loading-skeleton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  color: var(--onkur-forest);
+  font-weight: 600;
+}
+
+.workspace-page .ws-skeleton {
+  background: linear-gradient(90deg, #E8EDE8 25%, #F4F6F3 50%, #E8EDE8 75%);
+  background-size: 200% 100%;
+  animation: wsShimmer 1.4s infinite;
+  border-radius: var(--radius-sm);
+}
+
+.workspace-page .ws-empty-state,
+.workspace-page .placeholder-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-lg);
+}
+
+.workspace-page .placeholder-card h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  margin: 0;
+}
+
+.workspace-page .placeholder-card p {
+  max-width: 560px;
+  color: var(--onkur-text-secondary);
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------------------------
+   11. LeafScanner & Diagnostic Result Repairs (Semantic Classes)
+   -------------------------------------------------------------------------- */
+.workspace-page .ws-scanner-header {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .ws-scanner-header .card-desc {
+  margin-bottom: 0;
+}
+
+.workspace-page .quick-crops-bar {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--onkur-border);
+}
+
+.workspace-page .result-top-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.workspace-page .ws-result-paragraph {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--onkur-text);
+  margin-top: var(--space-1);
+}
+
+.workspace-page .remedy-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--onkur-border);
+  border-left-width: 4px;
+}
+
+.workspace-page .remedy-card.organic {
+  background-color: var(--onkur-success-bg);
+  border-color: var(--onkur-success-border);
+  border-left-color: var(--onkur-brand);
+}
+
+.workspace-page .remedy-card.chemical {
+  background-color: var(--onkur-info-bg);
+  border-color: var(--onkur-info-border);
+  border-left-color: var(--onkur-info-text);
+}
+
+.workspace-page .remedy-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--onkur-forest);
+  font-weight: 700;
+  font-size: 0.98rem;
+  margin-bottom: var(--space-3);
+}
+
+.workspace-page .remedy-card.chemical .remedy-title {
+  color: var(--onkur-info-text);
+}
+
+.workspace-page .remedy-title-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.workspace-page .remedy-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .remedy-body-text {
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--onkur-text);
+  white-space: pre-line;
+  margin: 0;
+}
+
+.workspace-page .phi-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background-color: #DCE8F5;
+  border: 1px solid var(--onkur-info-border);
+  color: var(--onkur-info-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.workspace-page .medicine-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-page .medicine-card {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-border);
+  background-color: var(--onkur-surface);
+}
+
+.workspace-page .medicine-card.is-recommended {
+  border-color: var(--onkur-info-border);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .medicine-card.is-alternative {
+  background-color: var(--onkur-bg);
+}
+
+.workspace-page .medicine-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.workspace-page .medicine-brand-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--onkur-text);
+}
+
+.workspace-page .medicine-company {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--onkur-text-muted);
+  margin-left: 6px;
+}
+
+.workspace-page .medicine-generic {
+  font-size: 0.8rem;
+  color: var(--onkur-text-secondary);
+  margin-top: 2px;
+}
+
+.workspace-page .medicine-generic-label {
+  font-weight: 600;
+  color: var(--onkur-text);
+}
+
+.workspace-page .medicine-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workspace-page .medicine-badge.recommended {
+  background-color: var(--onkur-gold-soft);
+  border: 1px solid #DFC384;
+  color: var(--onkur-gold-deep);
+}
+
+.workspace-page .medicine-badge.alternative {
+  background-color: #E7ECE7;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .medicine-card-footer {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--onkur-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.workspace-page .medicine-dosage {
+  color: var(--onkur-text);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.workspace-page .medicine-dosage-label {
+  color: var(--onkur-info-text);
+  font-weight: 700;
+}
+
+.workspace-page .medicine-price-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--onkur-info-text);
+  background-color: #DCE8F5;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.workspace-page .spray-advice-strip {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-warning-bg);
+  border: 1px solid var(--onkur-warning-border);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.workspace-page .spray-advice-icon {
+  color: var(--onkur-warning-text);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.workspace-page .spray-advice-body {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--onkur-warning-text);
+}
+
+/* --------------------------------------------------------------------------
+   12. AdvisoryPanel, PriceChecker, AIChat & CropPassport Missing Classes
+   -------------------------------------------------------------------------- */
+.workspace-page .safety-schedule-box {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.workspace-page .schedule-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--onkur-text);
+  margin-bottom: var(--space-3);
+}
+
+.workspace-page .disaster-risk-section,
+.workspace-page .hourly-forecast-section,
+.workspace-page .daily-forecast-section,
+.workspace-page .farm-market-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-page .window-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-forest);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.workspace-page .window-pill svg {
+  flex-shrink: 0;
+  color: var(--onkur-brand);
+}
+
+.workspace-page .passport-image-preview {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  background-color: var(--onkur-bg);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.workspace-page .crop-passport-card {
+  border: 2px solid var(--onkur-brand);
+  border-radius: var(--radius-lg);
+}
+
+.workspace-page .expert-advisory-card {
+  background-color: var(--onkur-sage);
+  border: 1px solid var(--onkur-success-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.workspace-page .query-category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* AI Chat Container Polish */
+.workspace-page .ai-chat-card {
+  background: linear-gradient(180deg, var(--onkur-surface) 0%, var(--onkur-bg) 100%);
+  border: 1px solid var(--onkur-border);
+}
+
+.workspace-page .chat-messages-box {
+  background: var(--onkur-bg);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+}
+
+/* Missing Color & Utility Helpers (Scoped to .workspace-page) */
+.workspace-page .text-danger,
+.workspace-page .text-red,
+.workspace-page .data-value.danger {
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .data-value.highlight,
+.workspace-page .data-value.success,
+.workspace-page .p-val.success {
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .p-val.danger {
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .p-val.warning {
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .text-amber,
+.workspace-page .text-amber-500,
+.workspace-page .text-amber-700 {
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .text-blue {
+  color: var(--onkur-info-text);
+}
+
+.workspace-page .text-cyan,
+.workspace-page .text-teal {
+  color: var(--onkur-brand);
+}
+
+.workspace-page .text-purple {
+  color: #5B4B8A;
+}
+
+.workspace-page .text-muted {
+  color: var(--onkur-text-muted);
+}
+
+.workspace-page .font-bold {
+  font-weight: 700;
+}
+
+.workspace-page .block {
+  display: block;
+}
+
+.workspace-page .flex-shrink-0 {
+  flex-shrink: 0;
+}
+
+.workspace-page .mt-1 { margin-top: var(--space-1); }
+.workspace-page .mb-1 { margin-bottom: var(--space-1); }
+.workspace-page .mb-2 { margin-bottom: var(--space-2); }
+
+.workspace-page .gps-actions-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-page .gps-modal-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--onkur-border);
+}
+
+/* --------------------------------------------------------------------------
+   13. Animations (Previously Referenced But Undefined)
+   -------------------------------------------------------------------------- */
+@keyframes wsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wsScaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wsPulseSoft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.04); opacity: 0.88; }
+}
+
+@keyframes wsShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.workspace-page .animate-fade-in {
+  animation: wsFadeIn 0.25s ease-out both;
+}
+
+.workspace-page .animate-scale-up {
+  animation: wsScaleUp 0.22s ease-out both;
+}
+
+.workspace-page .animate-pulse {
+  animation: wsPulseSoft 2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   14. Responsive Adjustments (Desktop 1440px -> Mobile 375px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .workspace-page {
+    padding: var(--space-3) var(--space-4) var(--space-6);
+  }
+
+  .workspace-page .navbar-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .workspace-page .navbar-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .workspace-page {
+    padding: var(--space-2) var(--space-3) var(--space-6);
+  }
+
+  .workspace-page .ws-card,
+  .workspace-page .card,
+  .workspace-page .task-card,
+  .workspace-page .ws-result-card,
+  .workspace-page .result-box,
+  .workspace-page .premium-result-card {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .workspace-page .card-header h2 {
+    font-size: 1.2rem;
+  }
+
+  .workspace-page .card-desc {
+    font-size: 0.88rem;
+  }
+
+  .workspace-page .medicine-card-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .workspace-page .status-indicator-cluster {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .workspace-page .status-pill-studio {
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.3;
+  }
+}
