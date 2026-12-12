@@ -13,8 +13,10 @@ export default function FertilizerCalculator({ language }) {
   };
 
   const calculateFertilizer = () => {
-    const decimals = parseFloat(landSize) || 10;
-    
+    const decimals = parseFloat(landSize);
+    // 0, empty or negative land: no dose (it used to fall back to 10 decimals silently)
+    if (!Number.isFinite(decimals) || decimals <= 0) return null;
+
     let ureaBase = 1.2; // kg per decimal
     let tspBase = 0.8;
     let mopBase = 0.9;
@@ -70,6 +72,8 @@ export default function FertilizerCalculator({ language }) {
             value={landSize}
             onChange={(e) => setLandSize(e.target.value)}
             placeholder="e.g. 10"
+            min="0"
+            step="any"
           />
         </div>
 
@@ -90,6 +94,13 @@ export default function FertilizerCalculator({ language }) {
           <h4>{language === 'bn' ? 'সুপারিশকৃত সারের পরিমাণ' : 'Recommended Fertilizer Dosage'}</h4>
         </div>
 
+        {!result ? (
+          <p className="text-muted mt-3">
+            {language === 'bn'
+              ? 'সারের পরিমাণ দেখতে জমির পরিমাণ শতকে লিখুন (০-এর বেশি)।'
+              : 'Enter your land size in decimals (more than 0) to see the dose.'}
+          </p>
+        ) : (
         <div className="grid-4 mt-3">
           <div className="stat-card">
             <div className="stat-icon green"><Sprout size={20} /></div>
@@ -123,6 +134,7 @@ export default function FertilizerCalculator({ language }) {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
