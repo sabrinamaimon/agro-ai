@@ -170,8 +170,10 @@ export default function Hero({ language, setActiveTab }) {
               {language === 'bn' ? activeCrop.sublineBn : activeCrop.sublineEn}
             </p>
           </div>
+        </div>
 
-          {/* Action Capsule */}
+        {/* Bottom Row: Action Capsule + Right Crop Focus Stamp */}
+        <div className="hero-stage-bottom-row">
           <div className="hero-action-buttons">
             <button 
               type="button" 
@@ -191,39 +193,38 @@ export default function Hero({ language, setActiveTab }) {
               <span>{language === 'bn' ? 'ডিজিটাল ক্রপ পাসপোর্ট ↗' : 'Digital Crop Passport ↗'}</span>
             </button>
           </div>
-        </div>
 
-        {/* Right Corner: Architectural Crop Focus Stamp & Controls */}
-        <div className="hero-stage-right-stamp">
-          <div className="corner-crop-chip">
-            <button 
-              type="button" 
-              onClick={prevSlide} 
-              className="corner-chip-arrow prev" 
-              aria-label="Previous Crop"
-              title={language === 'bn' ? 'পূর্ববর্তী ফসল' : 'Previous Crop'}
-            >
-              <ChevronLeft size={16} />
-            </button>
+          <div className="hero-stage-right-stamp">
+            <div className="corner-crop-chip">
+              <button 
+                type="button" 
+                onClick={prevSlide} 
+                className="corner-chip-arrow prev" 
+                aria-label="Previous Crop"
+                title={language === 'bn' ? 'পূর্ববর্তী ফসল' : 'Previous Crop'}
+              >
+                <ChevronLeft size={16} />
+              </button>
 
-            <div className="corner-chip-content">
-              <div className="corner-crop-title font-serif-bn">
-                {language === 'bn' ? activeCrop.nameBn : activeCrop.nameEn} • {language === 'bn' ? activeCrop.accuracyBn : activeCrop.accuracyEn}
+              <div className="corner-chip-content">
+                <div className="corner-crop-title font-serif-bn">
+                  {language === 'bn' ? activeCrop.nameBn : activeCrop.nameEn} • {language === 'bn' ? activeCrop.accuracyBn : activeCrop.accuracyEn}
+                </div>
+                <div className="corner-crop-pathology">
+                  {language === 'bn' ? activeCrop.diseaseBn : activeCrop.diseaseEn}
+                </div>
               </div>
-              <div className="corner-crop-pathology">
-                {language === 'bn' ? activeCrop.diseaseBn : activeCrop.diseaseEn}
-              </div>
+
+              <button 
+                type="button" 
+                onClick={nextSlide} 
+                className="corner-chip-arrow next" 
+                aria-label="Next Crop"
+                title={language === 'bn' ? 'পরবর্তী ফসল' : 'Next Crop'}
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
-
-            <button 
-              type="button" 
-              onClick={nextSlide} 
-              className="corner-chip-arrow next" 
-              aria-label="Next Crop"
-              title={language === 'bn' ? 'পরবর্তী ফসল' : 'Next Crop'}
-            >
-              <ChevronRight size={16} />
-            </button>
           </div>
         </div>
       </div>

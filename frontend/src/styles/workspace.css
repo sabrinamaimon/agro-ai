@@ -276,30 +276,46 @@
   border-color: var(--onkur-gold);
 }
 
-/* Fix 1440px horizontal overflow by wrapping cleanly on desktop */
+/* Keep all 7 navigation tabs cleanly on one row without a visible scrollbar */
 .workspace-page .navbar-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   padding-top: var(--space-3);
-  padding-bottom: var(--space-1);
-  overflow-x: visible;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.workspace-page .navbar-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .workspace-page .nav-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background-color: transparent;
   color: var(--onkur-text-secondary);
-  font-size: 0.92rem;
+  font-size: 0.83rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.38;
   letter-spacing: normal;
   white-space: nowrap;
+}
+
+.workspace-page .nav-tab-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
 .workspace-page .nav-tab-btn:hover {
@@ -1531,14 +1547,7 @@
   }
 
   .workspace-page .navbar-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .workspace-page .navbar-tabs::-webkit-scrollbar {
-    display: none;
+    justify-content: flex-start;
   }
 }
 
