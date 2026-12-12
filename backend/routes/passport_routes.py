@@ -43,7 +43,7 @@ async def generate_passport_endpoint(
 ):
     # Construct WhatsApp shareable text
     wa_text = (
-        f"*Agro-AI Field Health Card (ডিজিটাল ক্রপ পাসপোর্ট)*\n"
+        f"*অঙ্কুর (Onkur) Field Health Card (ডিজিটাল ক্রপ পাসপোর্ট)*\n"
         f"🌾 অবস্থান/ইউনিয়ন: {union}\n"
         f"🦠 শনাক্তকৃত রোগ: {pathogen}\n"
         f"⚠️ ক্ষতির মাত্রা: {severity} ({damage_pct}% Leaf Surface)\n"

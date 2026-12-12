@@ -79,7 +79,7 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
 
     const opt = {
       margin:       0.5,
-      filename:     `AgroAI_Digital_Crop_Passport_${Date.now()}.pdf`,
+      filename:     `Onkur_Digital_Crop_Passport_${Date.now()}.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
       html2canvas:  { scale: 2 },
       jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -171,7 +171,7 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
           </div>
           <div className="passport-qr-wrapper">
             <img 
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(`AgroAI-Report-${activeDiagnosis.name}-${activeDiagnosis.severity}`)}`} 
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(`Onkur-Report-${activeDiagnosis.name}-${activeDiagnosis.severity}`)}`} 
               alt="Scan Report QR Code" 
               className="passport-qr-code" 
             />

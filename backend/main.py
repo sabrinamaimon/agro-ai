@@ -18,8 +18,8 @@ import os
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Agro-AI Backend API",
-    description="AI-Driven Climate-Resilient Agricultural Advisory & Crop Health Platform",
+    title="Onkur (অঙ্কুর) API",
+    description="Onkur: crop disease diagnosis, treatment, spray timing and fair-price checks for Bangladeshi farmers. Built by Team Gray Metrics.",
     version="1.0.0"
 )
 
@@ -52,7 +52,7 @@ if os.getenv("DISABLE_PRICE_REFRESH") != "1":
 async def health_check():
     return {
         "status": "healthy",
-        "service": "Agro-AI Field Intelligence Platform",
+        "service": "Onkur (অঙ্কুর) crop advisory API",
         "version": "1.0.0",
         "tasks_supported": [
             "Task 1: Voice-Guided Farmer Query Intake & Intent Extraction",
@@ -66,7 +66,7 @@ async def health_check():
 @app.get("/")
 async def root():
     return {
-        "message": "Welcome to Agro-AI API. Access Swagger documentation at /docs",
+        "message": "Welcome to the Onkur (অঙ্কুর) API. Documentation is at /docs",
         "docs_url": "/docs"
     }
 

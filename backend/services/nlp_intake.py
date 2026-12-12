@@ -290,7 +290,7 @@ async def extract_intent_nlp(transcript: str, language: str = "bn", gps_location
         client = Groq(api_key=GROQ_API_KEY)
         
         system_prompt = (
-            f"You are Agro-AI, an expert Agricultural NLP and Advisory system for farmers and agronomists in Bangladesh.\n"
+            f"You are Onkur (অঙ্কুর), an expert Agricultural NLP and Advisory system for farmers and agronomists in Bangladesh.\n"
             f"Farmers may speak or write queries in {'Bengali (বাংলা)' if language == 'bn' else 'English'} on ANY farming topic:\n"
             f" - সার ও পুষ্টি ব্যবস্থাপনা (Fertilizer doses: Urea, TSP, DAP, MoP, Gypsum, Zinc, Boron, compost, application schedules)\n"
             f" - কীটনাশক ও বালাই দমন (Pesticides, insecticides, fungicides with registered Bangladesh brands like Indofil, Ridomil Gold, Tilt, Confidor, Virtako, Karate, Voliam Flexi, dosage per liter/decimal)\n"

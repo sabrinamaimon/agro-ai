@@ -183,7 +183,7 @@ def get_hyperlocal_address(lat: float, lon: float, language: str = "bn") -> Dict
         logger.warning(f"BigDataCloud geocode failed: {e}. Falling back to Nominatim.")
 
     # 2. Secondary: Nominatim OpenStreetMap
-    headers = {"User-Agent": "AgroAI-Hyperlocal-Platform/1.0 (contact@agroai.bd)"}
+    headers = {"User-Agent": "Onkur-Crop-Advisory/1.0 (+https://agro-ai-sooty.vercel.app)"}
     try:
         url = f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=json&accept-language={language}"
         res = requests.get(url, headers=headers, timeout=2.5)

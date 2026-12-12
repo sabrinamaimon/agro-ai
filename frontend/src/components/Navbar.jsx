@@ -169,7 +169,7 @@ export default function Navbar({
         </header>
       ) : (
         <header className="onkur-proto-navbar">
-        {/* Top-Left Corner: Framed Monogram + ONKUR ESTATE 2026 */}
+        {/* Top-Left Corner: Framed Monogram + ONKUR, ESTD. 2026 */}
         <div 
           className="proto-corner-left"
           onClick={() => setActiveTab('home')}
@@ -183,7 +183,7 @@ export default function Navbar({
               <span className="proto-brand-title font-cinzel">ONKUR</span>
               <span className="proto-brand-bn font-serif-bn">অঙ্কুর</span>
             </div>
-            <span className="proto-brand-meta font-mono">ESTATE • 2026</span>
+            <span className="proto-brand-meta font-mono">ESTD. 2026</span>
           </div>
         </div>
 
@@ -254,7 +254,7 @@ export default function Navbar({
               <img src={onkurLogo} alt="অঙ্কুর" className="drawer-logo-img" />
             </div>
             <div className="drawer-brand-text">
-              <span className="drawer-brand-title font-cinzel">ONKUR ESTATE</span>
+              <span className="drawer-brand-title font-cinzel">ONKUR</span>
               <span className="drawer-brand-sub font-serif-bn">
                 {language === 'bn' ? 'ন্যাভিগেশন মেনু' : 'Navigation Menu'}
               </span>
