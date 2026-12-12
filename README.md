@@ -223,6 +223,16 @@ Held-out test split: **93.7%** overall (3,266 photos). Some tomato-fruit classes
 | [BrinjalFruitX: A Field-Collected Image Dataset of brinjal fruit diseases](https://doi.org/10.17632/ngc58fsxgd.1) | Md. Zahid Hasan et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,741 |
 | [Guava Fruit Disease Dataset](https://doi.org/10.17632/bkdkc4n835.1) | Md Al Amin et al. | Hajee Mohammad Danesh Science and Technology University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 3,784 |
 
+
+### 9. Offline Diagnosis on the Phone (`frontend/src/services/offlineScan.js`)
+
+Many fields have weak or no mobile internet. After the site has been opened once online, a service worker (`frontend/public/sw.js`) keeps the app, both models and the result cards on the phone, and a scan works with no connection at all:
+
+* Both classifiers run in the browser with onnxruntime-web (WebAssembly). Weights are stored as float16 (8 MB per model) and computed in float32; on 60 test photos the browser gave the same answer as the server in 59 cases (the other was a plant-part setting), at about 80 ms per photo.
+* The result card for every class, with its medicines, doses and care advice, is pre-built by the server's own code (`tests/cv_eval/train/export_offline_cards.py`), so an offline answer never differs from an online one in what it tells the farmer to spray.
+* There is no vision double-check offline, so below the same confidence threshold at which the server would ask the vision model, the app says it is not sure, shows the closest matches and gives no medicine.
+* Lesion area, weather, live prices and crops outside our models need internet. When the server cannot be reached (no signal, server asleep), the app switches to the phone automatically.
+
 ---
 
 ## 📂 Project Structure

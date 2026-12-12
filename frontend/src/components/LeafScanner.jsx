@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   Upload, AlertTriangle, ShieldCheck, CheckCircle2, Image as ImageIcon, 
   RefreshCw, ArrowRight, Eye, Trash2, Search, SlidersHorizontal, 
-  Leaf, FlaskConical, CloudRain, AlertCircle 
+  Leaf, FlaskConical, CloudRain, AlertCircle, WifiOff
 } from 'lucide-react';
 import { diagnoseCropImage } from '../services/api';
+import { diagnoseOffline, offlineReady } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
@@ -41,6 +42,16 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [diagnosisResult, setDiagnosisResult] = useState(null);
+  // Offline scanning: true once the models and result cards are saved on the phone
+  const [offlineOk, setOfflineOk] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
+    check();
+    window.addEventListener('onkur-offline-ready', check);   // main.jsx saves the files in the background
+    return () => { alive = false; window.removeEventListener('onkur-offline-ready', check); };
+  }, []);
 
   // Sync if intakeCrop changes from Voice Intake (Task 1)
   useEffect(() => {
@@ -116,21 +127,49 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
       const effectiveCrop = selectedCrop;
       const effectivePart = selectedPart || 'auto';
 
-      const result = await diagnoseCropImage(
-        selectedImage, 
-        null, 
-        effectiveCrop, 
-        unionParam, 
-        language, 
-        effectivePart
-      );
+      // Online: the server (our models + vision AI + weather). No internet, or the server cannot be
+      // reached: our models run on the phone instead, for the crops and parts they cover.
+      let result = null;
+      const offline = async () => {
+        const r = await diagnoseOffline(selectedImage, effectiveCrop, effectivePart, language).catch((e) => {
+          console.warn('Offline diagnosis failed:', e);
+          return null;
+        });
+        if (!r) {
+          const e = new Error('offline-unsupported');
+          e.offlineUnsupported = true;
+          throw e;
+        }
+        return r;
+      };
+      if (!navigator.onLine) {
+        result = await offline();
+      } else {
+        try {
+          result = await diagnoseCropImage(
+            selectedImage, 
+            null, 
+            effectiveCrop, 
+            unionParam, 
+            language, 
+            effectivePart
+          );
+        } catch (err) {
+          if (err.response) throw err;      // the server answered with an error: not a connection problem
+          result = await offline();
+        }
+      }
       setDiagnosisResult(result);
       if (onDiagnosisComplete) onDiagnosisComplete(result);
     } catch (err) {
       console.error('Diagnosis failed:', err);
-      setErrorMessage(language === 'bn' 
-        ? 'রোগ বিশ্লেষণে সমস্যা হয়েছে। দয়া করে সার্ভার কানেকশন চেক করে পুনরায় চেষ্টা করুন।' 
-        : 'Diagnosis failed. Please check connection and retry.');
+      setErrorMessage(err.offlineUnsupported
+        ? (language === 'bn'
+          ? 'ইন্টারনেট সংযোগ নেই। ইন্টারনেট ছাড়া শুধু অঙ্কুরের মডেলের ফসলগুলোর রোগ নির্ণয় করা যায়, আর তার জন্য আগে একবার ইন্টারনেটসহ সাইটটি খুলে রাখতে হয়। ইন্টারনেট পেলে আবার চেষ্টা করুন।'
+          : 'No internet connection. Without internet only the crops in ONKUR\'s own models can be diagnosed, and the site must have been opened once with internet first. Please try again when you are online.')
+        : (language === 'bn' 
+          ? 'রোগ বিশ্লেষণে সমস্যা হয়েছে। দয়া করে সার্ভার কানেকশন চেক করে পুনরায় চেষ্টা করুন।' 
+          : 'Diagnosis failed. Please check connection and retry.'));
     } finally {
       setLoading(false);
     }
@@ -422,6 +461,17 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             )}
           </button>
 
+          {offlineOk && (
+            <div className="offline-ready-pill mt-2">
+              <WifiOff size={14} />
+              <span>
+                {language === 'bn'
+                  ? 'ইন্টারনেট ছাড়াও কাজ করবে: অঙ্কুরের মডেলের ফসলগুলোর রোগ ফোনেই নির্ণয় হবে'
+                  : 'Works without internet too: crops in ONKUR\'s models are diagnosed on the phone'}
+              </span>
+            </div>
+          )}
+
           {/* Helper / Validation Guidance */}
           {!isFormValid && (
             <div className="action-guidance-pill mt-2">
@@ -467,7 +517,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             </div>
 
             <div className="result-top-right">
-              {(() => {
+              {diagnosisResult.severity && (() => {
                 const b = getSeverityBadge(diagnosisResult.severity);
                 return (
                   <span className={`badge-severity-pill ${b.class}`}>
@@ -485,6 +535,21 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                 {language === 'bn'
                   ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · নিশ্চয়তা ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
                   : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · confidence ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
+              </span>
+            </div>
+          )}
+
+          {diagnosisResult.offline && (
+            <div className="offline-banner mt-3">
+              <WifiOff size={18} />
+              <span>
+                {diagnosisResult.offlineUnsure
+                  ? (language === 'bn'
+                    ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে, কিন্তু মডেল নিশ্চিত নয়। ইন্টারনেট পেলে আবার স্ক্যান করুন।'
+                    : 'Analysed on the phone without internet, but the model is not sure. Scan again when you are online.')
+                  : (language === 'bn'
+                    ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে (অঙ্কুরের নিজস্ব মডেল)। ক্ষতির পরিমাণ, আবহাওয়া আর এআই-এর দ্বিতীয় যাচাই ইন্টারনেট পেলে পাওয়া যাবে।'
+                    : 'Analysed on the phone without internet (ONKUR\'s own model). Damage area, weather and the AI double-check need internet.')}
               </span>
             </div>
           )}
@@ -521,6 +586,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
               </span>
             </div>
 
+            {diagnosisResult.damagePercentage != null && (<>
             <div className="data-item">
               <span className="data-label">{language === 'bn' ? 'শারীরিক ক্ষতির মাত্রা (Surface Damage)' : 'Surface Area Damage'}</span>
               <span className={`data-value ${diagnosisResult.isHealthy ? 'success' : 'danger'} font-bold`}>
@@ -536,6 +602,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                   : `${diagnosisResult.bounding_boxes?.length || 0} Clusters`}
               </span>
             </div>
+            </>)}
 
             {!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms && (
               <div className="data-item full-width">
@@ -654,7 +721,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                               </div>
                             )}
                           </div>
-                          {diagnosisResult.inDatabase !== false && (
+                          {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
                             <MedicinePriceReport med={med} language={language} district={intakeUnion} />
                           )}
                         </div>

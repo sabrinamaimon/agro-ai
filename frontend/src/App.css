@@ -8619,6 +8619,39 @@ body:has(.app-container-home) {
   margin-top: 2px;
 }
 
+/* Offline scanning (models run on the phone) */
+.offline-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.offline-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.offline-ready-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: #1E40AF;
+  background-color: #EFF6FF;
+  border: 1px solid #BFDBFE;
+}
+.offline-ready-pill svg {
+  flex-shrink: 0;
+}
+
 /* Medicine price source + "what did you pay?" */
 .price-report-link {
   background: none;
