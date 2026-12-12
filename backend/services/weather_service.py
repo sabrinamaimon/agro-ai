@@ -413,6 +413,19 @@ def fetch_weather(
                     "Normal weather; continue standard crop management."
                 )
 
+            # In the cool season the main danger is potato late blight, which spreads at 10-20°C
+            # (the rule above only looks at warm weather, so it said "low" in exactly that season)
+            disease_alert = None
+            try:
+                from backend.services.disease_alerts import late_blight_risk
+                lb = late_blight_risk(hourly, language)
+                if lb["inSeason"]:
+                    disease_alert = lb
+                    disease_risk_status = lb["level"]
+                    disease_risk_advice = lb["message"] + (" " + lb["actions"][0] if lb["actions"] else "")
+            except Exception as e:
+                logging.getLogger(__name__).warning(f"Late blight rule failed: {e}")
+
             # Build 24-Hour Hourly Forecast
             hourly_times = hourly.get("time", [])[:24]
             hourly_temps = hourly.get("temperature_2m", [])[:24]
@@ -639,7 +652,7 @@ def fetch_weather(
                     },
                     "diseaseRisk": {
                         "status": disease_risk_status,
-                        "title": "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index",
+                        "title": (disease_alert["title"] if disease_alert else "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index"),
                         "desc": disease_risk_advice
                     }
                 },
@@ -716,9 +729,9 @@ def fetch_weather(
                 "desc": "মেঘলা আবহাওয়া, কাটা ফসল সুরক্ষিত রাখুন।" if language == "bn" else "Keep harvested crop covered."
             },
             "diseaseRisk": {
-                "status": "high",
+                "status": "normal",
                 "title": "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index",
-                "desc": "উচ্চ আর্দ্রতার কারণে ছত্রাকজনিত রোগের বিস্তার হতে পারে।" if language == "bn" else "High humidity promotes fungal spread."
+                "desc": "আবহাওয়ার তথ্য এখন পাওয়া যায়নি, তাই রোগের ঝুঁকি হিসাব করা যায়নি। প্রতিদিন ক্ষেত দেখুন।" if language == "bn" else "Weather data is not available right now, so the disease risk could not be worked out. Check the field daily."
             }
         },
         "hourlyForecast": [],

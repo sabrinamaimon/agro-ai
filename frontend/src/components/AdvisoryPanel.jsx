@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import DiseaseAlert from './DiseaseAlert';
 import { 
   CloudRain, 
   Thermometer, 
@@ -166,6 +167,9 @@ export default function AdvisoryPanel({
           )}
         </div>
       </div>
+
+      {/* Disease early warning for the field, from the forecast */}
+      {gpsLocation && <DiseaseAlert language={language} gpsLocation={gpsLocation} />}
 
       {/* When GPS is not enabled: Show clear, friendly GPS gate card */}
       {!gpsLocation && (
@@ -542,7 +546,7 @@ export default function AdvisoryPanel({
                                 <span className="beacon-core" />
                               </span>
                               <BadgeIcon size={14} className="status-badge-icon" />
-                              <span className="status-badge-label">{badge.label}</span>
+                              <span className="status-badge-label">{badge.levelText}</span>
                             </span>
                           </div>
                         </div>
