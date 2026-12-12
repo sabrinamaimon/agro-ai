@@ -12,30 +12,43 @@ export default function FertilizerCalculator({ language }) {
     return String(num).replace(/[0-9]/g, (d) => bn[d]);
   };
 
+  // "1.2 কেজি", or grams below 1 kg so a small plot never shows "0.0 kg"
+  const amount = (kg) => {
+    if (kg < 1) {
+      const g = Math.max(10, Math.round((kg * 1000) / 10) * 10);
+      return `${toDigits(g)} ${language === 'bn' ? 'গ্রাম' : 'g'}`;
+    }
+    return `${toDigits(kg.toFixed(1))} ${language === 'bn' ? 'কেজি' : 'kg'}`;
+  };
+
   const calculateFertilizer = () => {
     const decimals = parseFloat(landSize);
     // 0, empty or negative land: no dose (it used to fall back to 10 decimals silently)
     if (!Number.isFinite(decimals) || decimals <= 0) return null;
 
-    let ureaBase = 1.2; // kg per decimal
-    let tspBase = 0.8;
-    let mopBase = 0.9;
-
-    if (crop === 'rice') {
-      ureaBase = 1.0; tspBase = 0.5; mopBase = 0.6;
-    } else if (crop === 'tomato') {
-      ureaBase = 1.5; tspBase = 1.0; mopBase = 1.1;
-    }
+    // kg per decimal (1 decimal = 0.00405 ha), from the usual BARI / BRRI rates per hectare:
+    // potato  urea 250-350, TSP 150-220, MOP 250-300, zinc sulphate 8-14 kg/ha
+    // Boro rice  urea ~250-270, TSP 75-90, MOP 100-106, zinc sulphate 7-10 kg/ha
+    // tomato  urea ~300-370, TSP 200-450, MOP 210-250, zinc sulphate ~10 kg/ha
+    const RATES = {
+      potato: { urea: 1.2, tsp: 0.8, mop: 1.1, zinc: 0.04 },
+      rice: { urea: 1.05, tsp: 0.35, mop: 0.42, zinc: 0.03 },
+      tomato: { urea: 1.5, tsp: 1.0, mop: 0.95, zinc: 0.04 },
+    };
+    const rate = RATES[crop] || RATES.potato;
+    let ureaBase = rate.urea;
+    const tspBase = rate.tsp;
+    const mopBase = rate.mop;
 
     if (soilType === 'sandy') {
       ureaBase *= 1.15; // Requires slightly more urea due to leaching
     }
 
     return {
-      urea: (decimals * ureaBase).toFixed(1),
-      tsp: (decimals * tspBase).toFixed(1),
-      mop: (decimals * mopBase).toFixed(1),
-      zinc: (decimals * 0.1).toFixed(1)
+      urea: decimals * ureaBase,
+      tsp: decimals * tspBase,
+      mop: decimals * mopBase,
+      zinc: decimals * rate.zinc
     };
   };
 
@@ -105,7 +118,7 @@ export default function FertilizerCalculator({ language }) {
           <div className="stat-card">
             <div className="stat-icon green"><Sprout size={20} /></div>
             <div>
-              <h3>{toDigits(result.urea)} {language === 'bn' ? 'কেজি' : 'kg'}</h3>
+              <h3>{amount(result.urea)}</h3>
               <p>{language === 'bn' ? 'ইউরিয়া (Urea)' : 'Urea (N)'}</p>
             </div>
           </div>
@@ -113,7 +126,7 @@ export default function FertilizerCalculator({ language }) {
           <div className="stat-card">
             <div className="stat-icon amber"><Sprout size={20} /></div>
             <div>
-              <h3>{toDigits(result.tsp)} {language === 'bn' ? 'কেজি' : 'kg'}</h3>
+              <h3>{amount(result.tsp)}</h3>
               <p>{language === 'bn' ? 'টিএসপি (TSP)' : 'TSP (P)'}</p>
             </div>
           </div>
@@ -121,7 +134,7 @@ export default function FertilizerCalculator({ language }) {
           <div className="stat-card">
             <div className="stat-icon blue"><Sprout size={20} /></div>
             <div>
-              <h3>{toDigits(result.mop)} {language === 'bn' ? 'কেজি' : 'kg'}</h3>
+              <h3>{amount(result.mop)}</h3>
               <p>{language === 'bn' ? 'এমওপি/পটাশ (MOP)' : 'MOP Potash (K)'}</p>
             </div>
           </div>
@@ -129,11 +142,18 @@ export default function FertilizerCalculator({ language }) {
           <div className="stat-card">
             <div className="stat-icon emerald"><Sprout size={20} /></div>
             <div>
-              <h3>{toDigits(result.zinc)} {language === 'bn' ? 'কেজি' : 'kg'}</h3>
-              <p>{language === 'bn' ? 'জিংক (Zinc)' : 'Zinc Sulphate'}</p>
+              <h3>{amount(result.zinc)}</h3>
+              <p>{language === 'bn' ? 'জিংক সালফেট (Zinc)' : 'Zinc Sulphate'}</p>
             </div>
           </div>
         </div>
+        )}
+        {result && (
+          <p className="text-muted mt-3" style={{ fontSize: '0.85rem' }}>
+            {language === 'bn'
+              ? 'হিসাবটি BARI ও BRRI-র প্রচলিত সুপারিশের ভিত্তিতে। মাটি পরীক্ষা করালে বা স্থানীয় উপসহকারী কৃষি কর্মকর্তা অন্য মাত্রা বললে সেটাই মানুন।'
+              : 'Based on the usual BARI and BRRI recommendations. If a soil test or your local agriculture officer gives a different dose, follow that.'}
+          </p>
         )}
       </div>
     </div>
