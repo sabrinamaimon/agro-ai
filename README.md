@@ -72,7 +72,7 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 ---
 
-## 👩‍🌾 How a Farmer Uses Onkur
+## 🚜 How a Farmer Uses Onkur
 
 ```mermaid
 flowchart LR
