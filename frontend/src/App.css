@@ -917,6 +917,104 @@ body {
   color: #1E293B;
 }
 
+/* Formatted AI answers (ChatText.jsx) */
+.message-text.chat-rich {
+  white-space: normal;
+}
+
+.chat-rich > * + * {
+  margin-top: 0.6rem;
+}
+
+.chat-para {
+  margin: 0;
+}
+
+.chat-heading {
+  margin: 0;
+  font-weight: 700;
+  color: #047857;
+  font-size: 1rem;
+}
+
+.chat-rich > .chat-heading:not(:first-child) {
+  margin-top: 1rem;
+}
+
+.chat-list {
+  margin: 0;
+  padding-left: 1.35rem;
+}
+
+.chat-list li + li {
+  margin-top: 0.3rem;
+}
+
+.chat-list li::marker {
+  color: #059669;
+}
+
+.chat-list-numbered {
+  list-style: none;
+  padding-left: 0.2rem;
+}
+
+.chat-list-numbered li {
+  padding-left: 1.6rem;
+  text-indent: -1.6rem;
+}
+
+.chat-num {
+  display: inline-block;
+  min-width: 1.6rem;
+  text-indent: 0;
+  font-weight: 700;
+  color: #059669;
+}
+
+.chat-rich strong {
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.chat-code {
+  background: #F1F5F9;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+}
+
+.chat-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #D1FAE5;
+  border-radius: 10px;
+}
+
+.chat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.chat-table th,
+.chat-table td {
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #ECFDF5;
+}
+
+.chat-table th {
+  background: #ECFDF5;
+  color: #065F46;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chat-table tr:last-child td {
+  border-bottom: none;
+}
+
 /* Loading state bubble */
 .loading-bubble {
   display: inline-flex;

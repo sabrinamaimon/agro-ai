@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, Send, Bot, User, Volume2, Copy, Check, CornerDownLeft, Mic, MicOff, RefreshCw } from 'lucide-react';
 import { sendAgroChatPrompt } from '../services/api';
+import ChatText from './ChatText';
+import { plainText } from '../services/chatFormat';
 
 export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }) {
   const formatTime = () => {
@@ -261,7 +263,7 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                 </div>
 
                 <div className={`chat-bubble ${isUser ? 'user-bubble' : 'ai-bubble'}`}>
-                  <p className="message-text">{msg.text}</p>
+                  {isUser ? <p className="message-text">{msg.text}</p> : <ChatText text={msg.text} />}
                 </div>
 
                 {/* AI Action toolbar: Audio + Copy */}
@@ -270,7 +272,7 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                     <button 
                       type="button" 
                       className="bubble-action-btn"
-                      onClick={() => speakText(msg.text)}
+                      onClick={() => speakText(plainText(msg.text))}
                       title={language === 'bn' ? 'অডিও শুনুন' : 'Listen audio'}
                     >
                       <Volume2 size={13} />
@@ -279,7 +281,7 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                     <button 
                       type="button" 
                       className="bubble-action-btn"
-                      onClick={() => copyToClipboard(msg.text, index)}
+                      onClick={() => copyToClipboard(plainText(msg.text), index)}
                       title={language === 'bn' ? 'কপি করুন' : 'Copy'}
                     >
                       {copiedIndex === index ? <Check size={13} className="text-emerald" /> : <Copy size={13} />}
