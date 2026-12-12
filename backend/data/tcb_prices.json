@@ -1,51 +1,70 @@
 {
- "updated_at": "2026-12-12T12:45:04+00:00",
+ "updated_at": "2026-12-12T16:48:32+00:00",
  "retail": {
-  "date": "2026-12-06",
-  "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/b310e7ec-de57-471f-b60a-da64a843e39d.xlsx",
+  "date": "2026-12-10",
   "list": "https://tcb.gov.bd/pages/daily-rmps",
   "items": {
    "potato": {
     "item": "আলু (পুরাতন)",
     "min": 25.0,
-    "max": 30.0
+    "max": 30.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    },
    "onion": {
-    "item": "পিঁয়াজ (দেশী)",
+    "item": "পিঁয়াজ (দেশী)",
     "min": 50.0,
-    "max": 65.0
+    "max": 65.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    },
    "chilli": {
     "item": "কাঁচামরিচ",
     "min": 50.0,
-    "max": 120.0
+    "max": 120.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    },
    "brinjal": {
     "item": "বেগুন",
     "min": 80.0,
-    "max": 100.0
+    "max": 120.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    },
    "rice": {
     "item": "চাল সরু (মিনিকেট)",
     "min": 70.0,
-    "max": 80.0
+    "max": 80.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    },
    "wheat": {
     "item": "আটা (প্যাকেট)",
-    "min": 65.0,
-    "max": 70.0
+    "min": 60.0,
+    "max": 70.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/965b19ae-9cb8-48a4-8d1a-e08c44a70cc5.pdf"
    }
   }
  },
  "wholesale": {
-  "date": "2026-12-06",
-  "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/a0419af0-922f-4a64-876d-e54d5e044219.xlsx",
+  "date": "2026-12-10",
   "list": "https://tcb.gov.bd/pages/monthly-rmps/",
   "items": {
    "onion": {
-    "item": "পিয়াজ (দেশী)",
-    "min": 38.0,
-    "max": 50.0
+    "item": "পিঁয়াজ (দেশী)",
+    "min": 40.0,
+    "max": 50.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-10",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/e9f8f5e8-ca8a-4666-8c9b-81a8f878831e.pdf"
    }
   }
  }

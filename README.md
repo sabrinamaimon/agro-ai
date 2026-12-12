@@ -110,7 +110,12 @@ flowchart TD
 
 ### 5. Middleman Syndicate Anomaly Detector (`backend/services/anomaly_detector.py`, `backend/services/market_prices.py`)
 * Compares the price a trader offers against the market price, with an Isolation Forest and a z-score over the crop's recent prices, and warns the farmer when the offer is unusually low.
-* **Prices update themselves every day.** The Trading Corporation of Bangladesh ([TCB](https://tcb.gov.bd/pages/daily-rmps)) publishes Dhaka's retail and wholesale prices each working day. A background thread on the server checks TCB once a day and reads the newest report that comes as an Excel file (most daily reports are scanned PDFs; an Excel file appears about once a week).
+* **Prices update themselves every day.** The Trading Corporation of Bangladesh ([TCB](https://tcb.gov.bd/pages/daily-rmps)) publishes Dhaka's retail and wholesale prices each working day. A background thread on the server checks TCB once a day and reads the newest report, whichever form it comes in:
+  * **Excel** (about once a week): read directly.
+  * **Scanned PDF** (most days; a photo of the printed table, no text inside): read by our own reader, `backend/services/tcb_ocr.py`. TCB prints every report from the same template and font, so instead of a general OCR model it straightens the page, finds the table's ruling lines with OpenCV, recognises our rows by comparing each row's name with a stored picture of that name, and reads each Bengali digit by matching it against stored pictures of the ten digits (cut from the 10 Dec 2026 report, whose values were checked by hand).
+  * Anything uncertain is dropped, never guessed: a digit that matches no stored digit closely, a row whose two copies on the page (main table and "changed prices" table) disagree, a minimum above the maximum, or a price more than twice or less than half the last known one. A dropped item falls back to the newest older report that could be read (up to 6 reports back).
+  * Checked on the 7–10 Dec 2026 scanned reports: every price of the 7 crop rows read matches the printed value (`venv/bin/python tests/tcb_ocr/build_templates.py --check`).
+  * We first tried Groq's vision model on these scans; it confused the Bengali digits ১, ২ and ৯ (for example 90 read as 20), so it is not used for prices.
 * What comes from TCB:
 
   | Crop | Retail price | Wholesale benchmark |
@@ -120,7 +125,7 @@ flowchart TD
   | Rice (miniket), wheat (packet atta) | TCB retail | Hand-checked |
   | Jute, maize | Hand-checked | Hand-checked |
 
-* Hand-checked prices live in `backend/data/dam_market_prices.json`; the last TCB snapshot is kept in `backend/data/tcb_prices.json`. A TCB price older than 21 days is not used.
+* Hand-checked prices live in `backend/data/dam_market_prices.json`; the last TCB snapshot is kept in `backend/data/tcb_prices.json`, each price with the date of its own report. A TCB price older than 21 days is not used.
 * **The page always says how old a price is:** "Last updated: 06 Dec 2026 (TCB)", a link to the TCB report, which wholesale prices are estimated, and the date of the hand-checked ones.
 * tcb.gov.bd does not send its intermediate certificate, so the public Sectigo intermediate is bundled in `backend/data/certs/` and added to the trusted roots. Certificate checking stays on.
 * Set `DISABLE_PRICE_REFRESH=1` to turn off the daily refresh (medicine and crop prices).
@@ -275,7 +280,8 @@ agro-ai/
 │       ├── pathology_service.py    # BARI-grounded crop pathology database lookup
 │       ├── weather_service.py      # Weather telemetry & spray safety index
 │       ├── anomaly_detector.py     # Middleman price deviation algorithms
-│       └── market_prices.py        # Daily crop prices from TCB (retail + wholesale)
+│       ├── market_prices.py        # Daily crop prices from TCB (retail + wholesale)
+│       └── tcb_ocr.py              # Reads TCB's scanned PDF price tables (Bengali digits)
 │
 ├── frontend/                       # React 19 + Vite Web Application
 │   ├── index.html                  # HTML5 entrypoint with Google Fonts (Anek Bangla, Poppins)

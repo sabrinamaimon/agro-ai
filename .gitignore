@@ -20,3 +20,6 @@ tests/cv_eval/reports/
 
 # ML training env and training outputs
 venv-ml/
+
+# TCB reports downloaded by tests/tcb_ocr/build_templates.py
+tests/tcb_ocr/pdfs/

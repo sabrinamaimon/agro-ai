@@ -2,8 +2,10 @@
 Crop market prices kept up to date from the Trading Corporation of Bangladesh (TCB).
 
 TCB publishes Dhaka's retail prices (দৈনিক খুচরা বাজার দর) and wholesale prices (পাইকারি বাজার দর)
-every working day. Most days the report is a scanned PDF, but about once a week it is an Excel file,
-which we read. A background thread checks TCB once a day (two list pages and at most two files).
+every working day. About once a week the report is an Excel file, which we read directly; other days
+it is a scanned PDF, which tcb_ocr.py reads (it matches TCB's printed digits and row names against
+stored pictures and drops anything uncertain). A background thread checks TCB once a day: the two list
+pages and the newest reports, going back at most MAX_REPORTS reports until every item has a price.
 
 What is updated:
   * Retail price (min-max and middle) for potato, onion, green chilli, brinjal, rice (miniket) and
@@ -47,6 +49,9 @@ WHOLESALE_LIST = "https://tcb.gov.bd/pages/monthly-rmps/"
 HEADERS = {"User-Agent": "OnkurPriceBot/1.0 (daily check of TCB market price reports)"}
 REFRESH_EVERY_H = 24
 MAX_AGE_DAYS = 21
+MAX_REPORTS = 6
+# a price read from a scanned PDF must stay within this factor of the last known price
+OCR_MAX_JUMP = 2.0
 
 # Our crop key -> words that must all appear in TCB's item name (compared after Unicode normalisation,
 # spaces removed). The first matching row wins.
@@ -64,6 +69,13 @@ RETAIL_LABELS = {
     "wheat": ("প্যাকেট আটা", "packet atta"),
 }
 WHOLESALE_ITEMS = {"onion": [["য়াজ", "দেশী"]]}
+# crop -> (name picture key in tcb_templates.npz, TCB's item name) for scanned PDF reports
+OCR_ITEMS = {
+    "retail": {"potato": ("potato", "আলু (পুরাতন)"), "onion": ("onion", "পিঁয়াজ (দেশী)"),
+               "chilli": ("chilli", "কাঁচামরিচ"), "brinjal": ("brinjal", "বেগুন"),
+               "rice": ("rice", "চাল সরু (মিনিকেট)"), "wheat": ("wheat", "আটা (প্যাকেট)")},
+    "wholesale": {"onion": ("onion_wholesale", "পিঁয়াজ (দেশী)")},
+}
 # Fresh produce whose wholesale benchmark may be estimated from the TCB retail price
 ESTIMATE_FROM_RETAIL = {"potato", "chilli", "brinjal", "tomato"}
 
@@ -90,19 +102,18 @@ def date_label(iso: Optional[str], language: str = "bn") -> Optional[str]:
 
 # ---------- TCB ----------
 
-def _latest_excel(session: requests.Session, list_url: str) -> Optional[Tuple[str, str]]:
-    """Newest report on a TCB list page that has an Excel file: (publish date ISO, file URL)."""
+def _reports(session: requests.Session, list_url: str) -> List[Tuple[str, str]]:
+    """Reports on a TCB list page, newest first: (publish date ISO, Excel or PDF file URL)."""
     page = session.get(list_url, timeout=30).text
-    best = None
+    found = {}
     for row in re.findall(r"<tr.*?</tr>", page, flags=re.S):
-        files = re.findall(r'href="([^"]+\.xlsx?)"', row)
+        files = re.findall(r'href="([^"]+\.(?:xlsx?|pdf))"', row)
         m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", re.sub(r"<[^>]+>", " ", row))
         if not files or not m:
             continue
         day = dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2))).isoformat()   # shown as M/D/YYYY
-        if best is None or day > best[0]:
-            best = (day, files[0])
-    return best
+        found.setdefault(day, files[0])
+    return sorted(found.items(), reverse=True)
 
 
 def _read_excel(data: bytes) -> Tuple[Optional[str], List[Tuple[str, float, float]]]:
@@ -168,23 +179,62 @@ def _ca_bundle() -> str:
     return _bundle_path
 
 
+def _read_report(data: bytes, url: str, kind: str, items: Dict[str, Any]) -> Tuple[Optional[str], Dict[str, Any]]:
+    """One TCB report -> (date printed in it if known, {crop: {item, min, max, from}})."""
+    if re.search(r"\.xlsx?$", url):
+        report_date, rows = _read_excel(data)
+        return report_date, {k: dict(v, **{"from": "excel"}) for k, v in _pick(rows, items).items()}
+    from backend.services import tcb_ocr          # OpenCV is only needed for scanned reports
+    wanted = OCR_ITEMS[kind]
+    read = tcb_ocr.read_report(data, kind == "wholesale", [key for key, _ in wanted.values()])
+    out = {}
+    for crop, (key, item) in wanted.items():
+        if key in read:
+            out[crop] = {"item": item, "min": read[key][0], "max": read[key][1], "from": "scanned-pdf"}
+    return None, out
+
+
+def _plausible(new: Dict[str, Any], old: Optional[Dict[str, Any]]) -> bool:
+    if not old or new.get("from") != "scanned-pdf":
+        return True
+    ratio = (new["min"] + new["max"]) / max(1e-6, old["min"] + old["max"])
+    return 1 / OCR_MAX_JUMP <= ratio <= OCR_MAX_JUMP
+
+
 def refresh_from_tcb() -> Dict[str, Any]:
-    """Read TCB's newest Excel retail and wholesale reports. Returns the new snapshot."""
+    """Read TCB's newest retail and wholesale reports (Excel or scanned PDF). Returns the new snapshot.
+
+    Each crop takes its price from the newest report in which it could be read, going back at most
+    MAX_REPORTS reports; every price keeps the date of its own report.
+    """
     session = requests.Session()
     session.headers.update(HEADERS)
     session.verify = _ca_bundle()
+    previous = _snapshot()
     snap: Dict[str, Any] = {"updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     for kind, list_url, items in (("retail", RETAIL_LIST, RETAIL_ITEMS), ("wholesale", WHOLESALE_LIST, WHOLESALE_ITEMS)):
         try:
-            found = _latest_excel(session, list_url)
-            if not found:
-                continue
-            listed, url = found
-            time.sleep(2)
-            report_date, rows = _read_excel(session.get(url, timeout=60).content)
-            picked = _pick(rows, items)
-            if picked:
-                snap[kind] = {"date": report_date or listed, "url": url, "list": list_url, "items": picked}
+            got: Dict[str, Any] = {}
+            old_items = (previous.get(kind) or {}).get("items", {})
+            for listed, url in _reports(session, list_url)[:MAX_REPORTS]:
+                if all(crop in got for crop in items):
+                    break
+                time.sleep(2)
+                try:
+                    report_date, read = _read_report(session.get(url, timeout=90).content, url, kind, items)
+                except Exception as e:     # one bad file: try the next older report
+                    logger.warning("TCB %s report %s not read: %s", kind, listed, e)
+                    continue
+                for crop, value in read.items():
+                    if crop in got:
+                        continue
+                    if not _plausible(value, old_items.get(crop)):
+                        logger.warning("TCB %s %s from %s looks wrong (%s-%s), skipped",
+                                       kind, crop, listed, value["min"], value["max"])
+                        continue
+                    got[crop] = dict(value, date=report_date or listed, url=url)
+            if got:
+                snap[kind] = {"date": max(v["date"] for v in got.values()), "list": list_url, "items": got}
         except Exception as e:      # one list failing must not lose the other
             logger.warning("TCB %s prices not read: %s", kind, e)
     if snap.get("retail") or snap.get("wholesale"):    # never replace a good snapshot with an empty one
@@ -225,10 +275,15 @@ def start_daily_refresh() -> None:
 
 # ---------- merged prices ----------
 
-def _fresh(part: Optional[Dict[str, Any]]) -> bool:
-    if not part or not part.get("date"):
-        return False
-    return (dt.date.today() - dt.date.fromisoformat(part["date"])).days <= MAX_AGE_DAYS
+def _fresh_item(part: Optional[Dict[str, Any]], crop: str) -> Optional[Dict[str, Any]]:
+    """The crop's TCB price if it is recent enough, with its own report date."""
+    item = ((part or {}).get("items") or {}).get(crop)
+    if not item:
+        return None
+    day = item.get("date") or part.get("date")
+    if not day or (dt.date.today() - dt.date.fromisoformat(day)).days > MAX_AGE_DAYS:
+        return None
+    return dict(item, date=day)
 
 
 def base_data() -> Dict[str, Any]:
@@ -243,33 +298,32 @@ def current_crops() -> Dict[str, Any]:
     base = base_data()
     crops = json.loads(json.dumps(base.get("crops", {})))       # deep copy
     snap = _snapshot()
-    retail = snap.get("retail") if _fresh(snap.get("retail")) else None
-    whole = snap.get("wholesale") if _fresh(snap.get("wholesale")) else None
+    retail, whole = snap.get("retail"), snap.get("wholesale")
     manual_date = base.get("updated_date")
     for key, c in crops.items():
         c["manual_date"] = manual_date
         old_bench, old_retail = float(c.get("average_benchmark") or 0), float(c.get("retail_price") or 0)
-        r = (retail or {}).get("items", {}).get(key)
+        r = _fresh_item(retail, key)
         if r:
             c["retail_price"] = round((r["min"] + r["max"]) / 2)
             c["retail_min"], c["retail_max"] = r["min"], r["max"]
             label = RETAIL_LABELS.get(key)
             c["retail_source"] = "টিসিবি, ঢাকা মহানগরীর খুচরা দর" + (f" ({label[0]})" if label else "")
             c["retail_source_en"] = "TCB, Dhaka retail price" + (f" ({label[1]})" if label else "")
-            c["retail_date"] = retail["date"]
+            c["retail_date"] = r["date"]
             c["retail_url"] = retail.get("list")
         new_bench = None
-        w = (whole or {}).get("items", {}).get(key)
+        w = _fresh_item(whole, key)
         if w:
             new_bench = round((w["min"] + w["max"]) / 2, 1)
             c["wholesale_source"], c["wholesale_source_en"] = "টিসিবি পাইকারি দর", "TCB wholesale price"
-            c["wholesale_date"] = whole["date"]
+            c["wholesale_date"] = w["date"]
         elif r and key in ESTIMATE_FROM_RETAIL and old_bench > 0 and old_retail > 0:
             new_bench = round(c["retail_price"] * old_bench / old_retail, 1)
             c["wholesale_estimated"] = True
             c["wholesale_source"] = "আনুমানিক, টিসিবি খুচরা দর থেকে"
             c["wholesale_source_en"] = "estimated from TCB retail price"
-            c["wholesale_date"] = retail["date"]
+            c["wholesale_date"] = r["date"]
         if new_bench and old_bench > 0:
             f = new_bench / old_bench           # keep the price history's shape around the new level
             c["average_benchmark"] = new_bench
