@@ -78,13 +78,19 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
   const [offeredPrice, setOfferedPrice] = useState('20');
   const [loading, setLoading] = useState(false);
   const [loadingBenchmarks, setLoadingBenchmarks] = useState(true);
+  const [benchmarkError, setBenchmarkError] = useState(false);
+  const [benchmarkReload, setBenchmarkReload] = useState(0);
   const [priceAnalysis, setPriceAnalysis] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
+    // The free server sleeps when idle and takes up to a minute to wake: keep trying until it answers.
+    let retryTimer = null;
+    let attempt = 0;
     const loadBenchmarks = async () => {
       try {
         setLoadingBenchmarks(true);
+        setBenchmarkError(false);
         const data = await fetchMarketBenchmarks(language);
         if (isMounted && Array.isArray(data) && data.length > 0) {
           setBenchmarks(data);
@@ -96,15 +102,22 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
             setSelectedCrop(data[0].crop);
           }
         }
+        if (isMounted) setLoadingBenchmarks(false);
       } catch (err) {
         console.error('Error fetching market benchmarks:', err);
-      } finally {
-        if (isMounted) setLoadingBenchmarks(false);
+        if (!isMounted) return;
+        attempt += 1;
+        if (attempt < 12) {
+          retryTimer = setTimeout(loadBenchmarks, 5000);
+        } else {
+          setLoadingBenchmarks(false);
+          setBenchmarkError(true);
+        }
       }
     };
     loadBenchmarks();
-    return () => { isMounted = false; };
-  }, [cropType, language]);
+    return () => { isMounted = false; clearTimeout(retryTimer); };
+  }, [cropType, language, benchmarkReload]);
 
   const formatVolatility = (vol) => {
     if (!vol) return '';
@@ -272,6 +285,21 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                     : '')}
               </span>
             </div>
+            {benchmarks.length === 0 && (
+              <p className="text-xs text-muted mt-1" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {benchmarkError
+                  ? <>
+                      {language === 'bn' ? 'সার্ভারে পৌঁছানো যাচ্ছে না।' : 'Cannot reach the server.'}
+                      <button type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}
+                        onClick={() => setBenchmarkReload(n => n + 1)}>
+                        {language === 'bn' ? 'আবার চেষ্টা করুন' : 'Try again'}
+                      </button>
+                    </>
+                  : (language === 'bn'
+                    ? 'বাজার দর আনা হচ্ছে… সার্ভার ঘুমিয়ে থাকলে চালু হতে এক মিনিট পর্যন্ত লাগতে পারে।'
+                    : 'Loading market prices… if the server was asleep this can take up to a minute.')}
+              </p>
+            )}
             <div className="dam-badge-row mt-1">
               {benchmarks.map(b => (
                 <span
@@ -336,7 +364,7 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                   placeholder="e.g. 20"
                   required
                 />
-                <button type="submit" className="btn btn-primary" disabled={loading}>
+                <button type="submit" className="btn btn-primary" disabled={loading || benchmarks.length === 0}>
                   <TrendingUp size={18} />
                   <span>{loading ? (language === 'bn' ? 'বিশ্লেষণ চলছে...' : 'Analyzing...') : (language === 'bn' ? 'যাচাই করুন' : 'Analyze Rate')}</span>
                 </button>
