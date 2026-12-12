@@ -10,8 +10,12 @@ Outputs (in tests/cv_eval/data/models/):
   test_report.json / test_report.md honest accuracy on held-out photo families
 
 Run: venv-ml/bin/python -I tests/cv_eval/train/train.py [--epochs 12]
+
+Field-robust round (v3): --field adds PlantDoc's train photos (field/web photos; near-copies of
+PlantDoc test photos removed, 20% kept apart as field validation), --strong-aug uses heavier
+augmentation, --init warm-starts from an earlier model, --out writes to another folder.
 """
-import argparse, csv, json, time
+import argparse, csv, json, random, time
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -23,8 +27,9 @@ from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms as T
 
 HERE = Path(__file__).resolve().parent
-PREP = HERE.parent / "data" / "prepared"
-OUT = HERE.parent / "data" / "models"
+DATA = HERE.parent / "data"
+PREP = DATA / "prepared"
+OUT = DATA / "models"
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
 
@@ -66,7 +71,16 @@ def main():
     ap.add_argument("--batch", type=int, default=48)
     ap.add_argument("--samples-per-epoch", type=int, default=25000,
                     help="images drawn (class-balanced) per epoch; a fresh draw every epoch")
+    ap.add_argument("--out", default=None, help="output folder name under tests/cv_eval/data")
+    ap.add_argument("--init", default=None, help="state dict to start from")
+    ap.add_argument("--lr", type=float, default=6e-4)
+    ap.add_argument("--field", action="store_true", help="add PlantDoc train photos")
+    ap.add_argument("--field-share", type=float, default=0.4, help="share of a class's draws that are field photos")
+    ap.add_argument("--strong-aug", action="store_true")
     args = ap.parse_args()
+    global OUT
+    if args.out:
+        OUT = DATA / args.out
     OUT.mkdir(parents=True, exist_ok=True)
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
 
@@ -76,23 +90,58 @@ def main():
     crop_of = {r["target"]: r["crop"] for r in rows}
     crop_mask = {c: torch.tensor([crop_of[k] == c for k in classes]) for c in set(crop_of.values())}
     part = {s: [r for r in rows if r["split"] == s] for s in ("train", "val", "test")}
+    part["field_val"], part["field_test"] = [], []
+    if args.field:
+        import numpy as np
+        pdt = np.load(DATA / "dino/pd_train.npz")
+        pdv = np.load(DATA / "dino/pd_test.npz")
+        a = pdt["feats"] / np.linalg.norm(pdt["feats"], axis=1, keepdims=True)
+        b = pdv["feats"] / np.linalg.norm(pdv["feats"], axis=1, keepdims=True)
+        dup = (a @ b.T).max(1) >= 0.95
+        field = [dict(path=str(DATA / p), target=t, crop=c, split="field") for p, t, c, d
+                 in zip(pdt["paths"], pdt["targets"], pdt["crops"], dup) if not d and t in cls_index]
+        random.Random(0).shuffle(field)
+        k = len(field) // 5
+        part["field_val"], field_train = field[:k], field[k:]
+        part["train"] = part["train"] + field_train
+        part["field_test"] = [dict(path=str(DATA / p), target=t, crop=c, split="field_test")
+                              for p, t, c in zip(pdv["paths"], pdv["targets"], pdv["crops"]) if t in cls_index]
+        print(f"field photos: {len(field_train)} train, {k} validation, {len(part['field_test'])} test "
+              f"({dup.sum()} near-copies of test photos dropped)", flush=True)
 
     train_tf = T.Compose([
         T.RandomResizedCrop(args.size, scale=(0.45, 1.0)), T.RandomHorizontalFlip(), T.RandomVerticalFlip(),
         T.RandomRotation(30), T.ColorJitter(0.3, 0.3, 0.25, 0.03), T.ToTensor(), T.Normalize(MEAN, STD)])
+    if args.strong_aug:   # phone photos: off-centre, tilted, blurred, odd light, partly hidden
+        train_tf = T.Compose([
+            T.RandomResizedCrop(args.size, scale=(0.2, 1.0), ratio=(0.6, 1.66)), T.RandomHorizontalFlip(),
+            T.RandomVerticalFlip(), T.RandomApply([T.RandomRotation(40)], p=0.6),
+            T.RandomPerspective(0.3, p=0.4), T.ColorJitter(0.45, 0.45, 0.35, 0.05),
+            T.RandomApply([T.GaussianBlur(7, (0.1, 2.5))], p=0.35), T.RandomGrayscale(0.05),
+            T.RandomAdjustSharpness(2, p=0.3), T.ToTensor(), T.Normalize(MEAN, STD),
+            T.RandomErasing(p=0.35, scale=(0.02, 0.15))])
     eval_tf = T.Compose([T.Resize(args.size), T.CenterCrop(args.size), T.ToTensor(), T.Normalize(MEAN, STD)])
 
     # Balance classes: every class is drawn about equally often.
-    counts = Counter(r["target"] for r in part["train"])
-    weights = [1.0 / counts[r["target"]] for r in part["train"]]
+    counts = Counter(r["target"] for r in part["train"] if r["split"] != "field")
+    fcounts = Counter(r["target"] for r in part["train"] if r["split"] == "field")
+
+    def w(r):   # every class equally often; within a class with field photos, field_share of draws are field
+        t, f = r["target"], args.field_share if fcounts[r["target"]] else 0.0
+        return f / fcounts[t] if r["split"] == "field" else (1 - f) / counts[t]
+    weights = [w(r) for r in part["train"]]
     sampler = WeightedRandomSampler(weights, num_samples=min(len(weights), args.samples_per_epoch), replacement=True)
     dl_train = DataLoader(Leaves(part["train"], cls_index, train_tf), batch_size=args.batch, sampler=sampler,
                           num_workers=6, persistent_workers=True)
-    dl = {s: DataLoader(Leaves(part[s], cls_index, eval_tf), batch_size=96, num_workers=4) for s in ("val", "test")}
+    dl = {s: DataLoader(Leaves(part[s], cls_index, eval_tf), batch_size=96, num_workers=4)
+          for s in ("val", "test", "field_val", "field_test") if part[s]}
 
-    model = timm.create_model(args.arch, pretrained=True, num_classes=len(classes), drop_rate=0.3).to(dev)
-    opt = torch.optim.AdamW(model.parameters(), lr=6e-4, weight_decay=0.02)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=6e-4, total_steps=args.epochs * len(dl_train), pct_start=0.15)
+    model = timm.create_model(args.arch, pretrained=args.init is None, num_classes=len(classes), drop_rate=0.3)
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location="cpu"))
+    model = model.to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.02)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.epochs * len(dl_train), pct_start=0.15)
     lossf = nn.CrossEntropyLoss(label_smoothing=0.1)
 
     def balanced_acc(preds, rs):
@@ -114,9 +163,16 @@ def main():
             sched.step()
             tot, n = tot + loss.item() * len(x), n + len(x)
         va = balanced_acc(evaluate(model, dl["val"], part["val"], crop_mask, dev), part["val"])
-        print(f"epoch {ep + 1:2d}/{args.epochs} loss {tot / n:.3f} val balanced acc {va:.3f} ({time.time() - t0:.0f}s)", flush=True)
-        if va > best:
-            best = va
+        msg = f"epoch {ep + 1:2d}/{args.epochs} loss {tot / n:.3f} val balanced acc {va:.3f}"
+        score = va
+        if part["field_val"]:
+            fv = evaluate(model, dl["field_val"], part["field_val"], crop_mask, dev)
+            fa = sum(p == cls_index[r["target"]] for p, r in zip(fv, part["field_val"])) / len(fv)
+            msg += f" | field val {fa:.3f}"
+            score = 0.5 * va + 0.5 * fa          # choose the epoch that does well on both kinds of photo
+        print(f"{msg} ({time.time() - t0:.0f}s)", flush=True)
+        if score > best:
+            best = score
             torch.save(model.state_dict(), OUT / "onkur_leaf.pt")
 
     model.load_state_dict(torch.load(OUT / "onkur_leaf.pt", map_location=dev))
@@ -141,6 +197,10 @@ def main():
                   per_class={t: dict(acc=per[t][0] / per[t][1], test_images=fam_test[t], test_families=fams[t],
                                      confused_with={k: v for k, v in conf[t].most_common(3) if k != t})
                              for t in classes})
+    if part["field_test"]:
+        ft = evaluate(model, dl["field_test"], part["field_test"], crop_mask, dev)
+        report["field_test"] = sum(p == cls_index[r["target"]] for p, r in zip(ft, part["field_test"])) / len(ft)
+        print("FIELD TEST (PlantDoc)", f"{report['field_test']:.3f}", flush=True)
     json.dump(report, open(OUT / "test_report.json", "w"), indent=1)
     json.dump(dict(classes=classes, crop_of=crop_of, size=args.size, mean=MEAN, std=STD, arch=args.arch),
               open(OUT / "labels.json", "w"), indent=1)

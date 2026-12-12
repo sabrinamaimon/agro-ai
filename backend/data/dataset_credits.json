@@ -1,5 +1,5 @@
 {
- "note": "Datasets used to train ONKUR's leaf model. Only original photos were used (no augmented copies).",
+ "note": "Datasets used to train ONKUR's leaf model: 17 Bangladeshi datasets (original photos only, no augmented copies) plus PlantDoc's field photos.",
  "datasets": [
   {
    "key": "veghealth14",
@@ -293,6 +293,25 @@
    "images_used": 437,
    "crops": [
     "guava"
+   ]
+  },
+  {
+   "key": "plantdoc",
+   "name": "PlantDoc: A Dataset for Visual Plant Disease Detection (train split, field photos)",
+   "authors": "Davinder Singh et al.",
+   "institutions": [
+    "IIT Gandhinagar"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.1145/3371158.3371196",
+   "url": "https://github.com/pratikkayal/PlantDoc-Dataset",
+   "images_used": 1024,
+   "crops": [
+    "potato",
+    "tomato",
+    "maize",
+    "chilli"
    ]
   }
  ]

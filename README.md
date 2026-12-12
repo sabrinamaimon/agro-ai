@@ -118,7 +118,7 @@ flowchart TD
 * Serves as verifiable proof for micro-credit agricultural loans, crop insurance claims, and wholesale fair-price negotiations.
 
 ### 7. ONKUR Leaf-Disease Model (`backend/services/leaf_model.py`)
-* Our own image classifier, trained on **66,372 leaf photos** from 17 public Bangladeshi datasets: **29 crops, 114 diseases and pests** (143 classes including healthy).
+* Our own image classifier, trained on **67,396 leaf photos**: 66,372 from 17 public Bangladeshi datasets plus 1,024 field photos from PlantDoc: **29 crops, 114 diseases and pests** (143 classes including healthy).
 * EfficientNet-B0 (ImageNet-pretrained) fine-tuned at 224 px and exported to ONNX, so it runs on the backend's CPU with no GPU and no paid API.
 * The farmer chooses the crop, and only that crop's classes can win, so every scan gets **one definite answer**. When the model's confidence is below 60%, the vision model chooses between its top two classes.
 * Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so no test photo has a near-copy in training.
@@ -128,7 +128,7 @@ flowchart TD
 
 | Test | Photos | Accuracy |
 |---|---|---|
-| Held-out test split of our datasets | 9,876 | **90.4%** overall, 90.8% averaged over classes |
+| Held-out test split of our datasets | 9,876 | **90.5%** overall, 91.0% averaged over classes |
 
 For best results the app asks farmers for a close-up of one infected leaf in daylight. The in-app page *রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট* shows these numbers per crop and per disease.
 
@@ -139,32 +139,32 @@ For best results the app asks farmers for a close-up of one infected leaf in day
 | Mango | 100.0% | 546 |
 | Mung bean | 100.0% | 10 |
 | Potato | 100.0% | 582 |
-| Chilli | 99.5% | 201 |
+| Wheat | 100.0% | 224 |
+| Radish | 99.6% | 243 |
 | Cauliflower | 99.4% | 169 |
-| Wheat | 99.1% | 224 |
-| Radish | 98.8% | 243 |
+| Lemon | 98.9% | 715 |
+| Pumpkin | 98.8% | 170 |
 | Banana | 98.5% | 134 |
-| Tea | 98.5% | 736 |
-| Bottle gourd | 98.3% | 239 |
-| Lemon | 97.6% | 715 |
-| Snake gourd | 96.7% | 184 |
-| Betel leaf | 96.2% | 236 |
-| Pumpkin | 94.7% | 170 |
-| Cucumber | 94.2% | 276 |
-| Jackfruit | 93.7% | 445 |
-| Rice | 93.5% | 465 |
-| Ridge gourd | 93.2% | 292 |
-| Okra | 93.0% | 458 |
-| Guava | 92.3% | 65 |
-| Jute | 90.2% | 122 |
-| Papaya | 88.2% | 482 |
-| Maize | 85.7% | 133 |
-| Sesame | 84.6% | 26 |
-| Lentil | 83.0% | 798 |
-| Bitter gourd | 79.2% | 648 |
-| Cabbage | 72.6% | 296 |
-| Tomato | 72.4% | 496 |
-| Brinjal | 63.9% | 485 |
+| Snake gourd | 98.4% | 184 |
+| Chilli | 98.0% | 201 |
+| Tea | 98.0% | 736 |
+| Bottle gourd | 97.9% | 239 |
+| Betel leaf | 97.0% | 236 |
+| Sesame | 96.2% | 26 |
+| Jackfruit | 95.3% | 445 |
+| Cucumber | 93.8% | 276 |
+| Rice | 93.8% | 465 |
+| Okra | 92.6% | 458 |
+| Ridge gourd | 90.1% | 292 |
+| Guava | 87.7% | 65 |
+| Papaya | 85.3% | 482 |
+| Lentil | 84.0% | 798 |
+| Jute | 83.6% | 122 |
+| Bitter gourd | 81.5% | 648 |
+| Maize | 78.2% | 133 |
+| Cabbage | 77.0% | 296 |
+| Tomato | 70.8% | 496 |
+| Brinjal | 64.3% | 485 |
 
 </details>
 
@@ -189,6 +189,7 @@ For best results the app asks farmers for a close-up of one infected leaf in day
 | [Banana Leaf Spot Diseases (BananaLSD) Dataset for Classification of Banana Leaf Diseases Using Machine Learning](https://doi.org/10.17632/9tb7k297ff.1) | Shifat E Arman et al. | University of Dhaka, Bangabandhu Sheikh Mujibur Rahman Agricultural University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 937 |
 | [Jute Leaf Disease Classification Dataset](https://doi.org/10.17632/5294gb7b5p.2) | Md Rakibul Islam et al. | Daffodil International University | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 900 |
 | [UGV - Guava Leaves Disease Dataset Bangladesh](https://doi.org/10.17632/cc3rttngdr.3) | Sadib Hassan et al. | University of Global Village (UGV) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 437 |
+| [PlantDoc (train split)](https://github.com/pratikkayal/PlantDoc-Dataset) | Davinder Singh et al. | IIT Gandhinagar | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0) | 1,024 |
 
 MangoLeafBD is licensed CC BY-NC (non-commercial); ONKUR is free and non-commercial. Pesticide registrations: Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*.
 

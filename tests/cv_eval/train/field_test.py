@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 
 import backend.services.leaf_model as lm  # noqa: E402
 
-MODELS = ROOT / "tests/cv_eval/data/models"
+# --from <folder> tests another training round, e.g. --from models_v3
+MODELS = ROOT / "tests/cv_eval/data" / (sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else "models")
 lm.MODEL_FILE, lm.LABELS_FILE = MODELS / "onkur_leaf.onnx", MODELS / "labels.json"
 SRC = ROOT / "tests/cv_eval/data/plantdoc_src/test"
 

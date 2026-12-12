@@ -40,8 +40,8 @@ export default function ModelAccuracy({ language }) {
           <h2>{bn ? 'অঙ্কুরের নিজস্ব রোগ-শনাক্তকরণ মডেল: নির্ভুলতা' : "ONKUR's own disease model: accuracy"}</h2>
           <p>
             {bn
-              ? 'বাংলাদেশের মাঠে তোলা পাতার ছবিতে প্রশিক্ষিত। নিচের সংখ্যাগুলো এমন ছবিতে মাপা, যা মডেল প্রশিক্ষণের সময় কখনো দেখেনি।'
-              : 'Trained on leaf photos taken in Bangladeshi fields. The figures below are measured on photos the model never saw during training.'}
+              ? 'মূলত বাংলাদেশের মাঠে তোলা পাতার ছবিতে প্রশিক্ষিত। নিচের সংখ্যাগুলো এমন ছবিতে মাপা, যা মডেল প্রশিক্ষণের সময় কখনো দেখেনি।'
+              : 'Trained mainly on leaf photos taken in Bangladeshi fields. The figures below are measured on photos the model never saw during training.'}
           </p>
         </div>
       </header>
@@ -53,7 +53,7 @@ export default function ModelAccuracy({ language }) {
             <div className="stat"><span className="stat-value">{num(r.crops)}</span><span className="stat-label">{bn ? 'ফসল' : 'crops'}</span></div>
             <div className="stat"><span className="stat-value">{num(r.problems)}</span><span className="stat-label">{bn ? 'রোগ ও পোকা' : 'diseases & pests'}</span></div>
             <div className="stat"><span className="stat-value">{num(totalImages.toLocaleString('en-US'))}</span><span className="stat-label">{bn ? 'মাঠের ছবি' : 'field photos'}</span></div>
-            <div className="stat"><span className="stat-value">{num(data.datasets.length)}</span><span className="stat-label">{bn ? 'বাংলাদেশি ডেটাসেট' : 'Bangladeshi datasets'}</span></div>
+            <div className="stat"><span className="stat-value">{num(data.datasets.length)}</span><span className="stat-label">{bn ? 'উন্মুক্ত ডেটাসেট' : 'open datasets'}</span></div>
           </div>
 
           <div className="accuracy-note">
@@ -105,8 +105,8 @@ export default function ModelAccuracy({ language }) {
       <h3 className="accuracy-sub"><Database size={18} /> {bn ? 'যাদের ডেটা থেকে মডেল শিখেছে' : 'Whose data the model learned from'}</h3>
       <p className="accuracy-small">
         {bn
-          ? 'বাংলাদেশের গবেষকদের উন্মুক্ত ডেটাসেট। শুধু আসল ছবি ব্যবহার করা হয়েছে, কৃত্রিমভাবে বাড়ানো কপি নয়। সব ডেটাসেটের লেখক ও প্রতিষ্ঠানের প্রতি কৃতজ্ঞতা।'
-          : 'Open datasets by researchers in Bangladesh. Only original photos were used, not augmented copies. With thanks to every author and institution.'}
+          ? 'বাংলাদেশের গবেষকদের ১৭টি উন্মুক্ত ডেটাসেট, আর মাঠের অগোছালো ছবিতে ভালো করার জন্য PlantDoc-এর ছবি। শুধু আসল ছবি ব্যবহার করা হয়েছে, কৃত্রিমভাবে বাড়ানো কপি নয়। সব ডেটাসেটের লেখক ও প্রতিষ্ঠানের প্রতি কৃতজ্ঞতা।'
+          : '17 open datasets by researchers in Bangladesh, plus PlantDoc photos for busy field scenes. Only original photos were used, not augmented copies. With thanks to every author and institution.'}
       </p>
       <ul className="credits-list">
         {data.datasets.map((d) => (

@@ -14,7 +14,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MODELS = ROOT / "tests/cv_eval/data/models"
+import sys as _sys
+# --from <folder> exports another training round, e.g. --from models_v3
+MODELS = ROOT / "tests/cv_eval/data" / (_sys.argv[_sys.argv.index("--from") + 1] if "--from" in _sys.argv else "models")
 SPLITS = ROOT / "tests/cv_eval/data/prepared/splits.csv"
 APP_MODELS = ROOT / "backend/models"
 REPORT = ROOT / "backend/data/leaf_model_report.json"
