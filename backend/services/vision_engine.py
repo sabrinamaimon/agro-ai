@@ -663,6 +663,14 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
     cause = dx["cause_type"] if sure else "unknown"
     g = generic_treatment(cause, dx["name_en"])
     cause_bn, cause_en = _CAUSE_LABELS.get(g["cause_type"], _CAUSE_LABELS["unknown"])
+    # The generic medicines are foliar sprays. A tuber, root or soil-borne problem (common scab,
+    # rots in the soil) is not cured by spraying the leaves, so give no spray and say what helps
+    text = f"{dx.get('name_en') or ''} {dx.get('pathogen') or ''} {choice.get('visible_symptoms') or ''}".lower()
+    if part_key == "root" or any(w in text for w in ("tuber", "root", "rhizome", "bulb", "corm", "soil-borne",
+                                                     "soilborne", "streptomyces", "nematode")):
+        g = dict(g, medicines=[], phi_days=0,
+                 organic_bn="আক্রান্ত কন্দ বা শিকড় বীজ হিসেবে ব্যবহার করবেন না; শোধন করা সুস্থ বীজ লাগান। জমিতে পানি জমতে দেবেন না, আবার কন্দ গঠনের সময় মাটি যেন একেবারে শুকিয়ে না যায়। একই জমিতে বারবার একই ফসল না করে শস্য পর্যায় মেনে চলুন। এটি মাটি বা বীজবাহিত সমস্যা, পাতায় স্প্রে করে সারে না; বীজ ও মাটি শোধনের জন্য উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।",
+                 organic_en="Do not use affected tubers or roots as seed; plant treated, healthy seed. Avoid waterlogging, but do not let the soil dry out while tubers form. Rotate crops. This is a soil- or seed-borne problem that leaf sprays do not cure; ask your local agriculture officer about seed and soil treatment.")
 
     if sure:
         name_bn = dx["name_bn"] or dx["name_en"]
