@@ -3,6 +3,17 @@
    Scoped exclusively under .workspace-page so Homepage / Hero remain untouched.
    ========================================================================== */
 
+/* Local Self-Hosted OmicronLab Kalpurush Unicode (SIL OFL 1.0)
+   Restricted via unicode-range to Bengali script so Latin/English stays Poppins. */
+@font-face {
+  font-family: 'Kalpurush';
+  src: url('../assets/fonts/kalpurush.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D, U+25CC;
+}
+
 .workspace-page {
   /* ------------------------------------------------------------------------
      1. Design Tokens (Color System)
@@ -53,10 +64,9 @@
   --space-16: 64px;
 
   /* ------------------------------------------------------------------------
-     3. Typography, Radii & Elevation
+     3. Typography, Radii & Elevation (Tuned for Kalpurush + Poppins metrics)
      ------------------------------------------------------------------------ */
-  --font-workspace: 'Poppins', 'Anek Bangla', system-ui, -apple-system, sans-serif;
-  --font-editorial: 'Noto Serif Bengali', 'Anek Bangla', serif;
+  --font-workspace: 'Kalpurush', 'Poppins', system-ui, -apple-system, sans-serif;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -64,7 +74,7 @@
   --shadow-card: 0 2px 10px -2px rgba(24, 61, 43, 0.06);
   --shadow-elevated: 0 10px 28px -6px rgba(24, 61, 43, 0.12);
   --shadow-focus: 0 0 0 3px rgba(53, 168, 117, 0.22);
-  --control-height: 44px;
+  --control-height: 46px;
 
   /* Page Shell */
   background-color: var(--onkur-bg);
@@ -72,14 +82,19 @@
   min-height: 100vh;
   padding: var(--space-4) var(--space-8) var(--space-8);
   font-family: var(--font-workspace);
+  font-synthesis-weight: auto;
+  line-height: 1.68;
 }
 
-.workspace-page * {
-  font-family: var(--font-workspace);
-}
-
+.workspace-page *,
+.workspace-page input,
+.workspace-page textarea,
+.workspace-page select,
+.workspace-page button,
+.workspace-page input::placeholder,
+.workspace-page textarea::placeholder,
 .workspace-page .font-serif-bn {
-  font-family: var(--font-editorial);
+  font-family: var(--font-workspace);
 }
 
 .workspace-page .font-cinzel {
@@ -100,47 +115,53 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Typography Hierarchy
+   4. Typography Hierarchy (Kalpurush + Poppins Balanced Scale)
    -------------------------------------------------------------------------- */
 .workspace-page .ws-page-title {
-  font-size: 1.55rem;
+  font-size: 1.62rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.4;
+  letter-spacing: normal;
   color: var(--onkur-forest);
   margin: 0;
 }
 
 .workspace-page .ws-section-title {
-  font-size: 1.15rem;
+  font-size: 1.18rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.45;
+  letter-spacing: normal;
   color: var(--onkur-forest);
   margin: 0;
 }
 
 .workspace-page .ws-card-title {
-  font-size: 1.02rem;
+  font-size: 1.06rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.48;
+  letter-spacing: normal;
   color: var(--onkur-text);
   margin: 0;
 }
 
 .workspace-page .ws-body {
-  font-size: 0.95rem;
-  line-height: 1.65;
+  font-size: 1.02rem;
+  line-height: 1.72;
+  letter-spacing: normal;
   color: var(--onkur-text);
 }
 
 .workspace-page .ws-supporting {
-  font-size: 0.875rem;
-  line-height: 1.55;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  letter-spacing: normal;
   color: var(--onkur-text-secondary);
 }
 
 .workspace-page .ws-meta {
-  font-size: 0.78rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  letter-spacing: normal;
   color: var(--onkur-text-muted);
   font-weight: 600;
 }
@@ -270,8 +291,10 @@
   border: 1px solid transparent;
   background-color: transparent;
   color: var(--onkur-text-secondary);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: normal;
   white-space: nowrap;
 }
 
@@ -292,19 +315,49 @@
   color: var(--onkur-gold);
 }
 
+/* Remove unwanted dark right-edge shadow from off-screen closed drawer */
+.workspace-page .proto-corner-drawer {
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.workspace-page .proto-corner-drawer:not(.open) {
+  box-shadow: none;
+  pointer-events: none;
+}
+
 /* Fix Drawer Location Badge Contrast */
 .workspace-page .drawer-location-badge .drawer-loc-inner,
 .workspace-page .drawer-location-badge .text-slate-200 {
   color: #F1F5F9;
 }
 
-/* Workspace Footer Container Alignment & Link Contrast */
+/* Workspace Footer Container Alignment, Kalpurush Sizing & Link Contrast */
 .workspace-page .app-main-footer {
   max-width: 1180px;
   margin: var(--space-10) auto 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid rgba(197, 164, 91, 0.35);
+}
+
+.workspace-page .app-main-footer .footer-about-text,
+.workspace-page .app-main-footer .footer-contact-details,
+.workspace-page .app-main-footer .footer-nav-link,
+.workspace-page .app-main-footer .footer-bottom-bar {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+
+.workspace-page .app-main-footer .footer-section-title {
+  font-size: 1.02rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.workspace-page .app-main-footer .footer-brand-title {
+  font-size: 1.32rem;
+  line-height: 1.35;
 }
 
 .workspace-page .footer-contact-row a,
@@ -349,16 +402,18 @@
 }
 
 .workspace-page .card-header h2 {
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.38;
+  letter-spacing: normal;
   color: var(--onkur-forest);
   margin: 0;
 }
 
 .workspace-page .card-desc {
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: 0.98rem;
+  line-height: 1.68;
+  letter-spacing: normal;
   color: var(--onkur-text-secondary);
   margin-bottom: var(--space-4);
 }
@@ -1317,6 +1372,103 @@
 .workspace-page .gps-modal-card {
   border-radius: var(--radius-lg);
   border: 1px solid var(--onkur-border);
+}
+
+/* --------------------------------------------------------------------------
+   12b. Kalpurush Bengali Readability Refinements (Inputs, Chat, Results, Passport)
+   -------------------------------------------------------------------------- */
+.workspace-page .input-label {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.workspace-page .ws-input,
+.workspace-page .ws-select,
+.workspace-page .ws-textarea,
+.workspace-page .input-field,
+.workspace-page .chat-textarea {
+  font-size: 1rem;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+
+.workspace-page .ws-btn,
+.workspace-page .btn {
+  font-size: 0.96rem;
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+
+.workspace-page .step-heading {
+  font-size: 1.08rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.workspace-page .step-subheading {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.workspace-page .chat-bubble .message-text {
+  font-size: 1.02rem;
+  line-height: 1.72;
+  letter-spacing: normal;
+}
+
+.workspace-page .ws-result-paragraph,
+.workspace-page .remedy-body-text,
+.workspace-page .advisory-desc-premium,
+.workspace-page .spray-advice-body,
+.workspace-page .ws-alert,
+.workspace-page .alert-strip,
+.workspace-page .unlisted-banner {
+  font-size: 0.98rem;
+  line-height: 1.72;
+  letter-spacing: normal;
+}
+
+.workspace-page .data-label,
+.workspace-page .p-label {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.workspace-page .data-value,
+.workspace-page .p-val {
+  font-size: 1.02rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.workspace-page .crop-passport-card h3 {
+  font-size: 1.28rem;
+  line-height: 1.42;
+  letter-spacing: normal;
+}
+
+.workspace-page .passport-box h5 {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+  margin-bottom: var(--space-2);
+}
+
+.workspace-page .passport-box p {
+  font-size: 0.98rem;
+  line-height: 1.72;
+  letter-spacing: normal;
+}
+
+.workspace-page .result-badge-pill,
+.workspace-page .badge-severity-pill,
+.workspace-page .phi-badge,
+.workspace-page .medicine-badge,
+.workspace-page .status-pill-studio {
+  letter-spacing: normal;
 }
 
 /* --------------------------------------------------------------------------
