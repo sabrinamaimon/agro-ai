@@ -8844,3 +8844,63 @@ body:has(.app-container-home) {
   line-height: 1.55;
 }
 .photo-tips li + li { margin-top: 0.15rem; }
+
+/* ---------- Disease alert (weather-based early warning) ---------- */
+.disease-alert-card {
+  --alert: var(--success-color);
+  --alert-bg: #ECFDF5;
+  border: 1.5px solid var(--alert);
+  border-left-width: 6px;
+  background: var(--alert-bg);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  color: var(--text-main);
+}
+.disease-alert-card.level-high { --alert: var(--danger-color); --alert-bg: #FEF2F2; }
+.disease-alert-card.level-medium { --alert: var(--warning-color); --alert-bg: #FFFBEB; }
+.disease-alert-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.disease-alert-head > svg { color: var(--alert); flex-shrink: 0; margin-top: 2px; }
+.disease-alert-head > div { flex: 1; min-width: 0; }
+.disease-alert-head h3 { margin: 0; font-size: 1.2rem; color: var(--alert); }
+.disease-alert-area { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.disease-alert-listen {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  border: 1.5px solid var(--alert); color: var(--alert); background: #FFFFFF;
+  border-radius: 999px; padding: 0.35rem 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.disease-alert-message { margin: 0.75rem 0 0.4rem; font-size: 1.02rem; line-height: 1.6; }
+.disease-alert-actions { margin: 0.2rem 0 0.6rem; padding-left: 1.2rem; line-height: 1.6; }
+.disease-alert-actions li { margin-bottom: 0.25rem; }
+.disease-alert-days { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
+.disease-day {
+  display: flex; flex-direction: column; gap: 0.1rem; min-width: 84px;
+  background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 10px;
+  padding: 0.45rem 0.6rem; font-size: 0.8rem; color: var(--text-muted);
+}
+.disease-day.is-risky { border-color: var(--alert); color: var(--text-main); }
+.disease-day-date { font-weight: 700; color: var(--text-main); }
+.disease-alert-push { border-top: 1px dashed var(--border-color); margin-top: 0.6rem; padding-top: 0.75rem; }
+.disease-alert-push p { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
+.disease-alert-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.disease-alert-buttons .btn { font-size: 0.95rem; padding: 0.6rem 1rem; }
+.disease-alert-note { margin-top: 0.5rem !important; color: var(--text-main) !important; }
+
+.disease-toast {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 900;
+  display: flex; align-items: center; gap: 0.6rem;
+  max-width: min(420px, calc(100vw - 2rem));
+  background: #FFFFFF; color: var(--text-main);
+  border-left: 5px solid var(--danger-color); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25); padding: 0.7rem 0.8rem;
+}
+.disease-toast.level-medium { border-left-color: var(--warning-color); }
+.disease-toast-icon { color: var(--danger-color); flex-shrink: 0; }
+.disease-toast.level-medium .disease-toast-icon { color: var(--warning-color); }
+.disease-toast-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 0.85rem; color: var(--text-muted); }
+.disease-toast-text strong { color: var(--text-main); font-size: 0.95rem; }
+.disease-toast-open {
+  display: inline-flex; align-items: center; gap: 0.15rem; white-space: nowrap;
+  border: none; border-radius: 8px; padding: 0.45rem 0.7rem; cursor: pointer;
+  background: var(--primary-emerald); color: #FFFFFF; font-weight: 600;
+}
+.disease-toast-close { border: none; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0.25rem; }

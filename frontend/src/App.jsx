@@ -13,6 +13,7 @@ import CropPassport from './components/CropPassport';
 import GpsModal from './components/GpsModal';
 import Footer from './components/Footer';
 import ModelAccuracy from './components/ModelAccuracy';
+import DiseaseAlert from './components/DiseaseAlert';
 import { findNearestDistrict } from './data/bangladeshDistricts';
 import './App.css';
 
@@ -360,6 +361,12 @@ export default function App() {
             />
             <OurVision 
               language={language}
+            />
+            <DiseaseAlert
+              variant="toast"
+              language={language}
+              gpsLocation={gpsLocation}
+              onOpenDetails={() => setActiveTab('task3')}
             />
           </>
         )}

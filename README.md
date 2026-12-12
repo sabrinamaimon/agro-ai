@@ -230,6 +230,11 @@ For the crops at the bottom of this list the app asks the vision model to double
 * Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind).
 * Warns against spraying when **rain chance ≥ 40%** in the coming hours or **wind > 15 km/h** (spray drift), and suggests a better time.
 
+**Disease early warning** (`backend/services/disease_alerts.py`, `backend/routes/alert_routes.py`)
+
+* Warns of **potato late blight** before it breaks out, using the **Hutton Criteria** (the UK's national late blight warning rule since 2017): two days in a row with the lowest temperature ≥ 10°C and at least 6 hours at ≥ 90% humidity. Active in the late blight season, November to February.
+* The warning shows on the weather tab and the home page, can be read aloud, and can be sent to the phone as a **notification** (web push). A GitHub Action checks every subscribed field five times a day; a phone hears about a risk at most once a day and never at night.
+
 ### 5. Fair Price Check, Updated Every Day
 
 `backend/services/anomaly_detector.py` · `backend/services/market_prices.py` · `backend/services/tcb_ocr.py`
@@ -410,6 +415,7 @@ Open `http://localhost:5173` in Chrome (best support for Bangla voice input).
 | `DATABASE_URL` | `sqlite:///backend/agro_ai.db` | Database for crop passports |
 | `DISABLE_PRICE_REFRESH` | (unset) | `1` turns off the daily medicine and crop price refresh |
 | `VITE_API_BASE_URL` | the Render backend | Frontend: which backend to call |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | (none) | Key pair for disease alert notifications; without them alerts show in the app only. Make a pair with `venv/bin/python -m backend.make_push_keys` |
 
 </details>
 

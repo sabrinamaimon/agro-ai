@@ -72,3 +72,35 @@ self.addEventListener('fetch', (event) => {
     return cached || fresh;
   })());
 });
+
+/* Disease alerts: the server sends a notification when the weather favours a disease in the
+   farmer's area (see backend/routes/alert_routes.py). Tapping it opens the weather tab. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'অঙ্কুর সতর্কবার্তা', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag || 'onkur-alert',
+    renotify: true,
+    lang: 'bn',
+    data: { url: data.url || '/?tab=task3' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of open) {
+      if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+        await c.focus();
+        if ('navigate' in c) await c.navigate(target);
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
