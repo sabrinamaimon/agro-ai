@@ -11,6 +11,7 @@ from backend.routes.market_routes import router as market_router
 from backend.routes.passport_routes import router as passport_router
 from backend.routes.medicine_price_routes import router as medicine_price_router
 from backend.services.medicine_prices import start_daily_refresh
+from backend.services.market_prices import start_daily_refresh as start_market_refresh
 import os
 
 # Initialize Database tables
@@ -45,6 +46,7 @@ app.include_router(medicine_price_router)
 # Medicine prices: refresh from the online shop once a day in the background
 if os.getenv("DISABLE_PRICE_REFRESH") != "1":
     start_daily_refresh()
+    start_market_refresh()      # crop market prices from TCB, once a day
 
 @app.get("/api/health")
 async def health_check():

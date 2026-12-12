@@ -195,6 +195,9 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
     : produceListings.filter(p => p.category === marketFilter);
 
   const activeBenchmark = benchmarks.find(b => b.crop === selectedCrop);
+  // Where the prices come from: TCB (updated daily by the server) or our hand-checked list
+  const liveBench = benchmarks.find(b => b.live && b.retailDate);
+  const manualBench = benchmarks.filter(b => !b.live);
 
   return (
     <div className="card task-card">
@@ -262,7 +265,11 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                 {language === 'bn' ? 'পাইকারি আড়ত ও আধুনিক সুপারশপ বেঞ্চমার্ক দর :' : 'Wholesale Mandi & Superstore Retail Rates :'}
               </span>
               <span className="text-xs" style={{ color: '#059669', background: '#ECFDF5', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
-                {language === 'bn' ? 'সুপারশপ ও কাঁচাবাজারের লাইভ দর' : 'Superstore & Fresh Market Live'}
+                {liveBench
+                  ? (language === 'bn' ? `সর্বশেষ হালনাগাদ: ${liveBench.retailDate} (টিসিবি)` : `Last updated: ${liveBench.retailDate} (TCB)`)
+                  : (benchmarks[0]?.manualDate
+                    ? (language === 'bn' ? `সর্বশেষ হালনাগাদ: ${benchmarks[0].manualDate}` : `Last updated: ${benchmarks[0].manualDate}`)
+                    : '')}
               </span>
             </div>
             <div className="dam-badge-row mt-1">
@@ -274,7 +281,7 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                   style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                 >
                   <span>{b.crop}:</span>
-                  <strong>৳{language === 'bn' ? toBengaliDigits(b.averagePrice) : b.averagePrice}</strong>
+                  <strong>৳{language === 'bn' ? toBengaliDigits(b.averagePrice) : b.averagePrice}{b.wholesaleEstimated ? '*' : ''}</strong>
                   {b.retailPrice && (
                     <span style={{ fontSize: '0.75rem', opacity: 0.9, color: selectedCrop === b.crop ? '#FEF08A' : '#0369A1' }}>
                       ({language === 'bn' ? 'খুচরা' : 'Retail'} ৳{language === 'bn' ? toBengaliDigits(b.retailPrice) : b.retailPrice})
@@ -283,6 +290,19 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                 </span>
               ))}
             </div>
+            {benchmarks.length > 0 && (
+              <p className="text-xs text-muted mt-2" style={{ lineHeight: 1.6 }}>
+                {liveBench && (language === 'bn'
+                  ? <>খুচরা দর: <a href={liveBench.retailUrl || 'https://tcb.gov.bd/pages/daily-rmps'} target="_blank" rel="noopener noreferrer">টিসিবি</a> (ঢাকা মহানগর), {liveBench.retailDate}; সার্ভার প্রতিদিন নিজে থেকে টিসিবির সর্বশেষ দর দেখে নেয়। </>
+                  : <>Retail: <a href={liveBench.retailUrl || 'https://tcb.gov.bd/pages/daily-rmps'} target="_blank" rel="noopener noreferrer">TCB</a> (Dhaka), {liveBench.retailDate}; the server checks TCB's latest prices every day. </>)}
+                {benchmarks.some(b => b.wholesaleEstimated) && (language === 'bn'
+                  ? '* চিহ্নিত পাইকারি দর টিসিবির খুচরা দর থেকে আনুমানিক। '
+                  : '* Wholesale estimated from the TCB retail price. ')}
+                {manualBench.length > 0 && (language === 'bn'
+                  ? `${manualBench.map(b => b.name_bn).join(', ')}: টিসিবির তালিকায় নেই, হাতে যাচাই করা দর (${manualBench[0].manualDate})।`
+                  : `${manualBench.map(b => b.name_en).join(', ')}: not in TCB's list; hand-checked prices (${manualBench[0].manualDate}).`)}
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleCheckAnomaly} className="price-form">
@@ -296,7 +316,9 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
               >
                 {benchmarks.map((b) => (
                   <option key={b.id} value={b.crop}>
-                    {b.crop} (পাইকারি: ৳{toBengaliDigits(b.averagePrice)} | সুপারশপ: ৳{toBengaliDigits(b.retailPrice || b.averagePrice)}/{b.unit || 'কেজি'})
+                    {language === 'bn'
+                      ? `${b.crop} (পাইকারি: ৳${toBengaliDigits(b.averagePrice)}${b.wholesaleEstimated ? '*' : ''} | খুচরা: ৳${toBengaliDigits(b.retailPrice || b.averagePrice)}/কেজি)`
+                      : `${b.crop} (wholesale: ৳${b.averagePrice}${b.wholesaleEstimated ? '*' : ''} | retail: ৳${b.retailPrice || b.averagePrice}/kg)`}
                   </option>
                 ))}
               </select>
@@ -354,7 +376,10 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
 
                 {(priceAnalysis.retailPrice || activeBenchmark?.retailPrice) && (
                   <div className="data-item">
-                    <span className="data-label">{language === 'bn' ? 'আধুনিক সুপারশপ ও খুচরা বাজার দর' : 'Superstore Retail Benchmark'}</span>
+                    <span className="data-label">
+                      {language === 'bn' ? 'খুচরা বাজার দর' : 'Retail price'}
+                      {(priceAnalysis.retailSource || activeBenchmark?.retailSource) ? ` (${priceAnalysis.retailSource || activeBenchmark.retailSource}${activeBenchmark?.retailDate ? `, ${activeBenchmark.retailDate}` : ''})` : ''}
+                    </span>
                     <span className="data-value" style={{ color: '#0284C7' }}>
                       ৳{language === 'bn' 
                         ? toBengaliDigits(priceAnalysis.retailPrice || activeBenchmark.retailPrice) 

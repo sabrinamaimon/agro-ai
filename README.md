@@ -59,7 +59,7 @@ flowchart TD
         subgraph TelemetryAdvisorySubsystem["Field Advisory & Guardrails"]
             WeatherService["Open-Meteo Real-Time Weather Integration"]
             SprayEngine["Deterministic Spray Safety Window (Rain & Wind Gating)"]
-            MarketService["Department of Agricultural Marketing (DAM) Price Benchmark"]
+            MarketService["Market Price Benchmark (TCB daily, auto-updated)"]
             SyndicateAlert["Middleman Price Under-cut Anomaly Detector"]
             LLaMAReasoner["Groq LLaMA-3 Agronomic Prescription Reasoner"]
         end
@@ -108,9 +108,22 @@ flowchart TD
   3. **Cultural Management:** Field drainage, sunlight exposure, and crop spacing.
   4. **Fertilizer Balancing:** Recommended N-P-K (Urea, TSP, DAP, MOP) ratio adjustments per decimal.
 
-### 5. Middleman Syndicate Anomaly Detector (`backend/services/anomaly_detector.py`)
-* Compares local market offers against official Department of Agricultural Marketing (**DAM**) wholesale baselines.
-* Flags syndicate exploitation when local rates fall more than **15%** below official benchmarks, estimating revenue loss per mound/kg.
+### 5. Middleman Syndicate Anomaly Detector (`backend/services/anomaly_detector.py`, `backend/services/market_prices.py`)
+* Compares the price a trader offers against the market price, with an Isolation Forest and a z-score over the crop's recent prices, and warns the farmer when the offer is unusually low.
+* **Prices update themselves every day.** The Trading Corporation of Bangladesh ([TCB](https://tcb.gov.bd/pages/daily-rmps)) publishes Dhaka's retail and wholesale prices each working day. A background thread on the server checks TCB once a day and reads the newest report that comes as an Excel file (most daily reports are scanned PDFs; an Excel file appears about once a week).
+* What comes from TCB:
+
+  | Crop | Retail price | Wholesale benchmark |
+  |---|---|---|
+  | Onion | TCB retail | TCB wholesale |
+  | Potato, green chilli, brinjal (and tomato when listed) | TCB retail | Estimated from TCB retail with the crop's usual wholesale/retail ratio, marked `*` on the page |
+  | Rice (miniket), wheat (packet atta) | TCB retail | Hand-checked |
+  | Jute, maize | Hand-checked | Hand-checked |
+
+* Hand-checked prices live in `backend/data/dam_market_prices.json`; the last TCB snapshot is kept in `backend/data/tcb_prices.json`. A TCB price older than 21 days is not used.
+* **The page always says how old a price is:** "Last updated: 06 Dec 2026 (TCB)", a link to the TCB report, which wholesale prices are estimated, and the date of the hand-checked ones.
+* tcb.gov.bd does not send its intermediate certificate, so the public Sectigo intermediate is bundled in `backend/data/certs/` and added to the trusted roots. Certificate checking stays on.
+* Set `DISABLE_PRICE_REFRESH=1` to turn off the daily refresh (medicine and crop prices).
 
 ### 6. Verifiable Digital Crop Passport (`frontend/src/`)
 * Generates a one-page, client-side vector PDF using `html2pdf.js`.
@@ -261,7 +274,8 @@ agro-ai/
 │       ├── vision_engine.py        # OpenCV HSV lesion segmentation & severity math
 │       ├── pathology_service.py    # BARI-grounded crop pathology database lookup
 │       ├── weather_service.py      # Weather telemetry & spray safety index
-│       └── anomaly_detector.py     # Middleman price deviation algorithms
+│       ├── anomaly_detector.py     # Middleman price deviation algorithms
+│       └── market_prices.py        # Daily crop prices from TCB (retail + wholesale)
 │
 ├── frontend/                       # React 19 + Vite Web Application
 │   ├── index.html                  # HTML5 entrypoint with Google Fonts (Anek Bangla, Poppins)
