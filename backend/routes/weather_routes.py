@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from backend.services.weather_service import fetch_weather
 from backend.services.agronomic_reasoning import generate_agronomic_advisory
 from backend.schemas.pydantic_models import AgronomicReasoningRequest, AgronomicReasoningResponse
@@ -14,6 +14,9 @@ async def get_weather_advisory(
     language: Optional[str] = Query("bn")
 ):
     weather = fetch_weather(union_name=union or "Rangpur Sadar", lat=lat, lon=lon, language=language or "bn")
+    if weather.get("isFallback"):
+        # no forecast from either source: say so instead of showing made-up numbers
+        raise HTTPException(status_code=503, detail="Weather forecast not available right now")
     return weather
 
 @router.post("/agronomic-reasoning", response_model=AgronomicReasoningResponse)

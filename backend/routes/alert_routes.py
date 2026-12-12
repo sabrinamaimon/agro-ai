@@ -57,8 +57,11 @@ async def field_alerts(lat: float = Query(...), lon: float = Query(...), languag
     try:
         return await asyncio.to_thread(get_alerts, lat, lon, language)
     except Exception as e:
+        from backend.services.forecast_source import last_status
         logger.warning(f"Alert check failed: {e}")
-        raise HTTPException(status_code=503, detail="Weather forecast not available right now")
+        raise HTTPException(status_code=503, detail=(
+            f"Weather forecast not available right now (Open-Meteo: {last_status['open_meteo']}, "
+            f"MET Norway: {last_status['met_no']})"))
 
 
 def _push_ready():

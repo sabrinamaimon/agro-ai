@@ -114,7 +114,9 @@ async def _field_context(lat, lon, loc_str: str):
         return today, ""
     try:
         from backend.services.weather_service import fetch_weather
-        w = await asyncio.wait_for(asyncio.to_thread(fetch_weather, loc_str, lat, lon, "en"), timeout=6)
+        w = await asyncio.wait_for(asyncio.to_thread(fetch_weather, loc_str, lat, lon, "en"), timeout=10)
+        if w.get("isFallback"):
+            return today, ""        # no real forecast: the chat must not quote made-up weather
         days = w.get("dailyForecast") or []
         parts = [f"now {w.get('temperature')}°C, humidity {w.get('humidity')}%, wind {w.get('windSpeed')} km/h, {w.get('condition')}"]
         for d in days[:3]:

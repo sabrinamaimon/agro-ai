@@ -11,8 +11,6 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-import requests
-
 BD_TZ = timezone(timedelta(hours=6))
 HUMID_RH = 90.0          # % relative humidity that counts as a wet hour
 HUMID_HOURS = 6          # wet hours needed in one day (Hutton Criteria)
@@ -131,30 +129,33 @@ def late_blight_risk(hourly: Dict[str, List], language: str = "bn",
     }
 
 
-def fetch_hourly(lat: float, lon: float) -> Dict[str, List]:
-    """Hourly temperature and humidity for today and the next 3 days (cached 30 minutes)."""
+def fetch_hourly(lat: float, lon: float):
+    """Hourly temperature and humidity for today and the next days (cached 30 minutes), and
+    which forecast it came from: Open-Meteo, or MET Norway when Open-Meteo does not answer."""
+    from backend.services.forecast_source import met_no, open_meteo
     key = f"{round(lat, 2)},{round(lon, 2)}"
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
-    res = requests.get(
-        "https://api.open-meteo.com/v1/forecast",
-        params={"latitude": lat, "longitude": lon, "hourly": "temperature_2m,relative_humidity_2m",
-                "timezone": "Asia/Dhaka", "forecast_days": 4},
-        timeout=8,
-    )
-    res.raise_for_status()
-    hourly = res.json().get("hourly", {})
-    _cache[key] = (time.time(), hourly)
+    try:
+        hourly = open_meteo({"latitude": lat, "longitude": lon,
+                             "hourly": "temperature_2m,relative_humidity_2m",
+                             "timezone": "Asia/Dhaka", "forecast_days": 4}).get("hourly", {})
+        result = (hourly, "Open-Meteo")
+    except Exception:
+        result = (met_no(lat, lon)["hourly"], "MET Norway")
+    _cache[key] = (time.time(), result)
     if len(_cache) > 500:
         _cache.pop(next(iter(_cache)))
-    return hourly
+    return result
 
 
 def get_alerts(lat: float, lon: float, language: str = "bn") -> Dict[str, Any]:
     """All disease risks for a field. `alerts` holds only the ones worth warning about."""
-    risks = [late_blight_risk(fetch_hourly(lat, lon), language)]
+    hourly, source = fetch_hourly(lat, lon)
+    risks = [late_blight_risk(hourly, language)]
     return {
+        "source": source,
         "risks": risks,
         "alerts": [r for r in risks if r["level"] in ("high", "medium")],
         "checkedAt": datetime.now(BD_TZ).isoformat(timespec="minutes"),

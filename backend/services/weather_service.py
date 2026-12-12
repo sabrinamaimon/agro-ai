@@ -263,6 +263,28 @@ def get_location_coords(
             return {**loc, "isGps": False}
     return {**DEFAULT_LOCATION, "isGps": False}
 
+def _forecast(url: str, lat: float, lon: float) -> Optional[Dict[str, Any]]:
+    """Open-Meteo's forecast, or MET Norway's in the same shape when Open-Meteo does not answer
+    (its free limit is per server address, which a shared cloud server can run out of)."""
+    from backend.services.forecast_source import last_status, met_no
+    try:
+        res = requests.get(url, timeout=8)
+        last_status["open_meteo"] = res.status_code
+        if res.status_code == 200:
+            data = res.json()
+            data["source"] = "Open-Meteo"
+            return data
+        logger.warning(f"Open-Meteo answered {res.status_code}: {res.text[:200]}")
+    except Exception as e:
+        last_status["open_meteo"] = f"no answer ({type(e).__name__})"
+        logger.warning(f"Open-Meteo did not answer: {e}")
+    try:
+        return met_no(lat, lon)
+    except Exception as e:
+        logger.warning(f"MET Norway did not answer either: {e}")
+        return None
+
+
 def fetch_weather(
     union_name: str = "Rangpur Sadar", 
     lat: Optional[float] = None, 
@@ -287,9 +309,8 @@ def fetch_weather(
     )
 
     try:
-        res = requests.get(url, timeout=5)
-        if res.status_code == 200:
-            data = res.json()
+        data = _forecast(url, latitude, longitude)
+        if data:
             curr = data.get("current", {})
             temp = float(curr.get("temperature_2m", 28.0))
             feels_like = float(curr.get("apparent_temperature", temp + 3.0))
@@ -658,6 +679,7 @@ def fetch_weather(
                 },
                 "hourlyForecast": formatted_hourly,
                 "dailyForecast": formatted_daily,
+                "source": data.get("source", "Open-Meteo"),
                 "updatedAt": (
                     to_bn_digits(datetime.now().strftime("%I:%M %p").replace("AM", "সকাল").replace("PM", "বিকাল/রাত"))
                     if language == "bn" else
@@ -668,8 +690,11 @@ def fetch_weather(
     except Exception as e:
         logger.warning(f"Open-Meteo weather fetch error: {e}. Using regional fallback.")
 
-    # Fallback structure
+    # Fallback structure: typical values, NOT a forecast. isFallback tells callers not to show
+    # these numbers to a farmer as today's weather.
     return {
+        "isFallback": True,
+        "source": None,
         "city": loc["name"],
         "cityEn": loc.get("nameEn", loc["name"]),
         "lat": latitude,
