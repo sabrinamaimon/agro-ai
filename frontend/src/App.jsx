@@ -11,6 +11,7 @@ import FertilizerCalculator from './components/FertilizerCalculator';
 import AIChatPrompt from './components/AIChatPrompt';
 import CropPassport from './components/CropPassport';
 import GpsModal from './components/GpsModal';
+import OfflineInstallPrompt from './components/OfflineInstallPrompt';
 import Footer from './components/Footer';
 import ModelAccuracy from './components/ModelAccuracy';
 import DiseaseAlert from './components/DiseaseAlert';
@@ -449,6 +450,8 @@ export default function App() {
         onGpsDetected={handleGpsDetected}
         language={language}
       />
+
+      <OfflineInstallPrompt language={language} />
     </div>
   );
 }

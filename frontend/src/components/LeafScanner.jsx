@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   Upload, AlertTriangle, ShieldCheck, CheckCircle2, Image as ImageIcon, 
   RefreshCw, ArrowRight, Eye, Trash2, Search, SlidersHorizontal, 
-  Leaf, FlaskConical, CloudRain, AlertCircle, WifiOff
+  Leaf, FlaskConical, CloudRain, AlertCircle, WifiOff, Download, Loader2
 } from 'lucide-react';
 import { diagnoseCropImage } from '../services/api';
-import { diagnoseOffline, offlineReady } from '../services/offlineScan';
+import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
@@ -44,6 +44,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
   const [diagnosisResult, setDiagnosisResult] = useState(null);
   // Offline scanning: true once the models and result cards are saved on the phone
   const [offlineOk, setOfflineOk] = useState(false);
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -461,7 +462,7 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
             )}
           </button>
 
-          {offlineOk && (
+          {offlineOk ? (
             <div className="offline-ready-pill mt-2">
               <WifiOff size={14} />
               <span>
@@ -470,6 +471,39 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
                   : 'Works without internet too: crops in ONKUR\'s models are diagnosed on the phone'}
               </span>
             </div>
+          ) : (
+            <button
+              type="button"
+              className="offline-ready-pill offline-download-pill mt-2"
+              disabled={downloadingOffline}
+              onClick={async () => {
+                setDownloadingOffline(true);
+                try {
+                  const ok = await prepareOffline({ force: true });
+                  if (ok) {
+                    setOfflineOk(true);
+                    window.dispatchEvent(new Event('onkur-offline-ready'));
+                  }
+                } catch {
+                  setErrorMessage(
+                    language === 'bn'
+                      ? 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।'
+                      : 'Offline download failed. Please check your internet connection.'
+                  );
+                } finally {
+                  setDownloadingOffline(false);
+                }
+              }}
+            >
+              {downloadingOffline ? <Loader2 size={14} className="spin" /> : <Download size={14} />}
+              <span>
+                {downloadingOffline
+                  ? (language === 'bn' ? 'অফলাইন মডেল ডাউনলোড হচ্ছে...' : 'Downloading offline models...')
+                  : (language === 'bn'
+                      ? 'ইন্টারনেট ছাড়া পরবর্তীতে রোগ নির্ণয় করতে চাইলে ডাউনলোড করুন'
+                      : 'Download for offline crop diagnosis later without internet')}
+              </span>
+            </button>
           )}
 
           {/* Helper / Validation Guidance */}

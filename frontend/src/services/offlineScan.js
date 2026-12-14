@@ -233,13 +233,21 @@ export async function diagnoseOffline(file, cropText, partKey, language = 'bn') 
 
 // Download the offline files in the background (the service worker keeps them), so the next scan works
 // without internet. Only downloads; the models are loaded into memory when a scan needs them.
-// Skipped when the phone asks to save data.
-export async function prepareOffline() {
-  if (navigator.connection?.saveData || !navigator.serviceWorker?.controller) return false;
-  await Promise.all(Object.keys(FILES).map((n) => fetch(fileUrl(n)).then((r) => {
-    if (!r.ok) throw new Error(`${n} ${r.status}`);
-    return r.arrayBuffer();
-  })));
+// Skipped during background warmup when the phone asks to save data unless force=true.
+export async function prepareOffline({ force = false } = {}) {
+  if (!Object.keys(FILES).length) return false;
+  if (!force && (navigator.connection?.saveData || !navigator.serviceWorker?.controller)) return false;
+
+  const cache = 'caches' in window ? await caches.open('onkur-offline') : null;
+  await Promise.all(
+    Object.keys(FILES).map(async (n) => {
+      const url = fileUrl(n);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${n} ${res.status}`);
+      if (cache) await cache.put(new URL(url, location.origin).href, res.clone());
+      await res.arrayBuffer();
+    })
+  );
   return true;
 }
 
