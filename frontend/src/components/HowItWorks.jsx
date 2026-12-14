@@ -19,32 +19,32 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     { 
       stepBn: "ধাপ ০২ / ০৬", 
       stepEn: "Step 02 / 06",
-      textBn: "পাতার ছবি তুলে বা আপলোড করে ৯৮% নির্ভুল কম্পিউটার ভিশন প্যাথোলজি ডায়াগনোসিস পান।",
-      textEn: "Capture or upload leaf canopy photos for 98% accurate computer vision pathology."
+      textBn: "পাতার ছবি তুলে বা আপলোড করে এআই-সহায়ক কম্পিউটার ভিশন রোগ বিশ্লেষণ পান।",
+      textEn: "Capture or upload leaf canopy photos for AI-assisted computer vision pathology support."
     },
     { 
       stepBn: "ধাপ ০৩ / ০৬", 
       stepEn: "Step 03 / 06",
-      textBn: "ঝড়, বৃষ্টি ও বাতাসের লাইভ গতির ওপর ভিত্তি করে নিরাপদ স্প্রে সময় নির্ধারণ করুন।",
-      textEn: "Real-time telemetry and weather-calibrated spray safety advisory gauge."
+      textBn: "বাতাস, বৃষ্টি ও তাপমাত্রার আবহাওয়া পূর্বাভাস অনুযায়ী স্প্রে উপযোগিতা যাচাই করুন।",
+      textEn: "Weather-forecast spray suitability advisory calibrated by wind, rain, and temperature."
     },
     { 
       stepBn: "ধাপ ০৪ / ০৬", 
       stepEn: "Step 04 / 06",
-      textBn: "মধ্যস্বত্বভোগীদের এড়িয়ে স্থানীয় পাইকারি মোকামের সেরা বাজারদর ও সম্ভাব্য ক্ষতি যাচাই করুন।",
-      textEn: "Eliminate middlemen with real-time wholesale mandi price intelligence."
+      textBn: "সরকারি DAM রেফারেন্স পাইকারি বাজারদরের সাথে আপনার প্রাপ্ত অফার তুলনা ও যাচাই করুন।",
+      textEn: "Compare your offers against DAM wholesale reference price benchmarks."
     },
     { 
       stepBn: "ধাপ ০৫ / ০৬", 
       stepEn: "Step 05 / 06",
-      textBn: "জমির সঠিক আয়তন অনুযায়ী ইউরিয়া, ডিএপি ও পটাশ সারের নিখুঁত মাত্রা পরিমাপ করুন।",
-      textEn: "Calculate balanced Urea, TSP, and MoP fertilizer doses for your exact plot size."
+      textBn: "BARC FRG-2024 অনুসারে জমির মাপ ও মাটির শ্রেণিভেদে ইউরিয়া, টিএসপি ও এমওপি সারের পরিসর হিসাব করুন।",
+      textEn: "Calculate BARC FRG-2024 balanced Urea, TSP, and MoP fertilizer dosage ranges for your plot."
     },
     { 
       stepBn: "ধাপ ০৬ / ০৬", 
       stepEn: "Step 06 / 06",
-      textBn: "এক ক্লিকে রোগমুক্তি ও পুষ্টির সার্টিফাইড ডিজিটাল ক্রপ পাসপোর্ট PDF আকারে ডাউনলোড করুন।",
-      textEn: "Download verified official Digital Crop Health Passports with secure QR codes."
+      textBn: "এক ক্লিকে ফসলের স্বাস্থ্য ও পরিচর্যার ডিজিটাল ক্রপ পাসপোর্ট সারাংশ PDF আকারে সংরক্ষণ করুন।",
+      textEn: "Export an AI-assisted Digital Crop Health Passport summary in PDF with an offline QR snapshot."
     }
   ];
 
@@ -274,8 +274,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </span>
                   <p className="card-problem-text font-serif-bn">
                     {language === 'bn' 
-                      ? 'পাতার দাগ, পোকার ফুটো বা পচনের স্পষ্ট ছবি দিয়ে মুহূর্তেই ৯৮% নির্ভুল ডায়াগনোসিস পেতে।'
-                      : 'Scan leaf lesions, holes, or rot with camera for instant 98% accurate pathology.'}
+                      ? 'পাতার দাগ, পোকার ক্ষতি বা পচনের স্পষ্ট ছবি দিয়ে দ্রুত প্রাথমিক রোগ বিশ্লেষণ পেতে।'
+                      : 'Upload leaf lesion, hole, or rot photos for preliminary AI pathology analysis.'}
                   </p>
                 </div>
 
@@ -287,8 +287,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                     className="mock-scanner-img"
                   />
                   <div className="mock-scanner-header font-mono">
-                    <span>SCANNER LIVE</span>
-                    <span className="mock-badge-accuracy">98% Accuracy</span>
+                    <span>SAMPLE VIEW</span>
+                    <span className="mock-badge-accuracy">AI Assist</span>
                   </div>
                   <div className="mock-reticle">
                     <span className="font-serif-bn">
@@ -297,7 +297,7 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </div>
                   <div className="mock-detected-pill font-serif-bn">
                     <span>{language === 'bn' ? 'টমেটো: লিফ কার্ল ভাইরাস' : 'Tomato: Leaf Curl Virus'}</span>
-                    <span className="text-emerald-status font-bold">শনাক্ত ✓</span>
+                    <span className="text-emerald-status font-bold">{language === 'bn' ? 'শনাক্ত ✓' : 'Detected ✓'}</span>
                   </div>
                 </div>
               </div>
@@ -350,7 +350,7 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
 
                 <div className="mock-weather-box">
                   <div className="mock-weather-header font-mono">
-                    <span>Bogura Telemetry</span>
+                    <span>Bogura Forecast</span>
                     <span className="text-gold">GPS: 24.84° N</span>
                   </div>
                   <div className="mock-spray-dial">
@@ -379,8 +379,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? '"আবহাওয়া ও স্প্রে" ট্যাবে ক্লিক করুন। লাইভ স্প্রে সেফটি সিগনাল দেখুন।'
-                      : 'Click "Weather & Advisory" tab. Check real-time spray safety index.'}
+                      ? '"আবহাওয়া ও স্প্রে" ট্যাবে ক্লিক করুন। বর্তমান স্প্রে সতর্কতা নির্দেশক দেখুন।'
+                      : 'Click "Weather & Spray" tab to review spray suitability guidance.'}
                   </p>
                 </div>
                 <button 
@@ -413,15 +413,15 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </span>
                   <p className="card-problem-text font-serif-bn">
                     {language === 'bn' 
-                      ? 'মধ্যস্বত্বভোগীদের ঠকানো রোধ করে স্থানীয় মোকামে ফসলের সর্বোচ্চ পাইকারি দাম জানতে।'
-                      : 'Eliminate middlemen and check daily mandi wholesale rates for maximum profit.'}
+                      ? 'সরকারি DAM রেফারেন্স পাইকারি বেঞ্চমার্কের সাথে আপনার প্রাপ্ত অফারের তুলনা করতে।'
+                      : 'Compare buyer offers against DAM wholesale reference price benchmarks.'}
                   </p>
                 </div>
 
                 <div className="mock-price-box">
                   <div className="mock-price-header font-serif-bn">
-                    <span>{language === 'bn' ? 'বগুড়া পাইকারি মোকাম' : 'Bogura Wholesale Mandi'}</span>
-                    <span className="mock-price-badge font-mono">LIVE ↗</span>
+                    <span>{language === 'bn' ? 'বগুড়া রেফারেন্স বেঞ্চমার্ক' : 'Bogura Reference Rate'}</span>
+                    <span className="mock-price-badge font-mono">DAM REF</span>
                   </div>
                   <div className="mock-price-highlight">
                     <div>
@@ -483,8 +483,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </span>
                   <p className="card-problem-text font-serif-bn">
                     {language === 'bn' 
-                      ? 'অতিরিক্ত সার দিয়ে মাটির ক্ষতি ও অর্থ অপচয় না করে জমির মাপ অনুযায়ী সুষম সারের মাত্রা জানতে।'
-                      : 'Calculate precise balanced fertilizer dosage per acre to prevent toxic soil acidification.'}
+                      ? 'অতিরিক্ত সার দিয়ে মাটির ক্ষতি ও অর্থ অপচয় না করে BARC FRG-2024 টেবিল অনুযায়ী সুষম সারের পরিসর জানতে।'
+                      : 'Calculate BARC FRG-2024 table-based fertilizer dosage ranges for your plot size.'}
                   </p>
                 </div>
 
@@ -553,15 +553,15 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </span>
                   <p className="card-problem-text font-serif-bn">
                     {language === 'bn' 
-                      ? 'সব তথ্য এক পাতায় নিয়ে সার্টিফাইড ডিজিটাল পাসপোর্ট ও স্প্রে শিডিউল PDF ডাউনলোড করতে।'
-                      : 'Generate official certified crop diagnostic and harvest health passports in PDF.'}
+                      ? 'সব তথ্য এক পাতায় নিয়ে ফসলের স্বাস্থ্য ও পরিচর্যার ডিজিটাল পাসপোর্ট সারাংশ PDF সংরক্ষণ করতে।'
+                      : 'Save an AI-assisted crop diagnostic summary and spray record in portable PDF format.'}
                   </p>
                 </div>
 
                 <div className="mock-passport-box">
                   <div className="mock-pass-header font-cinzel">
                     <span>CROP PASSPORT #9842</span>
-                    <span className="text-emerald-status font-mono">VERIFIED ✓</span>
+                    <span className="text-emerald-status font-mono">SNAPSHOT</span>
                   </div>
                   <div className="mock-pass-body font-serif-bn">
                     <div className="mock-qr-code">
@@ -572,9 +572,9 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                       </div>
                     </div>
                     <div className="mock-pass-meta">
-                      <strong>{language === 'bn' ? 'ধান — রোগমুক্তির ডিজিটাল সনদ' : 'Paddy — Certified Health Certificate'}</strong>
-                      <span>{language === 'bn' ? 'সুরক্ষিত ফলন নিশ্চিত: ৯৬%' : 'Yield Health Index: 96%'}</span>
-                      <span className="text-gold">{language === 'bn' ? 'কৃষি অফিসার ভেরিফায়েড' : 'Agri Officer Verified'}</span>
+                      <strong>{language === 'bn' ? 'ধান — এআই স্বাস্থ্য রেকর্ড নমুনা' : 'Paddy — AI Health Record Sample'}</strong>
+                      <span>{language === 'bn' ? 'আংশিক মাঠ পরিচর্যা সারাংশ' : 'Advisory Summary Snapshot'}</span>
+                      <span className="text-gold">{language === 'bn' ? 'সরকারি সনদ নয়' : 'Advisory Record Only'}</span>
                     </div>
                   </div>
                 </div>
@@ -587,8 +587,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? 'ন্যাভবারে "ক্রপ পাসপোর্ট" চাপুন। এক ক্লিকেই PDF ডাউনলোড করুন।'
-                      : 'Click "Crop Passport". Download official PDF certificate with 1-click.'}
+                      ? 'ন্যাভবারে "ডিজিটাল ক্রপ পাসপোর্ট" চাপুন। এক ক্লিকেই সারাংশ PDF ডাউনলোড করুন।'
+                      : 'Click "Crop Passport". Download a portable summary PDF in 1 click.'}
                   </p>
                 </div>
                 <button 
