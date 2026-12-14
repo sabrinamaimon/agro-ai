@@ -1412,6 +1412,34 @@ export default function LeafScanner({
                     <p className="ws-result-paragraph">{diagnosisResult.root_cause}</p>
                   </div>
                 )}
+
+                {diagnosisResult.gbifOccurrence && (
+                  <div className="data-item full-width">
+                    <span className="data-label">
+                      {language === 'bn'
+                        ? 'আন্তর্জাতিক জীববৈচিত্র্য ও প্যাথোজেন রেকর্ড (GBIF API)'
+                        : 'Global Biodiversity & Pathogen Registry (GBIF API)'}
+                    </span>
+                    <p className="ws-result-paragraph" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.9rem' }}>
+                      <span>
+                        <em>{diagnosisResult.gbifOccurrence.scientificName}</em> —{' '}
+                        {language === 'bn'
+                          ? `বাংলাদেশে নথিভুক্ত: ${formatNumber(diagnosisResult.gbifOccurrence.bdRecords)}টি · বিশ্বব্যাপী নথিভুক্ত: ${formatNumber(diagnosisResult.gbifOccurrence.globalRecords)}টি`
+                          : `Bangladesh records: ${diagnosisResult.gbifOccurrence.bdRecords} · Global records: ${diagnosisResult.gbifOccurrence.globalRecords}`}
+                      </span>
+                      {diagnosisResult.gbifOccurrence.gbifUrl && (
+                        <a
+                          href={diagnosisResult.gbifOccurrence.gbifUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--onkur-brand)', fontWeight: 600, textDecoration: 'underline', fontSize: '0.88rem' }}
+                        >
+                          {language === 'bn' ? 'GBIF-এ দেখুন ↗' : 'View on GBIF ↗'}
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                )}
               </div>
             </section>
           )}

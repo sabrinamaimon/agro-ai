@@ -120,8 +120,9 @@ flowchart TD
             TTS["Bangla voice (edge-tts)"]
         end
         subgraph Field["Field & market"]
-            Weather["Open-Meteo / MET Norway forecast →<br/>spray safety window"]
+            Weather["Open-Meteo / MET Norway forecast +<br/>NASA POWER satellite solar & soil"]
             Alerts["Disease early warning<br/>(late blight: Hutton Criteria)"]
+            GBIF["GBIF biodiversity registry<br/>(pathogen occurrence check)"]
             TCB["TCB daily prices<br/>(Excel + scanned-PDF reader)"]
             Anomaly["Price check<br/>Isolation Forest + z-score"]
             Medicine["Medicine shop prices<br/>(daily) + farmer reports"]
@@ -138,6 +139,7 @@ flowchart TD
     Mic --> Whisper --> LLM --> TTS --> UI
     Weather --> Rx
     Weather --> Alerts
+    Rx --> GBIF --> UI
     Cron --> Alerts
     Alerts -->|web push| UI
     TCB --> Anomaly
@@ -335,7 +337,7 @@ Thank you to the researchers who published these datasets openly.
 
 </details>
 
-**Other sources:** pesticide registrations from the Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*; market prices from the Trading Corporation of Bangladesh (TCB); weather from Open-Meteo and MET Norway (api.met.no, CC BY 4.0). MangoLeafBD is licensed CC BY-NC (non-commercial); Onkur is free and non-commercial.
+**Other sources:** pesticide registrations from the Department of Agricultural Extension (DAE), Plant Protection Wing, *List of Registered Agricultural Pesticides*; market prices from the Trading Corporation of Bangladesh (TCB); weather forecasts from Open-Meteo and MET Norway (`api.met.no`, CC BY 4.0); satellite solar irradiance & topsoil wetness from **NASA POWER API** (`power.larc.nasa.gov`); global & regional pathogen occurrence records from **GBIF** (`api.gbif.org`). MangoLeafBD is licensed CC BY-NC (non-commercial); Onkur is free and non-commercial.
 
 ---
 
@@ -348,7 +350,7 @@ Thank you to the researchers who published these datasets openly.
 | Own AI models | EfficientNet-B0 (timm, PyTorch) → ONNX, ONNX Runtime on CPU |
 | Hosted AI (Groq) | `openai/gpt-oss-120b` (LLM), `qwen/qwen3.8-27b` (vision check), Whisper (Bangla speech) |
 | Computer vision | OpenCV (lesion area, TCB table reader), scikit-learn (Isolation Forest) |
-| Data sources | Open-Meteo and MET Norway (weather), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices), BARI / BRRI (fertilizer rates) |
+| Data sources | Open-Meteo, MET Norway & NASA POWER API (weather, solar & soil telemetry), GBIF API (pathogen registry), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices), BARI / BRRI (fertilizer rates) |
 | Hosting | Vercel (frontend), Render (backend), GitHub Actions (keeps the server awake, runs the alert check) |
 
 ---
@@ -367,7 +369,8 @@ agro-ai/
 │       ├── leaf_model.py            # Runs the two ONKUR disease models (ONNX)
 │       ├── vision_engine.py         # Diagnosis pipeline: models, vision check, lesion %, treatment
 │       ├── nlp_intake.py            # Bangla voice / text intake and AI chat
-│       ├── weather_service.py       # Open-Meteo forecast and spray safety window
+│       ├── weather_service.py       # Open-Meteo / MET Norway forecast and spray safety window
+│       ├── external_science.py      # NASA POWER satellite agro-climate & GBIF occurrence lookup
 │       ├── disease_alerts.py        # Disease early warning (potato late blight)
 │       ├── audio_tts.py             # Natural Bangla voice (edge-tts)
 │       ├── anomaly_detector.py      # Fair price check (Isolation Forest + z-score)

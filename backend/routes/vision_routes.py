@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 import uuid
 from typing import Optional
@@ -8,6 +9,7 @@ from backend.database import get_db
 from backend.models.schema import DiagnosisRecord, AdvisoryPlan
 from backend.services.vision_engine import analyze_crop_image, analyze_leaf_image, diagnose_pathology_with_ai
 from backend.services.weather_service import fetch_weather
+from backend.services.external_science import fetch_gbif_pathogen_occurrence
 from backend.services.anomaly_detector import analyze_price_anomaly
 from backend.config import UPLOADS_DIR, DATA_DIR
 
@@ -81,8 +83,17 @@ async def diagnose_leaf_image_endpoint(
         image_bytes=image_bytes,
     )
 
-    # 5. Market Price Anomaly Check for Diagnosed Crop
+    # 5. Market Price Anomaly Check & Optional GBIF Biodiversity Occurrence Record
     market = analyze_price_anomaly(diagnosis.get("cropType", "Potato"), 20.0, language=language or "bn")
+    gbif_occurrence = None
+    if not diagnosis.get("isHealthy") and diagnosis.get("pathogen"):
+        try:
+            gbif_occurrence = await asyncio.wait_for(
+                asyncio.to_thread(fetch_gbif_pathogen_occurrence, diagnosis.get("pathogen")),
+                timeout=3.5
+            )
+        except Exception:
+            gbif_occurrence = None
 
     # 6. Save to Relational Database
     diagnosis_entry = DiagnosisRecord(
@@ -147,6 +158,7 @@ async def diagnose_leaf_image_endpoint(
         "labelNote": diagnosis.get("labelNote"),
         "careOnly": bool(diagnosis.get("careOnly", False)),
         "modelKind": diagnosis.get("modelKind"),
+        "gbifOccurrence": gbif_occurrence,
         "market": market
     }
 
