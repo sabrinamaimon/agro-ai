@@ -524,7 +524,14 @@ Because institutional buyers (agricultural agencies, NGOs, MFIs, insurers) pay p
 * **Strict Anti-Bias Trust Rule:** Zero paid pesticide placements—agrochemical companies cannot pay to rank or alter treatment recommendations.
 * **Clean Commercial IP Separation:** The open public demo includes `MangoLeafBD` (`CC BY-NC 3.0`) strictly non-commercially. For commercial deployments, weights retrain cleanly from the **17 leaf + 7 fruit/stem `CC BY 4.0` datasets** only (`tests/cv_eval/train/`).
 
-### 3. Cross-Border Global Readiness
+### 3. Field Validation Protocol & Measurable Pilot KPIs
+Following technical verification on **13,142 held-out field photos** across 26 open datasets and live production API checks, our pre-rollout field pilot with rural smallholder growers and Sub-Assistant Agriculture Officers (SAAOs) is structured around four measurable evaluation metrics:
+* **Zero-Typing Accessibility:** First-pass task completion rate for non-technical growers using Bengali/Banglish voice intake and edge-TTS audio playback without assistance.
+* **Offline Field Reliability:** On-device WebAssembly ONNX latency and successful diagnosis rate in low/zero-connectivity rural plots compared against online Qwen Vision verification.
+* **Spray & Chemical Savings:** Number of unnecessary or rain-washed chemical sprays avoided via the 6-hour Spray Safety Window and DAE-verified organic/PHI guidance.
+* **Fair-Price Transparency:** Frequency of middleman price undercuts flagged against daily TCB OCR benchmarks during harvest sales.
+
+### 4. Cross-Border Global Readiness
 Agriculture across South Asia, Southeast Asia, and East Africa shares identical smallholder bottlenecks (low literacy, climate volatility, pesticide overuse, middleman price cuts). Onkur is **config-driven and cross-border ready**:
 * **Global Weather & Alert Core:** `Open-Meteo`, `MET Norway`, and UK **Hutton Criteria** already operate at any global GPS coordinate.
 * **Plug-and-Play Localization:** Deploying Onkur in **West Bengal / India, Nepal, Myanmar, Vietnam, or Kenya** requires swapping only three decoupled data files/adapters: (1) local language & Edge-TTS voice code, (2) national registered pesticide JSON, and (3) local wholesale price scraper.
