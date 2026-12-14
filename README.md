@@ -34,7 +34,7 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 | 🧠 Own AI models | 🌾 Coverage | 🎯 Test accuracy | 🔔 Early warning | 📴 Offline | 📈 Market prices |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | **Multi-crop weather engine** (Late Blight Hutton, Rice Blast, Early Blight) + **Web Push** | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from government **TCB OCR** |
+| ![2 Own Models](https://img.shields.io/badge/2_ONNX_Models-88%2C000%2B_Photos-059669?style=flat-square)<br/>Trained on **88,000+** Bangladeshi field crop photos | ![Coverage](https://img.shields.io/badge/29_Crops-136_Problems-0284C7?style=flat-square)<br/>**29** crops · **114** leaf & **22** fruit/stem/tuber problems | ![Accuracy](https://img.shields.io/badge/90.5%25_Leaf-93.7%25_Organ-16A34A?style=flat-square)<br/>Cosine-dedup held-out field accuracy | ![Alerts](https://img.shields.io/badge/3_Crop_Engine-Web_Push-EA580C?style=flat-square)<br/>Late Blight, Rice Blast & Early Blight alerts | ![Offline](https://img.shields.io/badge/On--Device_WASM-%240_Cost-7C3AED?style=flat-square)<br/>Diagnosis runs **on the phone**, no internet needed | ![Market](https://img.shields.io/badge/Live_Daily_TCB-OpenCV_OCR-0EA5E9?style=flat-square)<br/>**Auto-updated daily** from government **TCB** |
 
 > [!TIP]
 > ### ⚡ 2-Minute Judge Testing Guide
@@ -177,9 +177,9 @@ flowchart TD
 * **Two image classifiers trained by us** (EfficientNet-B0, exported to ONNX, run on a normal CPU with no paid API):
 
   | Model | Covers | Training photos | Held-out test accuracy |
-  |---|---|---|---|
-  | **Leaf model** | 29 crops, 114 diseases & pests (143 classes) | 67,396 | **90.5%** (9,876 photos) |
-  | **Fruit, stem & tuber model** | potato tuber, tomato / brinjal / guava fruit, rice stem: 22 problems (27 classes) | 20,949 | **93.7%** (3,266 photos) |
+  |---|---|---:|---|
+  | 🌿 **Leaf model** | 29 crops, 114 diseases & pests (143 classes) | 67,396 | ![90.5%](https://img.shields.io/badge/90.5%25_Accuracy-16A34A?style=flat-square) (9,876 photos) |
+  | 🍅 **Fruit, stem & tuber model** | potato tuber, tomato / brinjal / guava fruit, rice stem: 22 problems (27 classes) | 20,949 | ![93.7%](https://img.shields.io/badge/93.7%25_Accuracy-0D9488?style=flat-square) (3,266 photos) |
 
 * The farmer picks the crop, so only that crop's diseases can win and every scan gets one clear answer. The plant part picks the model (*Auto-Detect* runs both).
 * When the model is not confident, a vision model (Groq) looks at the photo too and chooses among that crop's diseases, or rejects them all.
@@ -190,37 +190,37 @@ flowchart TD
 
 <details><summary>Accuracy per crop, leaf model (held-out test split)</summary>
 
-| Crop | Accuracy | Test photos |
-|---|---|---|
-| Mango | 100.0% | 546 |
-| Mung bean | 100.0% | 10 |
-| Potato | 100.0% | 582 |
-| Wheat | 100.0% | 224 |
-| Radish | 99.6% | 243 |
-| Cauliflower | 99.4% | 169 |
-| Lemon | 98.9% | 715 |
-| Pumpkin | 98.8% | 170 |
-| Banana | 98.5% | 134 |
-| Snake gourd | 98.4% | 184 |
-| Chilli | 98.0% | 201 |
-| Tea | 98.0% | 736 |
-| Bottle gourd | 97.9% | 239 |
-| Betel leaf | 97.0% | 236 |
-| Sesame | 96.2% | 26 |
-| Jackfruit | 95.3% | 445 |
-| Cucumber | 93.8% | 276 |
-| Rice | 93.8% | 465 |
-| Okra | 92.6% | 458 |
-| Ridge gourd | 90.1% | 292 |
-| Guava | 87.7% | 65 |
-| Papaya | 85.3% | 482 |
-| Lentil | 84.0% | 798 |
-| Jute | 83.6% | 122 |
-| Bitter gourd | 81.5% | 648 |
-| Maize | 78.2% | 133 |
-| Cabbage | 77.0% | 296 |
-| Tomato | 70.8% | 496 |
-| Brinjal | 64.3% | 485 |
+| Crop | Accuracy | Tier | Test photos |
+|---|---|---:|---:|
+| Mango | **100.0%** | 🟢 Excellent | 546 |
+| Mung bean | **100.0%** | 🟢 Excellent | 10 |
+| Potato | **100.0%** | 🟢 Excellent | 582 |
+| Wheat | **100.0%** | 🟢 Excellent | 224 |
+| Radish | **99.6%** | 🟢 Excellent | 243 |
+| Cauliflower | **99.4%** | 🟢 Excellent | 169 |
+| Lemon | **98.9%** | 🟢 Excellent | 715 |
+| Pumpkin | **98.8%** | 🟢 Excellent | 170 |
+| Banana | **98.5%** | 🟢 Excellent | 134 |
+| Snake gourd | **98.4%** | 🟢 Excellent | 184 |
+| Chilli | **98.0%** | 🟢 Excellent | 201 |
+| Tea | **98.0%** | 🟢 Excellent | 736 |
+| Bottle gourd | **97.9%** | 🟢 Excellent | 239 |
+| Betel leaf | **97.0%** | 🟢 Excellent | 236 |
+| Sesame | **96.2%** | 🟢 Excellent | 26 |
+| Jackfruit | **95.3%** | 🟢 Excellent | 445 |
+| Cucumber | **93.8%** | 🟢 Excellent | 276 |
+| Rice | **93.8%** | 🟢 Excellent | 465 |
+| Okra | **92.6%** | 🟢 Excellent | 458 |
+| Ridge gourd | **90.1%** | 🟢 Excellent | 292 |
+| Guava | **87.7%** | 🟡 Strong | 65 |
+| Papaya | **85.3%** | 🟡 Strong | 482 |
+| Lentil | **84.0%** | 🟡 Strong | 798 |
+| Jute | **83.6%** | 🟡 Strong | 122 |
+| Bitter gourd | **81.5%** | 🟡 Strong | 648 |
+| Maize | **78.2%** | 🟠 Vision Check <90% | 133 |
+| Cabbage | **77.0%** | 🟠 Vision Check <90% | 296 |
+| Tomato | **70.8%** | 🟠 Vision Check <90% | 496 |
+| Brinjal | **64.3%** | 🟠 Vision Check <90% | 485 |
 
 For the crops at the bottom of this list the app asks the vision model to double-check below 90% confidence (60% for the rest).
 
@@ -369,13 +369,13 @@ Thank you to the researchers who published these datasets openly.
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite 8, Lucide icons, html2pdf.js, onnxruntime-web, service worker (offline + notifications), installable web app |
-| Backend | FastAPI, Pydantic v2, SQLAlchemy + SQLite, pywebpush (notifications), edge-tts (Bangla voice) |
-| Own AI models | EfficientNet-B0 (timm, PyTorch) → ONNX, ONNX Runtime on CPU |
-| Hosted AI (Groq) | `openai/gpt-oss-120b` (LLM), `qwen/qwen3.8-27b` (vision check), Whisper (Bangla speech) |
-| Computer vision | OpenCV (lesion area, TCB table reader), scikit-learn (Isolation Forest) |
-| Data sources | Open-Meteo, MET Norway & NASA POWER API (weather, solar & soil telemetry), GBIF API (pathogen registry), TCB (market prices), DAE pesticide list, krishigor.com (medicine prices), BARI / BRRI (fertilizer rates) |
-| Hosting | Vercel (frontend), Render (backend), GitHub Actions (keeps the server awake, runs the alert check) |
+| 🎨 **Frontend** | `React 19`, `Vite 8`, `Lucide icons`, `html2pdf.js`, `onnxruntime-web`, service worker (offline + notifications), installable web app |
+| ⚙️ **Backend** | `FastAPI`, `Pydantic v2`, `SQLAlchemy + SQLite`, `pywebpush` (notifications), `edge-tts` (Bangla voice) |
+| 🧠 **Own AI models** | `EfficientNet-B0` (`timm`, `PyTorch`) → `ONNX`, ONNX Runtime on CPU |
+| ⚡ **Hosted AI (Groq)** | `openai/gpt-oss-120b` (LLM), `qwen/qwen3.8-27b` (vision check), `Whisper` (Bangla speech) |
+| 👁️ **Computer vision** | `OpenCV` (lesion area, TCB table reader), `scikit-learn` (Isolation Forest) |
+| 🛰️ **Science & Data** | `Open-Meteo`, `MET Norway` & **`NASA POWER API`** (weather, solar & soil telemetry), **`GBIF API`** (pathogen registry), `TCB` (market prices), `DAE` pesticide list, `krishigor.com` (medicine prices), `BARI / BRRI` (fertilizer rates) |
+| ☁️ **Hosting** | ![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel) ![Render](https://img.shields.io/badge/Backend-Render-46E3B7?style=flat-square&logo=render) ![GitHub Actions](https://img.shields.io/badge/Automation-GitHub_Actions-2088FF?style=flat-square&logo=githubactions) |
 
 ---
 
@@ -512,18 +512,18 @@ A typical agri-chatbot that sends every photo and voice query to heavyweight com
 
 | Architecture / Serving Tier *(4 scans + 4 chats/mo)* | Monthly Cost / Farmer | 10,000 Farmers / Mo | Gross Margin @ ৳35 ($0.29) B2G Seat |
 |---|---|---|---|
-| **Onkur Hybrid Edge-ONNX + Groq** *(Current Stack)* | **~৳3.0–৳3.5** ($0.03) | ~৳29,850 | **~90% Gross Margin** |
-| **Enterprise SLA Cloud Fallback** *(Non-Groq Commercial Vision/LLM)* | ~৳9.0–৳12.0 ($0.08–$0.10) | ~৳1,05,000 | **~66–74% Gross Margin** |
-| Cloud-Only Frontier Vision API *(Competitor Baseline)* | ~৳18.0–৳25.0+ ($0.15–$0.21) | ~৳2,15,000+ | Compressed margin; no offline mode |
+| 🟢 **Onkur Hybrid Edge-ONNX + Groq** *(Current Stack)* | **~৳3.0–৳3.5** ($0.03) | ~৳29,850 | ![~90% Gross Margin](https://img.shields.io/badge/~90%25_Gross_Margin-10B981?style=flat-square) |
+| 🔵 **Enterprise SLA Cloud Fallback** *(Non-Groq Commercial Vision/LLM)* | ~৳9.0–৳12.0 ($0.08–$0.10) | ~৳1,05,000 | ![~66-74% Margin](https://img.shields.io/badge/66--74%25_Gross_Margin-0284C7?style=flat-square) |
+| 🔴 Cloud-Only Frontier Vision API *(Competitor Baseline)* | ~৳18.0–৳25.0+ ($0.15–$0.21) | ~৳2,15,000+ | ![High COGS](https://img.shields.io/badge/Compressed_Margin_%C2%B7_No_Offline-DC2626?style=flat-square) |
 
 <details><summary>Detailed cost breakdown for Onkur's hybrid stack</summary>
 
 | Cost Component | Cost per Unit | Monthly Cost (1,000 Farmers) | Monthly Cost (10,000 Farmers) |
 |---|---|---|---|
-| On-device leaf/fruit scan (ONNX WASM + OpenCV) | **৳0** ($0.00) | ৳0 | ৳0 |
-| Fallback Qwen Vision (`qwen3.8-27b` on low-confidence) | **~৳0.45** / triggered scan | ~৳1,800 | ~৳18,000 |
-| Voice / Bangla AI Chat (Groq Whisper + `gpt-oss-120b` + Edge-TTS) | **~৳0.22** / query | ~৳880 | ~৳8,800 |
-| Cloud hosting (Render + Vercel + Open-Meteo / MET Norway) | Shared server overhead | ~৳850 | ~৳3,050 |
+| 📱 On-device leaf/fruit scan (ONNX WASM + OpenCV) | ![৳0](https://img.shields.io/badge/%E0%A7%B30.00_GPU-10B981?style=flat-square) | **৳0** | **৳0** |
+| 👁️ Fallback Qwen Vision (`qwen3.8-27b` on low-confidence) | **~৳0.45** / triggered scan | ~৳1,800 | ~৳18,000 |
+| 💬 Voice / Bangla AI Chat (Groq Whisper + `gpt-oss-120b` + Edge-TTS) | **~৳0.22** / query | ~৳880 | ~৳8,800 |
+| ☁️ Cloud hosting (Render + Vercel + Open-Meteo / MET Norway) | Shared server overhead | ~৳850 | ~৳3,050 |
 | **Total Operating Cost** | — | **~৳3,530 (৳3.5 / farmer)** | **~৳29,850 (৳3.0 / farmer)** |
 
 </details>
@@ -533,9 +533,9 @@ Because institutional buyers (agricultural agencies, NGOs, MFIs, insurers) pay p
 
 | Revenue Stream | Buyer | Projected Pricing | Value Delivered |
 |---|---|---|---|
-| **Regional Extension & Outbreak License** | NGOs, DAE Projects, Agri-Enterprises | **৳35 / farmer / mo** *($0.29 USD)* | Union-level Hutton blight alerts, SAAO triage analytics, Bengali crop advisory |
-| **Crop Passport Verification API** | MFIs, Agri-Banks, Crop Insurers | **৳15 / verified passport** | Tamper-evident QR inspection record, spray/PHI compliance, loss-risk data for underwriting |
-| **Cross-Border White-Label SaaS** | Regional Ministries / Co-ops | **$1,500–$3,000 / region / mo** | Localized language voice, national registered pesticide table & market scraper |
+| 🌱 **Regional Extension & Outbreak License** | NGOs, DAE Projects, Agri-Enterprises | ![৳35/mo](https://img.shields.io/badge/%E0%A7%B335_%2F_Farmer_%2F_Mo-059669?style=flat-square) *($0.29 USD)* | Union-level multi-crop alerts, SAAO triage analytics, Bengali crop advisory |
+| 📄 **Crop Passport Verification API** | MFIs, Agri-Banks, Crop Insurers | ![৳15/passport](https://img.shields.io/badge/%E0%A7%B315_%2F_Passport-2563EB?style=flat-square) | Tamper-evident QR inspection record, spray/PHI compliance, loss-risk data for underwriting |
+| 🌍 **Cross-Border White-Label SaaS** | Regional Ministries / Co-ops | ![$1.5k-$3k/mo](https://img.shields.io/badge/%241.5k--%243k_%2F_Region_%2F_Mo-7C3AED?style=flat-square) | Localized language voice, national registered pesticide table & market scraper |
 
 * **Projected Profitability Benchmark:** Sponsoring a cohort of **50,000 smallholder farmers** at ৳35/farmer/month yields **৳17.5 lakh (~$14,500 USD) MRR** against ~৳1.5–৳5.5 lakh total serving cost (across both Groq and commercial enterprise LLM SLAs), leaving **>70–90% gross margin** to fund local agronomy validation and platform expansion.
 * **Market Scale & GTM Fit:** Bangladesh alone has **1.65 crore+ (16.5M+) farm households** supported by ~14,000+ field extension officers (SAAOs), starting with high-value winter crops (potato, tomato, rice) in Bogura, Rangpur, and Rajshahi belts.
@@ -592,12 +592,12 @@ Onkur is intentionally structured so **NRB AI researchers, diaspora agronomists,
 
 ## 👥 Team Gray Metrics
 
-| Member | Role |
-|---|---|
-| **Sabrina Maimon Mihiya** | Team Lead, Product Architect & Frontend Engineer |
-| **Md. Shifat Reza** | AI Systems & Full-Stack Engineer |
-| **Muntakim Fuad Mahi** | Agronomic Logic & Research |
-| **Sadia Binte Alam** | UI/UX & Product Design |
+| Member | Focus Badge | Role |
+|---|---|---|
+| **Sabrina Maimon Mihiya** | ![Team Lead](https://img.shields.io/badge/Team_Lead_%26_Architecture-10B981?style=flat-square) | Product Architect & Frontend Engineer |
+| **Md. Shifat Reza** | ![AI & Full-Stack](https://img.shields.io/badge/AI_Systems_%26_Full--Stack-0284C7?style=flat-square) | Computer Vision, LLM Pipelines & Full-Stack Engineer |
+| **Muntakim Fuad Mahi** | ![Agronomy](https://img.shields.io/badge/Agronomic_Research-D97706?style=flat-square) | Agronomic Logic & DAE Dataset Research |
+| **Sadia Binte Alam** | ![UI/UX](https://img.shields.io/badge/UI%2FUX_%26_Design-7C3AED?style=flat-square) | UI/UX Architecture & Product Design |
 
 ---
 
