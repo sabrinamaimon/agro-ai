@@ -19,6 +19,20 @@ export const processVoiceIntake = async (transcript, language = 'bn', gpsLocatio
   return response.data;
 };
 
+export const transcribeVoiceAudio = async (audioBlob, language = 'bn', gpsLocation = null) => {
+  const formData = new FormData();
+  formData.append('audio_file', audioBlob, 'voice_query.webm');
+  formData.append('language', language);
+  const gps_location = (gpsLocation?.areaName && !gpsLocation.areaName.includes('°'))
+    ? gpsLocation.areaName
+    : (gpsLocation?.district ? `${gpsLocation.district} অঞ্চল` : (gpsLocation ? 'বাংলাদেশ' : 'বাংলাদেশ'));
+  formData.append('gps_location', gps_location);
+  const response = await api.post('/api/intake-voice', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+  return response.data;
+};
+
 export const diagnoseCropImage = async (imageFile, sampleId = null, cropType = null, union = 'Rangpur Sadar', language = 'bn', plantPart = 'leaf') => {
   const formData = new FormData();
   if (imageFile) {
