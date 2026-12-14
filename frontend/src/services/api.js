@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://agro-ai-backend-5uto.onrender.com';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://agro-ai-backend-5uto.onrender.com';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -76,5 +76,10 @@ export const requestAudioTTS = async (text, language = 'bn') => {
 
 export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null) => {
   const response = await api.post('/api/agro-chat', { prompt, language, location });
+  return response.data;
+};
+
+export const generateCropPassport = async (payload) => {
+  const response = await api.post('/api/generate-passport', payload);
   return response.data;
 };
