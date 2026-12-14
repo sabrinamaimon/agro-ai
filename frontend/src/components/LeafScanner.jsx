@@ -1,47 +1,147 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Upload, AlertTriangle, ShieldCheck, CheckCircle2, Image as ImageIcon, 
-  RefreshCw, ArrowRight, Eye, Trash2, Search, SlidersHorizontal, 
-  Leaf, FlaskConical, CloudRain, AlertCircle, WifiOff, Download, Loader2
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Upload,
+  Camera,
+  CheckCircle2,
+  RefreshCw,
+  ArrowRight,
+  Eye,
+  Trash2,
+  Search,
+  Leaf,
+  FlaskConical,
+  CloudRain,
+  FileText,
+  ShieldAlert,
+  Info,
+  XCircle,
+  WifiOff,
+  Download,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import { diagnoseCropImage } from '../services/api';
 import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
-import { BANGLADESH_CROPS, CROP_CATEGORIES } from '../data/bangladeshCrops';
 import MedicinePriceReport from './MedicinePriceReport';
+import { BANGLADESH_CROPS } from '../data/bangladeshCrops';
 
-const POPULAR_CROPS = [
-  { id: 'rice', nameBn: 'ধান', nameEn: 'Rice (ধান)', category: 'cereal', icon: '🌾' },
-  { id: 'potato', nameBn: 'আলু', nameEn: 'Potato (আলু)', category: 'vegetable', icon: '🥔' },
-  { id: 'tomato', nameBn: 'টমেটো', nameEn: 'Tomato (টমেটো)', category: 'vegetable', icon: '🍅' },
-  { id: 'brinjal', nameBn: 'বেগুন', nameEn: 'Brinjal (বেগুন)', category: 'vegetable', icon: '🍆' },
-  { id: 'chilli', nameBn: 'মরিচ', nameEn: 'Chilli (মরিচ)', category: 'vegetable', icon: '🌶️' },
-  { id: 'mango', nameBn: 'আম', nameEn: 'Mango (আম)', category: 'fruit', icon: '🥭' }
-];
+const POPULAR_CROP_IDS = ['rice', 'potato', 'tomato', 'brinjal', 'chilli', 'mango'];
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 
-export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagnosisComplete }) {
-  // Enforced flow states:
-  // Step 1: Upload photo first
+const PLANT_PART_LABELS = {
+  leaf: { bn: 'পাতা', en: 'Leaf / Foliage' },
+  fruit: { bn: 'ফল ও কন্দ', en: 'Fruit / Tuber' },
+  stem: { bn: 'কাণ্ড ও ডাল', en: 'Stem & Trunk' },
+  root: { bn: 'গোড়া ও মূল', en: 'Root & Collar' },
+  auto: { bn: 'স্বয়ংক্রিয় শনাক্তকরণ', en: 'Auto-Detect' }
+};
+
+function toBengaliDigits(value) {
+  if (value === null || value === undefined) return '';
+  const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(value).replace(/\d/g, (d) => digits[parseInt(d, 10)]);
+}
+
+function cleanDiseaseName(rawName) {
+  if (!rawName || typeof rawName !== 'string') return '';
+  let text = rawName.trim().replace(/\s+/g, ' ');
+  // Collapse adjacent identical parenthetical tokens like "Late Blight (Late Blight)"
+  text = text.replace(/\(([^()]+)\)\s*\(\1\)/gi, '($1)');
+  // Flatten nested outer parentheses like "বাংলা নাম (English Name (Latin sp.))" -> "বাংলা নাম — English Name (Latin sp.)"
+  const nestedMatch = text.match(/^(.+?)\s*\(([^()]*\([^()]+\)[^()]*)\)$/);
+  if (nestedMatch) {
+    text = `${nestedMatch[1].trim()} — ${nestedMatch[2].trim()}`;
+  }
+  // Collapse repeated outer-inner identical text inside a single parenthetical like "Rice Blast (Rice Blast)"
+  const dupMatch = text.match(/^(.+?)\s*\(([^()]+)\)$/);
+  if (dupMatch && dupMatch[1].trim().toLowerCase() === dupMatch[2].trim().toLowerCase()) {
+    text = dupMatch[1].trim();
+  }
+  return text;
+}
+
+function parseActionPoints(rawText) {
+  if (!rawText || typeof rawText !== 'string') return [];
+  return rawText
+    .split(/\r?\n+/)
+    .map((line) => line.replace(/^[•\-*\u2022]+\s*/, '').trim())
+    .filter(Boolean);
+}
+
+function matchBangladeshCrop(rawCropText) {
+  if (!rawCropText || typeof rawCropText !== 'string') return null;
+  const lower = rawCropText.toLowerCase().trim();
+  return BANGLADESH_CROPS.find((c) =>
+    c.id === lower ||
+    c.nameBn === rawCropText.trim() ||
+    c.nameEn.toLowerCase() === lower ||
+    lower.includes(c.id) ||
+    rawCropText.includes(c.nameBn) ||
+    lower.includes(c.nameEn.toLowerCase())
+  ) || null;
+}
+
+function inferReportLanguage(dx) {
+  if (!dx || typeof dx !== 'object') return null;
+  if (dx.reportLanguage === 'bn' || dx.reportLanguage === 'en') {
+    return dx.reportLanguage;
+  }
+  const sampleText = [dx.description, dx.sprayAdvice, dx.organicRemedy, dx.chemicalRemedy, dx.root_cause]
+    .filter(Boolean)
+    .join(' ');
+  if (/[\u0980-\u09FF]/.test(sampleText)) return 'bn';
+  if (sampleText.trim()) return 'en';
+  return null;
+}
+
+async function resolveUploadFile(fileObj, fallbackDataUrl) {
+  if (fileObj) return fileObj;
+  if (!fallbackDataUrl) return null;
+  const resp = await fetch(fallbackDataUrl);
+  const blob = await resp.blob();
+  return new File([blob], 'specimen.jpg', { type: blob.type || 'image/jpeg' });
+}
+
+export default function LeafScanner({
+  language = 'bn',
+  intakeCrop,
+  intakeUnion,
+  initialDiagnosis = null,
+  onDiagnosisComplete,
+  setActiveTab
+}) {
+  const popularCrops = useMemo(
+    () => POPULAR_CROP_IDS.map((id) => BANGLADESH_CROPS.find((c) => c.id === id)).filter(Boolean),
+    []
+  );
+
+  // Image upload state (with safe ObjectURL lifecycle)
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [imageFileName, setImageFileName] = useState('');
-  const [imageFileSize, setImageFileSize] = useState('');
+  const [imageFileSizeMb, setImageFileSizeMb] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
 
-  // Step 2: Crop Category (Cereals, Vegetables, Spices, Fruits, Betel, Oilseeds & Pulses, Cash & Plantation)
+  const previewUrlRef = useRef(null);
+  const galleryInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  // Single canonical crop & organ state
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedCropId, setSelectedCropId] = useState(null);
+  const [selectedPart, setSelectedPart] = useState(null);
+  const [syncedIntakeCrop, setSyncedIntakeCrop] = useState(null);
 
-  // Step 3: Target Crop (Filtered strictly by selectedCategory)
-  const [selectedCrop, setSelectedCrop] = useState(null);
-
-  // Step 4: Plant Part / Organ (Leaf, Fruit, Stem, Root, Auto)
-  const [selectedPart, setSelectedPart] = useState('leaf');
-
-  // Diagnostics & Status
+  // Diagnostics, loading & error state (restores session diagnosis if navigating back)
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-  const [diagnosisResult, setDiagnosisResult] = useState(null);
+  const [errorState, setErrorState] = useState(null);
+  const [diagnosisResult, setDiagnosisResult] = useState(initialDiagnosis);
+  const [reportLanguage, setReportLanguage] = useState(() => inferReportLanguage(initialDiagnosis));
   // Offline scanning: true once the models and result cards are saved on the phone
   const [offlineOk, setOfflineOk] = useState(false);
   const [downloadingOffline, setDownloadingOffline] = useState(false);
@@ -50,89 +150,201 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
     let alive = true;
     const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
     check();
-    window.addEventListener('onkur-offline-ready', check);   // main.jsx saves the files in the background
-    return () => { alive = false; window.removeEventListener('onkur-offline-ready', check); };
+    window.addEventListener('onkur-offline-ready', check);
+    return () => {
+      alive = false;
+      window.removeEventListener('onkur-offline-ready', check);
+    };
   }, []);
 
-  // Sync if intakeCrop changes from Voice Intake (Task 1)
+  const selectedCropObj = useMemo(
+    () => BANGLADESH_CROPS.find((c) => c.id === selectedCropId) || null,
+    [selectedCropId]
+  );
+
+  const selectedCropFormatted = useMemo(
+    () => (selectedCropObj ? `${selectedCropObj.nameEn} (${selectedCropObj.nameBn})` : null),
+    [selectedCropObj]
+  );
+
+  // Sync incoming crop hint from AI Chat / Voice Intake once without fighting user edits
   useEffect(() => {
-    if (intakeCrop && !selectedCrop) {
-      const lower = intakeCrop.toLowerCase().trim();
-      const matched = BANGLADESH_CROPS.find(c => 
-        c.id === lower || 
-        c.nameBn === intakeCrop || 
-        c.nameEn.toLowerCase() === lower ||
-        lower.includes(c.id) ||
-        lower.includes(c.nameBn)
-      );
-      if (matched) {
+    if (!intakeCrop || intakeCrop === syncedIntakeCrop || selectedCropId) return;
+    const matched = matchBangladeshCrop(intakeCrop);
+    if (matched) {
+      const t = setTimeout(() => {
         setSelectedCategory(matched.category);
-        setSelectedCrop(`${matched.nameEn} (${matched.nameBn})`);
-      }
+        setSelectedCropId(matched.id);
+        setSyncedIntakeCrop(intakeCrop);
+      }, 0);
+      return () => clearTimeout(t);
     }
-  }, [intakeCrop]);
+    return undefined;
+  }, [intakeCrop, syncedIntakeCrop, selectedCropId]);
 
-  // Handle Category Change -> Reset crop and diagnosis
-  const handleCategoryChange = (catId) => {
-    setSelectedCategory(catId);
-    setSelectedCrop(null); // Reset crop when category changes
-    setDiagnosisResult(null);
-  };
+  const revokeCurrentPreview = useCallback(() => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  }, []);
 
-  const toBengaliDigits = (num) => {
-    if (num === null || num === undefined) return '';
-    const bengaliDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-    return num.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d, 10)]);
-  };
+  // Revoke any leftover ObjectURL when unmounting
+  useEffect(() => {
+    return () => {
+      revokeCurrentPreview();
+    };
+  }, [revokeCurrentPreview]);
 
-  // Handle Photo Selection (Does NOT auto-run analysis)
-  const handleImageSelect = (e) => {
-    const file = e.target.files[0];
+  const formatNumber = useCallback(
+    (val) => (language === 'bn' ? toBengaliDigits(val) : String(val ?? '')),
+    [language]
+  );
+
+  const validateAndApplyFile = useCallback((file) => {
     if (!file) return;
-    setErrorMessage(null);
+
+    const hasValidMime = file.type && ALLOWED_MIME_TYPES.has(file.type.toLowerCase());
+    const hasValidExt = file.name && ALLOWED_EXTENSIONS.test(file.name);
+
+    if (!hasValidMime && !hasValidExt) {
+      setErrorState({
+        type: 'invalid_file',
+        titleBn: 'অসমর্থিত ফাইল ফরম্যাট',
+        titleEn: 'Unsupported File Format',
+        messageBn: 'শুধুমাত্র JPG, JPEG, PNG বা WEBP ছবি আপলোড করা যাবে। অনুগ্রহ করে ফসলের একটি স্পষ্ট ছবি নির্বাচন করুন।',
+        messageEn: 'Only JPG, JPEG, PNG, or WEBP image files are accepted. Please select a valid plant photo.'
+      });
+      return;
+    }
+
+    if (file.size <= 0) {
+      setErrorState({
+        type: 'invalid_file',
+        titleBn: 'খালি বা ত্রুটিপূর্ণ ছবি',
+        titleEn: 'Empty or Corrupted Image',
+        messageBn: 'নির্বাচিত ফাইলটি পড়া যাচ্ছে না। অনুগ্রহ করে অন্য একটি স্পষ্ট ছবি নির্বাচন করুন।',
+        messageEn: 'The selected image file is empty. Please choose another clear photo.'
+      });
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setErrorState({
+        type: 'invalid_file',
+        titleBn: 'ছবির আকার ১০ মেগাবাইটের বেশি',
+        titleEn: 'Image Exceeds 10 MB Limit',
+        messageBn: 'দয়া করে ১০ মেগাবাইটের কম আকারের একটি ছবি আপলোড করুন।',
+        messageEn: 'Please upload an image smaller than 10 MB.'
+      });
+      return;
+    }
+
+    revokeCurrentPreview();
+    const nextUrl = URL.createObjectURL(file);
+    previewUrlRef.current = nextUrl;
+
+    setErrorState(null);
+    setDiagnosisResult(null);
     setSelectedImage(file);
-    setImageFileName(file.name);
-    setImageFileSize(`${(file.size / (1024 * 1024)).toFixed(2)} MB`);
-    setPreviewUrl(URL.createObjectURL(file));
+    setPreviewUrl(nextUrl);
+    setImageFileName(file.name || 'crop_specimen.jpg');
+    setImageFileSizeMb((file.size / (1024 * 1024)).toFixed(2));
+  }, [revokeCurrentPreview]);
+
+  const handleFileInputChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) {
+      validateAndApplyFile(file);
+    }
   };
 
-  // Remove uploaded image
-  const handleClearImage = (e) => {
+  const handleDrop = (e) => {
+    e.preventDefault();
     e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      validateAndApplyFile(file);
+    }
+  };
+
+  const handleClearImage = () => {
+    revokeCurrentPreview();
     setSelectedImage(null);
     setPreviewUrl(null);
     setImageFileName('');
-    setImageFileSize('');
+    setImageFileSizeMb('');
+    setDiagnosisResult(null);
+    setReportLanguage(null);
+    setErrorState(null);
+  };
+
+  const handleCategoryChange = (catId) => {
+    setSelectedCategory(catId);
+    if (selectedCropObj && catId && selectedCropObj.category !== catId) {
+      setSelectedCropId(null);
+    }
+    if (!catId) {
+      setSelectedCropId(null);
+    }
     setDiagnosisResult(null);
   };
 
-  // Streamlined 1-Click Validation: Photo is the only strict requirement!
-  // A photo and the crop are both needed: the crop decides which diseases can be named
-  const isFormValid = Boolean(previewUrl && selectedCrop);
-
-  // Quick 1-click crop select helper
-  const handleQuickCropSelect = (popCrop) => {
-    setSelectedCategory(popCrop.category);
-    setSelectedCrop(popCrop.nameEn);
+  const handleCropSelect = (_formatted, cropObj) => {
+    if (!cropObj) {
+      setSelectedCropId(null);
+      setDiagnosisResult(null);
+      return;
+    }
+    setSelectedCategory(cropObj.category);
+    setSelectedCropId(cropObj.id);
     setDiagnosisResult(null);
   };
 
-  // Run Diagnosis when user clicks the active search button
-  const handleRunSearch = async () => {
-    if (!isFormValid || loading) return;
+  const handleQuickCropSelect = (cropObj) => {
+    if (selectedCropId === cropObj.id) {
+      setSelectedCropId(null);
+    } else {
+      setSelectedCategory(cropObj.category);
+      setSelectedCropId(cropObj.id);
+    }
+    setDiagnosisResult(null);
+  };
+
+  const isFormValid = Boolean(selectedImage && previewUrl);
+  const canRegenerateReport = Boolean(selectedImage || diagnosisResult?.image);
+
+  const handleRunSearch = async (overrideLanguage) => {
+    const targetLang = typeof overrideLanguage === 'string' && (overrideLanguage === 'bn' || overrideLanguage === 'en')
+      ? overrideLanguage
+      : language;
+    const uploadSource = selectedImage || diagnosisResult?.image;
+    if (!uploadSource || loading) return;
+
+    const matchedFromExisting = !selectedCropFormatted && diagnosisResult?.cropType
+      ? matchBangladeshCrop(diagnosisResult.cropType)
+      : null;
+    const existingCropParam = matchedFromExisting
+      ? `${matchedFromExisting.nameEn} (${matchedFromExisting.nameBn})`
+      : (diagnosisResult?.cropType || null);
 
     setLoading(true);
-    setErrorMessage(null);
+    setErrorState(null);
     try {
+      const fileToSend = await resolveUploadFile(selectedImage, diagnosisResult?.image);
+      if (!fileToSend) return;
+
       const unionParam = intakeUnion || 'বাংলাদেশ';
-      const effectiveCrop = selectedCrop;
+      const effectiveCrop = selectedCropFormatted || existingCropParam || 'Auto-Detect';
       const effectivePart = selectedPart || 'auto';
 
       // Online: the server (our models + vision AI + weather). No internet, or the server cannot be
       // reached: our models run on the phone instead, for the crops and parts they cover.
       let result = null;
-      const offline = async () => {
-        const r = await diagnoseOffline(selectedImage, effectiveCrop, effectivePart, language).catch((e) => {
+      const runOfflineFallback = async () => {
+        const r = await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch((e) => {
           console.warn('Offline diagnosis failed:', e);
           return null;
         });
@@ -143,301 +355,520 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
         }
         return r;
       };
-      if (!navigator.onLine) {
-        result = await offline();
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        result = await runOfflineFallback();
       } else {
         try {
           result = await diagnoseCropImage(
-            selectedImage, 
-            null, 
-            effectiveCrop, 
-            unionParam, 
-            language, 
+            fileToSend,
+            null,
+            effectiveCrop,
+            unionParam,
+            targetLang,
             effectivePart
           );
         } catch (err) {
-          if (err.response) throw err;      // the server answered with an error: not a connection problem
-          result = await offline();
+          if (err?.response) throw err;
+          result = await runOfflineFallback();
         }
       }
-      setDiagnosisResult(result);
-      if (onDiagnosisComplete) onDiagnosisComplete(result);
+
+      if (!result || typeof result !== 'object' || (!result.name && !result.id && !result.isHealthy)) {
+        setErrorState({
+          type: 'invalid_response',
+          titleBn: 'বিশ্লেষণ ফলাফল অসম্পূর্ণ',
+          titleEn: 'Incomplete Diagnostic Response',
+          messageBn: 'সার্ভার থেকে সঠিক ফলাফল পাওয়া যায়নি। দয়া করে আবার চেষ্টা করুন।',
+          messageEn: 'The server returned an unexpected response. Please try analyzing the photo again.'
+        });
+        return;
+      }
+
+      const enrichedResult = { ...result, reportLanguage: targetLang };
+      setDiagnosisResult(enrichedResult);
+      setReportLanguage(targetLang);
+      if (onDiagnosisComplete) {
+        onDiagnosisComplete(enrichedResult);
+      }
     } catch (err) {
       console.error('Diagnosis failed:', err);
-      setErrorMessage(err.offlineUnsupported
-        ? (language === 'bn'
-          ? 'ইন্টারনেট সংযোগ নেই। ইন্টারনেট ছাড়া শুধু অঙ্কুরের মডেলের ফসলগুলোর রোগ নির্ণয় করা যায়, আর তার জন্য আগে একবার ইন্টারনেটসহ সাইটটি খুলে রাখতে হয়। ইন্টারনেট পেলে আবার চেষ্টা করুন।'
-          : 'No internet connection. Without internet only the crops in ONKUR\'s own models can be diagnosed, and the site must have been opened once with internet first. Please try again when you are online.')
-        : (language === 'bn' 
-          ? 'রোগ বিশ্লেষণে সমস্যা হয়েছে। দয়া করে সার্ভার কানেকশন চেক করে পুনরায় চেষ্টা করুন।' 
-          : 'Diagnosis failed. Please check connection and retry.'));
+      const isTimeout = err?.code === 'ECONNABORTED' || String(err?.message || '').toLowerCase().includes('timeout');
+      const isNetwork = err?.code === 'ERR_NETWORK' || !err?.response;
+
+      if (err?.offlineUnsupported) {
+        setErrorState({
+          type: 'offline_unsupported',
+          titleBn: 'ইন্টারনেট ছাড়া এই স্ক্যান করা সম্ভব হয়নি',
+          titleEn: 'Offline Diagnosis Unavailable for This Selection',
+          messageBn: !selectedCropFormatted && !existingCropParam
+            ? 'ইন্টারনেট সংযোগ নেই। ২য় ধাপে অঙ্কুরের মডেলের ফসল বেছে নিয়ে (যেমন ধান, আলু, মরিচ, গম, আম) চেষ্টা করুন — এবং প্রথমবার ইন্টারনেট থাকা অবস্থায় অফলাইন মডেল ডাউনলোড করা থাকতে হবে।'
+            : 'ইন্টারনেট সংযোগ নেই। ইন্টারনেট ছাড়া শুধু অঙ্কুরের মডেলের ফসলগুলোর রোগ নির্ণয় করা যায়, আর তার জন্য আগে একবার ইন্টারনেটসহ সাইটটি খুলে বা অফলাইন মডেল ডাউনলোড করে রাখতে হয়। ইন্টারনেট পেলে আবার চেষ্টা করুন।',
+          messageEn: !selectedCropFormatted && !existingCropParam
+            ? 'No internet connection. Select a supported crop in Step 2 for on-device offline detection (after downloading offline models once while online), or reconnect to the internet.'
+            : 'No internet connection. Without internet only the crops in ONKUR\'s own models can be diagnosed, and offline files must be downloaded once while online. Please try again when you are online.'
+        });
+      } else if (isTimeout) {
+        setErrorState({
+          type: 'timeout',
+          titleBn: 'বিশ্লেষণে স্বাভাবিকের চেয়ে বেশি সময় লাগছে',
+          titleEn: 'Diagnosis Request Timed Out',
+          messageBn: 'ছবি বিশ্লেষণে সার্ভার সাড়া দিতে দেরি করছে। অনুগ্রহ করে ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+          messageEn: 'The analysis request timed out. Please check your connection and tap Retry.'
+        });
+      } else if (isNetwork) {
+        setErrorState({
+          type: 'network',
+          titleBn: 'সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি',
+          titleEn: 'Network or Server Unavailable',
+          messageBn: 'ডায়াগনস্টিক সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট চালু আছে কিনা দেখে পুনরায় চেষ্টা করুন।',
+          messageEn: 'Could not reach the diagnostic server. Please verify your internet connection and retry.'
+        });
+      } else {
+        setErrorState({
+          type: 'server',
+          titleBn: 'রোগ বিশ্লেষণ সম্পন্ন করা যায়নি',
+          titleEn: 'Diagnosis Failed',
+          messageBn: 'ছবিটি বিশ্লেষণের সময় ত্রুটি ঘটেছে। দয়া করে স্পষ্ট একটি ছবি দিয়ে আবার চেষ্টা করুন।',
+          messageEn: 'An error occurred while examining this photo. Please retry or try a clearer image.'
+        });
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const getSeverityBadge = (severity) => {
-    const s = severity?.toLowerCase();
-    if (s === 'healthy') {
-      return { class: 'severity-healthy', labelBn: 'সুস্থ (Healthy)', labelEn: 'Healthy' };
-    } else if (s === 'mild') {
-      return { class: 'severity-mild', labelBn: 'হালকা (Mild)', labelEn: 'Mild' };
-    } else if (s === 'moderate') {
-      return { class: 'severity-moderate', labelBn: 'মাঝারি (Moderate)', labelEn: 'Moderate' };
-    } else if (s === 'severe') {
-      return { class: 'severity-severe', labelBn: 'তীব্র (Severe)', labelEn: 'Severe' };
-    } else {
-      return { class: 'severity-critical', labelBn: 'মারাত্মক (Critical)', labelEn: 'Critical' };
+    const s = severity?.toLowerCase() || '';
+    if (s.includes('healthy')) {
+      return { className: 'severity-healthy', labelBn: 'সুস্থ', labelEn: 'Healthy' };
     }
+    if (s.includes('mild')) {
+      return { className: 'severity-mild', labelBn: 'হালকা মাত্রা', labelEn: 'Mild' };
+    }
+    if (s.includes('moderate')) {
+      return { className: 'severity-moderate', labelBn: 'মাঝারি মাত্রা', labelEn: 'Moderate' };
+    }
+    if (s.includes('severe')) {
+      return { className: 'severity-severe', labelBn: 'তীব্র মাত্রা', labelEn: 'Severe' };
+    }
+    if (s.includes('critical')) {
+      return { className: 'severity-critical', labelBn: 'মারাত্মক ঝুঁকি', labelEn: 'Critical' };
+    }
+    return severity
+      ? { className: 'severity-moderate', labelBn: severity, labelEn: severity }
+      : null;
   };
+
+  // Resolve model candidate similarity score ONLY if returned by backend
+  const resolvedSimilarityScore = useMemo(() => {
+    if (!diagnosisResult) return null;
+    const topCandidate = Array.isArray(diagnosisResult.possibleDiseases)
+      ? diagnosisResult.possibleDiseases[0]
+      : null;
+    if (topCandidate && typeof topCandidate.confidence === 'number') {
+      const pct = topCandidate.confidence <= 1
+        ? Math.round(topCandidate.confidence * 100)
+        : Math.round(topCandidate.confidence);
+      return { value: pct, source: topCandidate.source || 'model' };
+    }
+    if (typeof diagnosisResult.confidence === 'number') {
+      const pct = diagnosisResult.confidence <= 1
+        ? Math.round(diagnosisResult.confidence * 100)
+        : Math.round(diagnosisResult.confidence);
+      return { value: pct, source: 'model' };
+    }
+    return null;
+  }, [diagnosisResult]);
+
+  const activeReportLang = useMemo(
+    () => reportLanguage || inferReportLanguage(diagnosisResult) || language,
+    [reportLanguage, diagnosisResult, language]
+  );
+
+  const otherReportLang = activeReportLang === 'bn' ? 'en' : 'bn';
+  const hasLanguageMismatch = Boolean(diagnosisResult && activeReportLang !== language);
+
+  const isUncertainDiagnosis = Boolean(
+    diagnosisResult &&
+    (
+      diagnosisResult.inDatabase === false ||
+      !diagnosisResult.name ||
+      (resolvedSimilarityScore && resolvedSimilarityScore.value < 35)
+    )
+  );
+
+  const organicPoints = useMemo(
+    () => parseActionPoints(diagnosisResult?.organicRemedy),
+    [diagnosisResult]
+  );
+
+  const chemicalPoints = useMemo(
+    () => parseActionPoints(diagnosisResult?.chemicalRemedy),
+    [diagnosisResult]
+  );
+
+  const localizedCropDisplay = useMemo(() => {
+    const raw = diagnosisResult?.cropType;
+    const matched = raw ? matchBangladeshCrop(raw) : selectedCropObj;
+    if (matched) {
+      return language === 'bn'
+        ? `${matched.nameBn} (${matched.nameEn})`
+        : `${matched.nameEn} (${matched.nameBn})`;
+    }
+    if (raw) return raw;
+    return language === 'bn' ? 'স্বয়ংক্রিয়ভাবে নির্ধারিত' : 'Auto-Detected';
+  }, [diagnosisResult, selectedCropObj, language]);
+
+  const localizedPartDisplay = useMemo(() => {
+    const rawPart = diagnosisResult?.plantPart;
+    if (rawPart) {
+      const lower = String(rawPart).toLowerCase();
+      if (lower.includes('leaf') || lower.includes('পাতা')) {
+        return language === 'bn' ? PLANT_PART_LABELS.leaf.bn : PLANT_PART_LABELS.leaf.en;
+      }
+      if (lower.includes('fruit') || lower.includes('tuber') || lower.includes('ফল')) {
+        return language === 'bn' ? PLANT_PART_LABELS.fruit.bn : PLANT_PART_LABELS.fruit.en;
+      }
+      if (lower.includes('stem') || lower.includes('কাণ্ড')) {
+        return language === 'bn' ? PLANT_PART_LABELS.stem.bn : PLANT_PART_LABELS.stem.en;
+      }
+      if (lower.includes('root') || lower.includes('মূল') || lower.includes('গোড়া')) {
+        return language === 'bn' ? PLANT_PART_LABELS.root.bn : PLANT_PART_LABELS.root.en;
+      }
+      return rawPart;
+    }
+    if (selectedPart && PLANT_PART_LABELS[selectedPart]) {
+      return language === 'bn' ? PLANT_PART_LABELS[selectedPart].bn : PLANT_PART_LABELS[selectedPart].en;
+    }
+    return language === 'bn' ? 'স্বয়ংক্রিয়ভাবে নির্ধারিত' : 'Auto-Detected';
+  }, [diagnosisResult, selectedPart, language]);
 
   return (
     <div className="card task-card scanner-premium-card">
-      {/* Production-Grade Clean Header */}
-      <div className="card-header border-b pb-3">
-        <h2>{language === 'bn' ? 'ফসলের রোগ নির্ণয়' : 'Crop Disease Diagnosis'}</h2>
+      {/* Page Header */}
+      <div className="card-header ws-scanner-header">
+        <h2>{language === 'bn' ? 'ফসলের রোগ নির্ণয় ও পরামর্শ' : 'Crop Disease Diagnosis'}</h2>
         <p className="card-desc">
-          {language === 'bn' 
-            ? 'আক্রান্ত উদ্ভিদাংশের ছবি ও বিবরণ প্রদান করে সঠিক রোগ ও বিজ্ঞানসম্মত প্রতিকার জানুন' 
-            : 'Upload affected plant photo and specify crop details for accurate disease diagnosis and treatment plan'}
+          {language === 'bn'
+            ? 'আক্রান্ত পাতা, ফল, কাণ্ড বা গাছের স্পষ্ট ছবি আপলোড করে রোগ শনাক্তকরণ ও সঠিক কৃষি পরামর্শ পান।'
+            : 'Upload a clear photo of the affected leaf, fruit, stem, or root to receive structured agricultural diagnosis and guidance.'}
         </p>
       </div>
 
-      {/* Main Sequential Workflow Container */}
-      <div className="scanner-workflow-flow mt-4">
+      {/* Diagnostic Workflow Checklist Summary */}
+      <div className="scanner-workflow-flow">
 
-        {/* STEP 1: Upload Photo First */}
-        <div className="workflow-step-box">
+        {/* STEP 1: Required Photo Upload */}
+        <section className="workflow-step-box" aria-labelledby="scanner-step-1-heading">
           <div className="step-header">
-            <div className={`step-circle ${previewUrl ? 'completed' : 'active'}`}>
-              {previewUrl ? <CheckCircle2 size={16} /> : (language === 'bn' ? '১' : '1')}
+            <div className={`step-circle ${previewUrl ? 'completed' : 'active'}`} aria-hidden="true">
+              {previewUrl ? <CheckCircle2 size={16} /> : formatNumber(1)}
             </div>
             <div className="step-title-group">
-              <h3 className="step-heading">
-                {language === 'bn' ? '১ম ধাপ: আক্রান্ত উদ্ভিদাংশের ছবি আপলোড করুন' : 'Step 1: Upload Plant Photo'}
-              </h3>
+              <div className="step-title-row">
+                <h3 id="scanner-step-1-heading" className="step-heading">
+                  {language === 'bn' ? '১ম ধাপ: আক্রান্ত উদ্ভিদাংশের ছবি দিন' : 'Step 1: Upload Affected Plant Photo'}
+                </h3>
+                <span className="step-badge-required">
+                  {language === 'bn' ? 'আবশ্যক' : 'Required'}
+                </span>
+              </div>
               <span className="step-subheading">
-                {language === 'bn' 
-                  ? 'রোগাক্রান্ত পাতা, ফল, কাণ্ড বা পুরো গাছের একটি স্পষ্ট ছবি দিন' 
-                  : 'Take or upload a clear photo of the infected leaf, fruit, stem, or root'}
+                {language === 'bn'
+                  ? 'পাতার আক্রান্ত অংশটি পরিষ্কারভাবে দেখা যায় এমন ছবি তুলুন। পর্যাপ্ত আলোতে ছবি তুলুন এবং পুরো আক্রান্ত অংশটি ফ্রেমে রাখুন।'
+                  : 'Capture a clear, well-lit photo showing the entire affected area within the frame.'}
               </span>
             </div>
           </div>
 
           <div className="step-content">
-            <div className="upload-dropzone-wrapper">
-              <input 
-                type="file" 
-                accept="image/*" 
-                id="crop-photo-upload" 
-                onChange={handleImageSelect}
-                style={{ display: 'none' }}
-              />
+            {/* Hidden inputs for Gallery and Mobile Rear Camera */}
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              id="crop-photo-gallery"
+              onChange={handleFileInputChange}
+              className="sr-only-input"
+            />
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              id="crop-photo-camera"
+              onChange={handleFileInputChange}
+              className="sr-only-input"
+            />
 
-              {!previewUrl ? (
-                <label htmlFor="crop-photo-upload" className="dropzone-label">
-                  <div className="dropzone-inner">
-                    <div className="dropzone-icon-circle">
-                      <Upload size={26} className="text-emerald" />
-                    </div>
-                    <h4 className="dropzone-title">
-                      {language === 'bn' ? 'ছবি আপলোড করতে ক্লিক করুন বা ফাইল টেনে আনুন' : 'Click to browse or drag & drop plant photo'}
-                    </h4>
-                    <span className="dropzone-hint">
-                      {language === 'bn' 
-                        ? 'সাপোর্টেড ফরম্যাট: JPG, PNG, WEBP (সর্বোচ্চ ১০ মেগাবাইট)' 
-                        : 'Supported formats: JPG, PNG, WEBP (Max 10MB)'}
-                    </span>
+            {!previewUrl ? (
+              <div
+                className={`dropzone-surface ${isDragging ? 'is-dragging' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+              >
+                <div className="dropzone-inner">
+                  <div className="dropzone-icon-circle" aria-hidden="true">
+                    <Camera size={26} />
                   </div>
-                </label>
-              ) : (
-                <div className="upload-preview-card">
-                  <div className="preview-img-container">
-                    <img 
-                      src={diagnosisResult?.annotated_image || previewUrl} 
-                      alt="Crop specimen" 
-                      className="preview-img" 
-                    />
-                    {diagnosisResult?.annotated_image && (
-                      <span className="cv-overlay-pill">
-                        <Eye size={14} />
-                        <span>{language === 'bn' ? 'ক্ষত চিহ্নিত বাউন্ডিং বক্স' : 'Lesion Overlays'}</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="preview-meta">
-                    <div className="meta-left">
-                      <strong className="meta-filename">{imageFileName || 'uploaded_specimen.jpg'}</strong>
-                      <span className="meta-filesize">{imageFileSize || 'Image Ready'}</span>
-                      <span className="meta-status-badge">
-                        <CheckCircle2 size={14} />
-                        <span>{language === 'bn' ? 'ছবি প্রস্তুত' : 'Image Loaded'}</span>
-                      </span>
-                    </div>
-                    <div className="meta-actions">
-                      <label htmlFor="crop-photo-upload" className="btn-action-outline">
-                        <RefreshCw size={14} />
-                        <span>{language === 'bn' ? 'পরিবর্তন' : 'Change'}</span>
-                      </label>
-                      <button 
-                        type="button" 
-                        className="btn-action-danger" 
-                        onClick={handleClearImage}
-                        title={language === 'bn' ? 'ছবি মুছুন' : 'Remove Image'}
-                      >
-                        <Trash2 size={14} />
-                        <span>{language === 'bn' ? 'মুছুন' : 'Remove'}</span>
-                      </button>
-                    </div>
+                  <h4 className="dropzone-title">
+                    {language === 'bn'
+                      ? 'এখানে আক্রান্ত গাছ বা পাতার ছবি আপলোড করুন'
+                      : 'Upload or capture a photo of the affected plant'}
+                  </h4>
+                  <p className="dropzone-hint">
+                    {language === 'bn'
+                      ? `সমর্থিত ফরম্যাট: JPG, PNG, WEBP (সর্বোচ্চ ${formatNumber(10)} মেগাবাইট)`
+                      : 'Accepted formats: JPG, PNG, WEBP (Max 10 MB)'}
+                  </p>
+
+                  <div className="dropzone-action-buttons">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => galleryInputRef.current?.click()}
+                    >
+                      <Upload size={16} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'গ্যালারি থেকে ছবি বাছাই করুন' : 'Choose from Gallery'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <Camera size={16} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'ক্যামেরায় ছবি তুলুন' : 'Take Photo'}</span>
+                    </button>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="upload-preview-card">
+                <div className="preview-img-container">
+                  <img
+                    src={previewUrl}
+                    alt={language === 'bn' ? `আপলোড করা ফসলের নমুনা: ${imageFileName}` : `Uploaded plant specimen: ${imageFileName}`}
+                    className="preview-img"
+                  />
+                </div>
+                <div className="preview-meta">
+                  <div className="meta-left">
+                    <strong className="meta-filename" title={imageFileName}>{imageFileName || 'specimen.jpg'}</strong>
+                    {imageFileSizeMb && (
+                      <span className="meta-filesize">
+                        {formatNumber(imageFileSizeMb)} {language === 'bn' ? 'মেগাবাইট' : 'MB'}
+                      </span>
+                    )}
+                    <span className="meta-status-badge">
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'ছবি প্রস্তুত' : 'Photo Ready'}</span>
+                    </span>
+                  </div>
+                  <div className="meta-actions">
+                    <button
+                      type="button"
+                      className="btn-action-outline"
+                      onClick={() => galleryInputRef.current?.click()}
+                    >
+                      <RefreshCw size={14} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'ছবি পরিবর্তন' : 'Replace'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-action-outline"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <Camera size={14} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'নতুন ছবি তুলুন' : 'Retake'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-action-danger"
+                      onClick={handleClearImage}
+                      aria-label={language === 'bn' ? 'আপলোড করা ছবি মুছুন' : 'Remove uploaded image'}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>{language === 'bn' ? 'মুছুন' : 'Remove'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
-            {/* How to take a photo the model reads well (it learned from close-ups of single leaves) */}
+            {/* Photo guidance for single-leaf closeups used by ONKUR's vision models */}
             <ul className="photo-tips mt-2">
               {(language === 'bn'
-                ? ['একটা আক্রান্ত পাতা কাছ থেকে তুলুন, পাতাটা যেন ছবির বেশিরভাগ জুড়ে থাকে',
-                   'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
-                   'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়']
-                : ['Photograph one infected leaf up close so it fills most of the frame',
-                   'Use daylight; avoid deep shade and flash',
-                   'Keep the spots in focus; avoid blurry photos']
-              ).map((tip) => <li key={tip}>{tip}</li>)}
+                ? [
+                    'একটা আক্রান্ত পাতা বা অংশ কাছ থেকে তুলুন, যেন ছবির বেশিরভাগ জুড়ে থাকে',
+                    'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
+                    'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়'
+                  ]
+                : [
+                    'Photograph one infected leaf or plant part up close so it fills most of the frame',
+                    'Use natural daylight; avoid deep shade and camera flash',
+                    'Keep spots or lesions in sharp focus'
+                  ]
+              ).map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
             </ul>
+          </div>
+        </section>
 
-            {/* Quick 1-Click Popular Crop Selection */}
-            <div className="quick-crops-bar mt-3">
-              <span className="text-xs text-gray font-serif-bn font-bold block mb-1">
-                {language === 'bn' ? 'জনপ্রিয় ফসল (১-ক্লিক নির্বাচন):' : 'Popular Crops (1-Click Select):'}
+        {/* STEP 2: Optional Crop Identification (Synchronized Category + Search + Popular Shortcuts) */}
+        <section className="workflow-step-box" aria-labelledby="scanner-step-2-heading">
+          <div className="step-header">
+            <div className={`step-circle ${selectedCropObj || selectedCategory ? 'completed' : 'pending'}`} aria-hidden="true">
+              {selectedCropObj || selectedCategory ? <CheckCircle2 size={16} /> : formatNumber(2)}
+            </div>
+            <div className="step-title-group">
+              <div className="step-title-row">
+                <h3 id="scanner-step-2-heading" className="step-heading">
+                  {language === 'bn' ? '২য় ধাপ: ফসলের ধরন ও নাম নির্বাচন করুন' : 'Step 2: Identify Crop Category & Name'}
+                </h3>
+                <span className="step-badge-optional">
+                  {language === 'bn' ? 'ঐচ্ছিক' : 'Optional'}
+                </span>
+              </div>
+              <span className="step-subheading">
+                {language === 'bn'
+                  ? 'জনপ্রিয় ফসল থেকে ১-ক্লিকে বেছে নিন অথবা ক্যাটাগরি ও তালিকা থেকে খুঁজে নিন'
+                  : 'Pick a common crop in 1 click or search by category; leave blank for automatic detection'}
               </span>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {POPULAR_CROPS.map((pop) => {
-                  const isSelected = selectedCrop && selectedCrop.toLowerCase().includes(pop.id);
+            </div>
+          </div>
+
+          <div className="step-content">
+            {/* Popular 1-Click Crop Shortcuts derived canonically from BANGLADESH_CROPS */}
+            <div className="quick-crops-bar">
+              <span className="quick-crops-label">
+                {language === 'bn' ? 'জনপ্রিয় ফসল (১-ক্লিক নির্বাচন):' : 'Popular Crops (1-Click):'}
+              </span>
+              <div className="quick-crops-list" role="group" aria-label={language === 'bn' ? 'জনপ্রিয় ফসল' : 'Popular crops'}>
+                {popularCrops.map((crop) => {
+                  const isSelected = selectedCropId === crop.id;
                   return (
                     <button
-                      key={pop.id}
+                      key={crop.id}
                       type="button"
-                      onClick={() => handleQuickCropSelect(pop)}
-                      style={{
-                        padding: '0.35rem 0.75rem',
-                        borderRadius: '6px',
-                        border: isSelected ? '1.5px solid #059669' : '1px solid #E2E8F0',
-                        background: isSelected ? '#ECFDF5' : '#FFFFFF',
-                        color: isSelected ? '#065F46' : '#334155',
-                        fontWeight: isSelected ? 600 : 500,
-                        fontSize: '0.85rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.35rem'
-                      }}
+                      className={`quick-crop-chip ${isSelected ? 'active' : ''}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleQuickCropSelect(crop)}
                     >
-                      <span>{pop.icon}</span>
-                      <span>{language === 'bn' ? pop.nameBn : pop.nameEn}</span>
+                      <span aria-hidden="true">{crop.icon}</span>
+                      <span>{language === 'bn' ? crop.nameBn : crop.nameEn}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* STEP 2 & 3: Crop Category & Target Crop (Side-by-Side Grid) */}
-        <div className="grid-2 step-grid-row mt-3">
-          {/* STEP 2: Crop Category */}
-          <div className="workflow-step-box">
-            <div className="step-header">
-              <div className={`step-circle ${selectedCategory ? 'completed' : previewUrl ? 'active' : 'pending'}`}>
-                {selectedCategory ? <CheckCircle2 size={16} /> : (language === 'bn' ? '২' : '2')}
-              </div>
-              <div className="step-title-group">
-                <h3 className="step-heading">
-                  {language === 'bn' ? '২য় ধাপ: ফসলের ধরন' : 'Step 2: Crop Category'}
-                </h3>
-                <span className="step-subheading">
-                  {language === 'bn' 
-                    ? 'শস্য, সবজি, মসলা, ফল, পান, তেলবীজ ইত্যাদি' 
-                    : 'Select category to filter crops'}
+            <div className="grid-2 scanner-dropdown-grid">
+              <div>
+                <span className="input-label scanner-field-label">
+                  {language === 'bn' ? 'ফসলের ধরন (ক্যাটাগরি)' : 'Crop Category'}
                 </span>
+                <CropCategoryDropdown
+                  language={language}
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={handleCategoryChange}
+                />
               </div>
-            </div>
 
-            <div className="step-content compact">
-              <CropCategoryDropdown 
-                language={language}
-                selectedCategory={selectedCategory}
-                onSelectCategory={handleCategoryChange}
-              />
-            </div>
-          </div>
-
-          {/* STEP 3: Specific Crop */}
-          <div className="workflow-step-box">
-            <div className="step-header">
-              <div className={`step-circle ${selectedCrop ? 'completed' : selectedCategory ? 'active' : 'pending'}`}>
-                {selectedCrop ? <CheckCircle2 size={16} /> : (language === 'bn' ? '৩' : '3')}
-              </div>
-              <div className="step-title-group">
-                <h3 className="step-heading">
-                  {language === 'bn' ? '৩য় ধাপ: ফসল নির্বাচন' : 'Step 3: Select Crop'}
-                </h3>
-                <span className="step-subheading">
-                  {language === 'bn' 
-                    ? (selectedCategory ? 'নির্বাচিত ক্যাটাগরির অন্তর্ভুক্ত ফসল' : 'আগে ২য় ধাপে ধরন নির্বাচন করুন')
-                    : 'Choose your specific crop'}
+              <div>
+                <span className="input-label scanner-field-label">
+                  {language === 'bn' ? 'নির্দিষ্ট ফসলের নাম' : 'Specific Crop'}
                 </span>
+                <CropSearchDropdown
+                  language={language}
+                  selectedCategory={selectedCategory}
+                  selectedCrop={selectedCropId}
+                  onSelectCrop={handleCropSelect}
+                />
               </div>
             </div>
 
-            <div className="step-content compact">
-              <CropSearchDropdown 
-                language={language}
-                selectedCategory={selectedCategory}
-                selectedCrop={selectedCrop}
-                onSelectCrop={(cropFormatted) => {
-                  setSelectedCrop(cropFormatted);
-                  setDiagnosisResult(null);
-                }}
-              />
-            </div>
-          </div>
-        </div>
+            {selectedCropObj && (
+              <div className="selected-crop-summary-strip" role="status">
+                <span>
+                  {selectedCropObj.icon}{' '}
+                  {language === 'bn'
+                    ? `নির্বাচিত ফসল: ${selectedCropObj.nameBn} (${selectedCropObj.nameEn})`
+                    : `Selected crop: ${selectedCropObj.nameEn} (${selectedCropObj.nameBn})`}
+                </span>
+                <button
+                  type="button"
+                  className="summary-clear-link"
+                  onClick={() => handleCropSelect(null, null)}
+                >
+                  {language === 'bn' ? 'পরিবর্তন / বাদ দিন' : 'Clear'}
+                </button>
+              </div>
+            )}
 
-        {/* STEP 4: Select Plant Part / Organ (With explicit accuracy instruction) */}
-        <div className="workflow-step-box mt-3">
+            {/* Photo guidance for single-leaf closeups used by ONKUR's vision models */}
+            <ul className="photo-tips mt-2">
+              {(language === 'bn'
+                ? [
+                    'একটা আক্রান্ত পাতা বা অংশ কাছ থেকে তুলুন, যেন ছবির বেশিরভাগ জুড়ে থাকে',
+                    'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
+                    'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়'
+                  ]
+                : [
+                    'Photograph one infected leaf or plant part up close so it fills most of the frame',
+                    'Use natural daylight; avoid deep shade and camera flash',
+                    'Keep spots or lesions in sharp focus'
+                  ]
+              ).map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* STEP 3: Optional Infected Plant Part */}
+        <section className="workflow-step-box" aria-labelledby="scanner-step-3-heading">
           <div className="step-header">
-            <div className={`step-circle ${selectedPart ? 'completed' : selectedCrop ? 'active' : 'pending'}`}>
-              {selectedPart ? <CheckCircle2 size={16} /> : (language === 'bn' ? '৪' : '4')}
+            <div className={`step-circle ${selectedPart ? 'completed' : 'pending'}`} aria-hidden="true">
+              {selectedPart ? <CheckCircle2 size={16} /> : formatNumber(3)}
             </div>
             <div className="step-title-group">
-              <h3 className="step-heading">
-                {language === 'bn' 
-                  ? '৪র্থ ধাপ: আক্রান্ত উদ্ভিদাংশ বা অঙ্গ নির্বাচন করুন (নিখুঁত ফলাফলের জন্য অবশ্যই সঠিক অঙ্গ নির্বাচন করুন)' 
-                  : 'Step 4: Select Infected Plant Part (Select accurately for precision diagnosis)'}
-              </h3>
+              <div className="step-title-row">
+                <h3 id="scanner-step-3-heading" className="step-heading">
+                  {language === 'bn' ? '৩য় ধাপ: আক্রান্ত উদ্ভিদাংশ নির্বাচন করুন' : 'Step 3: Select Affected Plant Part'}
+                </h3>
+                <span className="step-badge-optional">
+                  {language === 'bn' ? 'ঐচ্ছিক' : 'Optional'}
+                </span>
+              </div>
               <span className="step-subheading">
-                {language === 'bn' 
-                  ? 'ছবিটি উদ্ভিদের কোন অংশের? পাতা, ফল, কাণ্ড নাকি শেকড়' 
-                  : 'Which plant part is photographed? Leaf, fruit, stem, or root'}
+                {language === 'bn'
+                  ? 'ছবিটি পাতা, ফল, কাণ্ড নাকি গোড়ার অংশের তা জানালে বিশ্লেষণ আরও নিখুঁত হয় (না দিলে স্বয়ংক্রিয় ধরা হবে)'
+                  : 'Specify leaf, fruit, stem, or root if known; defaults cleanly to Auto-Detect if skipped'}
               </span>
             </div>
           </div>
 
-          <div className="step-content">
-            <PlantPartDropdown 
+          <div className="step-content compact">
+            <PlantPartDropdown
               language={language}
               selectedPart={selectedPart}
               onSelectPart={(partId) => {
                 setSelectedPart(partId);
-                setDiagnosisResult(null); // Reset old diagnosis if part changes
+                setDiagnosisResult(null);
               }}
             />
           </div>
-        </div>
+        </section>
 
-        {/* STEP 5: Trigger Search & Analyze Button */}
-        <div className="workflow-action-box mt-4">
+        {/* Submission Action Bar */}
+        <div className="workflow-action-box">
           <button
             type="button"
             className={`btn-diagnose-action ${isFormValid && !loading ? 'active' : 'disabled'}`}
@@ -446,29 +877,29 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
           >
             {loading ? (
               <>
-                <RefreshCw size={20} className="spin" />
-                <span>{language === 'bn' ? 'রোগতত্ত্ব বিশ্লেষণ ও যাচাইকরণ চলছে...' : 'Analyzing Pathology...'}</span>
+                <RefreshCw size={20} className="spin" aria-hidden="true" />
+                <span>{language === 'bn' ? 'আপনার ফসলের ছবি বিশ্লেষণ করা হচ্ছে...' : 'Analyzing your crop image...'}</span>
               </>
             ) : (
               <>
-                <Search size={20} />
+                <Search size={20} aria-hidden="true" />
                 <span>
-                  {language === 'bn' 
-                    ? 'রোগ অনুসন্ধান করুন' 
-                    : 'Diagnose Crop Pathology'}
+                  {language === 'bn'
+                    ? 'রোগ অনুসন্ধান ও বিশ্লেষণ করুন'
+                    : 'Diagnose Plant Pathology'}
                 </span>
-                <ArrowRight size={18} />
+                <ArrowRight size={18} aria-hidden="true" />
               </>
             )}
           </button>
 
           {offlineOk ? (
             <div className="offline-ready-pill mt-2">
-              <WifiOff size={14} />
+              <WifiOff size={14} aria-hidden="true" />
               <span>
                 {language === 'bn'
-                  ? 'ইন্টারনেট ছাড়াও কাজ করবে: অঙ্কুরের মডেলের ফসলগুলোর রোগ ফোনেই নির্ণয় হবে'
-                  : 'Works without internet too: crops in ONKUR\'s models are diagnosed on the phone'}
+                  ? 'ইন্টারনেট ছাড়াও কাজ করবে: ২য় ধাপে ফসল বেছে নিলে অঙ্কুরের মডেলের ফসলগুলোর রোগ ফোনেই নির্ণয় হবে'
+                  : 'Works offline too: select a crop in Step 2 for on-device detection without internet'}
               </span>
             </div>
           ) : (
@@ -478,319 +909,677 @@ export default function LeafScanner({ language, intakeCrop, intakeUnion, onDiagn
               disabled={downloadingOffline}
               onClick={async () => {
                 setDownloadingOffline(true);
+                setErrorState(null);
                 try {
                   const ok = await prepareOffline({ force: true });
                   if (ok) {
                     setOfflineOk(true);
                     window.dispatchEvent(new Event('onkur-offline-ready'));
+                  } else {
+                    setErrorState({
+                      type: 'offline_download',
+                      titleBn: 'অফলাইন মডেল ডাউনলোড সম্পন্ন হয়নি',
+                      titleEn: 'Offline Download Incomplete',
+                      messageBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
+                      messageEn: 'Offline model download failed. Please check your internet connection and retry.'
+                    });
                   }
                 } catch {
-                  setErrorMessage(
-                    language === 'bn'
-                      ? 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।'
-                      : 'Offline download failed. Please check your internet connection.'
-                  );
+                  setErrorState({
+                    type: 'offline_download',
+                    titleBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে',
+                    titleEn: 'Offline Download Failed',
+                    messageBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+                    messageEn: 'Offline download failed. Please check your internet connection.'
+                  });
                 } finally {
                   setDownloadingOffline(false);
                 }
               }}
             >
-              {downloadingOffline ? <Loader2 size={14} className="spin" /> : <Download size={14} />}
+              {downloadingOffline ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
               <span>
                 {downloadingOffline
                   ? (language === 'bn' ? 'অফলাইন মডেল ডাউনলোড হচ্ছে...' : 'Downloading offline models...')
                   : (language === 'bn'
-                      ? 'ইন্টারনেট ছাড়া পরবর্তীতে রোগ নির্ণয় করতে চাইলে ডাউনলোড করুন'
-                      : 'Download for offline crop diagnosis later without internet')}
+                    ? 'ইন্টারনেট ছাড়া পরবর্তীতে রোগ নির্ণয় করতে চাইলে ডাউনলোড করুন'
+                    : 'Download for offline crop diagnosis later without internet')}
               </span>
             </button>
           )}
 
-          {/* Helper / Validation Guidance */}
-          {!isFormValid && (
-            <div className="action-guidance-pill mt-2">
-              <AlertTriangle size={15} />
+          {!isFormValid && !loading && (
+            <div className="action-guidance-pill">
+              <Info size={15} aria-hidden="true" />
               <span>
-                {!previewUrl
-                  ? (language === 'bn'
-                    ? 'রোগ বিশ্লেষণ শুরু করতে প্রথমে আক্রান্ত পাতা বা গাছের একটি ছবি দিন'
-                    : 'Please upload a plant photo in Step 1 to diagnose')
-                  : (language === 'bn'
-                    ? 'কোন ফসলের ছবি তা বেছে নিন — ফসল জানা থাকলে রোগ নির্ণয় অনেক বেশি নির্ভুল হয়'
-                    : 'Choose which crop this is — knowing the crop makes the diagnosis far more accurate')}
+                {language === 'bn'
+                  ? 'রোগ নির্ণয় শুরু করতে অনুগ্রহ করে ১ম ধাপে আক্রান্ত ফসলের একটি ছবি যুক্ত করুন'
+                  : 'Upload a plant photo in Step 1 to enable diagnosis'}
               </span>
             </div>
           )}
         </div>
-
       </div>
 
-      {/* Error Notification */}
-      {errorMessage && (
-        <div className="alert-strip warning mt-4">
-          <AlertTriangle size={18} />
-          <span>{errorMessage}</span>
+      {/* Honest Processing Panel */}
+      {loading && (
+        <div className="diagnostic-processing-box animate-fade-in" role="status" aria-live="polite">
+          <div className="processing-header">
+            <RefreshCw size={22} className="spin text-emerald" aria-hidden="true" />
+            <div>
+              <h4>{language === 'bn' ? 'আপনার ফসলের ছবি বিশ্লেষণ করা হচ্ছে...' : 'Analyzing your crop image...'}</h4>
+              <p>
+                {language === 'bn'
+                  ? 'জমা দেওয়া ছবিটি রোগ নির্ণয় সেবার মাধ্যমে পরীক্ষা করা হচ্ছে। ফলাফল আসতে কয়েক সেকেন্ড সময় লাগতে পারে।'
+                  : 'Your uploaded specimen image is being examined by the diagnostic service. This may take a few seconds.'}
+              </p>
+            </div>
+          </div>
+          <div className="processing-bar-track" aria-hidden="true">
+            <div className="processing-bar-indeterminate" />
+          </div>
         </div>
       )}
 
-      {/* STEP 6: Verified Diagnostic Result Card */}
-      {diagnosisResult && !loading && (
-        <div className="result-box premium-result-card mt-4 animate-fade-in">
-          <div className="result-top-bar">
-            <div className="result-top-left">
-              <span className="result-badge-pill">
-                <CheckCircle2 size={15} />
-                <span>{language === 'bn' ? 'এআই রোগ বিশ্লেষণ ফলাফল' : 'AI Diagnostic Result'}</span>
-              </span>
-              <h3 className="result-title mt-1">
-                {diagnosisResult.name}
-              </h3>
-              <span className="result-scientific-name">
-                {diagnosisResult.pathogen}
-              </span>
-            </div>
-
-            <div className="result-top-right">
-              {diagnosisResult.severity && (() => {
-                const b = getSeverityBadge(diagnosisResult.severity);
-                return (
-                  <span className={`badge-severity-pill ${b.class}`}>
-                    {language === 'bn' ? b.labelBn : b.labelEn}
-                  </span>
-                );
-              })()}
+      {/* Error / Recovery Panel */}
+      {errorState && !loading && (
+        <div className="scanner-error-panel animate-fade-in" role="alert">
+          <div className="scanner-error-body">
+            <XCircle size={20} className="text-danger flex-shrink-0" aria-hidden="true" />
+            <div>
+              <strong>{language === 'bn' ? errorState.titleBn : errorState.titleEn}</strong>
+              <p>{language === 'bn' ? errorState.messageBn : errorState.messageEn}</p>
             </div>
           </div>
-
-          {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model') && (
-            <div className="model-badge mt-3">
-              <CheckCircle2 size={16} />
-              <span>
-                {language === 'bn'
-                  ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · নিশ্চয়তা ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
-                  : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · confidence ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
-              </span>
-            </div>
-          )}
-
-          {diagnosisResult.offline && (
-            <div className="offline-banner mt-3">
-              <WifiOff size={18} />
-              <span>
-                {diagnosisResult.offlineUnsure
-                  ? (language === 'bn'
-                    ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে, কিন্তু মডেল নিশ্চিত নয়। ইন্টারনেট পেলে আবার স্ক্যান করুন।'
-                    : 'Analysed on the phone without internet, but the model is not sure. Scan again when you are online.')
-                  : (language === 'bn'
-                    ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে (অঙ্কুরের নিজস্ব মডেল)। ক্ষতির পরিমাণ, আবহাওয়া আর এআই-এর দ্বিতীয় যাচাই ইন্টারনেট পেলে পাওয়া যাবে।'
-                    : 'Analysed on the phone without internet (ONKUR\'s own model). Damage area, weather and the AI double-check need internet.')}
-              </span>
-            </div>
-          )}
-
-          {diagnosisResult.inDatabase === false && (
-            <div className="unlisted-banner mt-3">
-              <AlertTriangle size={18} />
-              <span>
-                {diagnosisResult.careOnly
-                  ? (language === 'bn'
-                    ? 'এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই। নিচের পরিচর্যাগুলো মেনে চলুন; সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
-                    : 'A chemical spray does not help with this problem. Follow the care steps below; if unsure, ask your local agriculture officer.')
-                  : diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
-                  ? (language === 'bn'
-                    ? 'এই রোগের জন্য যাচাই করা নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
-                    : 'A verified disease-specific medicine for this disease is not in our list yet, so guidance for this type of problem is shown. Ask your local agriculture officer before spraying.')
-                  : (language === 'bn'
-                    ? 'এই রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই। এআই ছবি দেখে নাম শনাক্ত করেছে, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
-                    : 'This disease is not in our verified list. The AI named it from the photo, so general guidance is shown instead of a disease-specific medicine. Ask your local agriculture officer before spraying.')}
-              </span>
-            </div>
-          )}
-
-          <div className="grid-2 mt-4">
-            <div className="data-item">
-              <span className="data-label">{language === 'bn' ? 'শনাক্তকৃত ফসল' : 'Diagnosed Crop'}</span>
-              <span className="data-value font-bold">{diagnosisResult.cropType}</span>
-            </div>
-
-            <div className="data-item">
-              <span className="data-label">{language === 'bn' ? 'আক্রান্ত উদ্ভিদাংশ' : 'Infected Organ'}</span>
-              <span className="data-value highlight font-bold">
-                {diagnosisResult.plantPart || (language === 'bn' ? 'পাতা (Leaf)' : 'Leaf')}
-              </span>
-            </div>
-
-            {diagnosisResult.damagePercentage != null && (<>
-            <div className="data-item">
-              <span className="data-label">{language === 'bn' ? 'শারীরিক ক্ষতির মাত্রা (Surface Damage)' : 'Surface Area Damage'}</span>
-              <span className={`data-value ${diagnosisResult.isHealthy ? 'success' : 'danger'} font-bold`}>
-                {diagnosisResult.damagePercentage}% {language === 'bn' ? 'ক্ষেত্রফল আক্রান্ত' : 'Surface Area'}
-              </span>
-            </div>
-
-            <div className="data-item">
-              <span className="data-label">{language === 'bn' ? 'চিহ্নিত ক্ষত গুচ্ছ (Lesion Spots)' : 'Pinpointed Lesions'}</span>
-              <span className="data-value">
-                {language === 'bn' 
-                  ? `${diagnosisResult.bounding_boxes?.length || 0} টি ক্লাস্টার` 
-                  : `${diagnosisResult.bounding_boxes?.length || 0} Clusters`}
-              </span>
-            </div>
-            </>)}
-
-            {!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms && (
-              <div className="data-item full-width">
-                <span className="data-label">{language === 'bn' ? 'ছবিতে দেখা লক্ষণ' : 'Seen in Photo'}</span>
-                <p className="text-sm mt-1 text-gray-800">{diagnosisResult.visibleSymptoms}</p>
-              </div>
-            )}
-
-            {diagnosisResult.description && (
-              <div className="data-item full-width">
-                <span className="data-label">
-                  {diagnosisResult.isHealthy
-                    ? (language === 'bn' ? 'পরীক্ষার ফলাফল' : 'Inspection Result')
-                    : (language === 'bn' ? 'রোগের লক্ষণ ও বিবরণ' : 'Clinical Symptoms & Description')}
-                </span>
-                <p className="text-sm mt-1 leading-relaxed text-gray-800">
-                  {diagnosisResult.description}
-                </p>
-              </div>
-            )}
-
-            {diagnosisResult.root_cause && (
-              <div className="data-item full-width">
-                <span className="data-label">
-                  {diagnosisResult.isHealthy
-                    ? (language === 'bn' ? 'আবহাওয়াজনিত রোগের ঝুঁকি' : 'Weather Disease Risk')
-                    : (language === 'bn' ? 'আবহাওয়া প্রভাব ও সংক্রমণের কারণ' : 'Climate Trigger & Root Cause')}
-                </span>
-                <p className="text-sm mt-1 leading-relaxed text-gray-800">
-                  {diagnosisResult.root_cause}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Actionable Remedies Grid */}
-          {(diagnosisResult.organicRemedy || diagnosisResult.chemicalRemedy) && (
-            <div className="grid-2 mt-4 font-serif-bn">
-              {diagnosisResult.organicRemedy && (
-                <div className="remedy-card organic p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
-                  <div className="remedy-title flex items-center gap-2 text-emerald-900 font-bold mb-2">
-                    <Leaf size={18} className="text-emerald-600" />
-                    <span className="text-base font-bold">
-                      {diagnosisResult.isHealthy
-                        ? (language === 'bn' ? 'রোগ প্রতিরোধে পরিচর্যা' : 'Preventive Care')
-                        : (language === 'bn' ? 'জৈব ও প্রাকৃতিক প্রতিকার' : 'Organic Control')}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-800 whitespace-pre-line leading-relaxed font-medium">
-                    {diagnosisResult.organicRemedy}
-                  </p>
-                </div>
-              )}
-
-              {diagnosisResult.chemicalRemedy && (
-                <div className="remedy-card chemical p-3.5 rounded-xl border border-blue-200 bg-blue-50/50">
-                  <div className="remedy-title flex items-center justify-between text-blue-900 font-bold mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <FlaskConical size={18} className="text-blue-600" />
-                      <span className="text-base font-bold">
-                        {diagnosisResult.inDatabase === false
-                          ? (language === 'bn' ? 'সাধারণ রাসায়নিক পরামর্শ' : 'General Chemical Guidance')
-                          : (language === 'bn' ? 'অনুমোদিত রাসায়নিক ও ছত্রাকনাশক' : 'Chemical Control')}
-                      </span>
-                    </div>
-                    {diagnosisResult.phiDays > 0 && (
-                      <span className="text-xs px-2.5 py-0.5 rounded font-semibold bg-blue-100 text-blue-900 border border-blue-300">
-                        {language === 'bn' ? `নিরাপদ বিরতি (PHI): ${toBengaliDigits(diagnosisResult.phiDays)} দিন` : `PHI: ${diagnosisResult.phiDays} Days`}
-                      </span>
-                    )}
-                  </div>
-
-                  {diagnosisResult.commercialMedicines && diagnosisResult.commercialMedicines.length > 0 ? (
-                    <div className="space-y-3">
-                      {diagnosisResult.commercialMedicines.map((med, idx) => (
-                        <div 
-                          key={idx} 
-                          className={`p-3 rounded-lg border ${med.is_recommended ? 'bg-white border-blue-300 shadow-sm' : 'bg-slate-50 border-slate-200'}`}
-                        >
-                          <div className="flex items-start justify-between gap-2 flex-wrap">
-                            <div>
-                              <div className="text-base font-bold text-gray-950">
-                                {med.brand_name}
-                                <span className="text-xs font-normal text-gray-600 ml-1.5">
-                                  ({med.company})
-                                </span>
-                              </div>
-                              <div className="text-xs text-gray-700 mt-0.5">
-                                <span className="font-semibold text-slate-800">{language === 'bn' ? 'সক্রিয় উপাদান: ' : 'Active: '}</span>
-                                <span>{med.generic_name}</span>
-                              </div>
-                            </div>
-                            <span 
-                              className={`text-xs px-2.5 py-0.5 rounded font-bold whitespace-nowrap ${
-                                med.is_recommended 
-                                  ? 'bg-amber-100 text-amber-900 border border-amber-300' 
-                                  : 'bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              {language === 'bn' 
-                                ? (med.badge_bn || (med.is_recommended ? 'গোল্ড স্ট্যান্ডার্ড' : 'বিকল্প ব্র্যান্ড')) 
-                                : (med.badge_en || (med.is_recommended ? 'Gold Standard' : 'Alternative'))}
-                            </span>
-                          </div>
-
-                          <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap text-xs">
-                            <div className="text-gray-900 font-medium text-xs leading-relaxed">
-                              <span className="text-blue-800 font-bold">{language === 'bn' ? 'প্রয়োগ মাত্রা: ' : 'Dose: '}</span>
-                              <span>{language === 'bn' ? med.dosage_bn : (med.dosage_en || med.dosage_bn)}</span>
-                            </div>
-                            {med.approx_price_bdt && (
-                              <div className="font-bold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded">
-                                {language === 'bn' 
-                                  ? `খুচরা বাজারদর: ৳${toBengaliDigits(med.approx_price_bdt)} টাকা` 
-                                  : `Retail: ৳${med.approx_price_bdt}`} {med.pack_size ? `(${med.pack_size})` : ''}
-                              </div>
-                            )}
-                          </div>
-                          {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
-                            <MedicinePriceReport med={med} language={language} district={intakeUnion} />
-                          )}
-                        </div>
-                      ))}
-                      {diagnosisResult.labelCheck && (
-                        <div className="label-check-note">
-                          <AlertTriangle size={15} />
-                          <span>
-                            {diagnosisResult.labelNote || (language === 'bn'
-                              ? 'ওষুধগুলো এই রোগে কার্যকর সক্রিয় উপাদান দেখে বাছাই করা। কেনার ও স্প্রে করার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
-                              : 'These medicines were chosen by the active ingredient that works on this disease. Before buying and spraying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium whitespace-pre-line leading-relaxed space-y-2">
-                      {diagnosisResult.chemicalRemedy}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {diagnosisResult.sprayAdvice && (
-            <div className="spray-advice-strip mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2">
-              <CloudRain size={18} className="text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="text-xs text-amber-900 leading-relaxed">
-                <strong>{language === 'bn' ? 'স্প্রে করার সময়সূচী ও সতর্কতা: ' : 'Spray Advisory: '}</strong>
-                <span>{diagnosisResult.sprayAdvice}</span>
-              </div>
-            </div>
+          {(isFormValid || (canRegenerateReport && errorState.type !== 'invalid_file')) && errorState.type !== 'invalid_file' && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => handleRunSearch()}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              <span>{language === 'bn' ? 'পুনরায় চেষ্টা করুন' : 'Retry'}</span>
+            </button>
           )}
         </div>
+      )}
+
+      {/* Structured Agricultural Diagnostic Report */}
+      {diagnosisResult && !loading && (
+        <article className="result-box premium-result-card animate-fade-in" aria-labelledby="diag-report-heading">
+
+          {/* A. Diagnosis Overview */}
+          <header className="report-section report-overview">
+            <div className="result-top-bar">
+              <div className="result-top-left">
+                <span className="result-badge-pill">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  <span>
+                    {diagnosisResult.isHealthy
+                      ? (language === 'bn' ? 'ফসল পরীক্ষা প্রতিবেদন' : 'Crop Health Report')
+                      : (language === 'bn' ? 'এআই রোগ নির্ণয় প্রতিবেদন' : 'Agricultural Diagnostic Report')}
+                  </span>
+                </span>
+                <h3 id="diag-report-heading" className="result-title">
+                  {cleanDiseaseName(diagnosisResult.name) || (language === 'bn' ? 'অনিশ্চিত বা অশনাক্তকৃত সমস্যা' : 'Inconclusive Condition')}
+                </h3>
+                {diagnosisResult.pathogen && (
+                  <span className="result-scientific-name">{diagnosisResult.pathogen}</span>
+                )}
+              </div>
+
+              <div className="result-top-right">
+                {(() => {
+                  const sev = getSeverityBadge(diagnosisResult.severity);
+                  if (!sev) return null;
+                  return (
+                    <span className={`badge-severity-pill ${sev.className}`}>
+                      {language === 'bn' ? sev.labelBn : sev.labelEn}
+                    </span>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Report Language Attribution & Explicit Regeneration Controls */}
+            <div className="report-language-bar">
+              <div className="report-language-meta">
+                <span className="report-lang-badge">
+                  {language === 'bn'
+                    ? `প্রতিবেদনের ভাষা: ${activeReportLang === 'bn' ? 'বাংলা' : 'ইংরেজি (English)'}`
+                    : `Report Language: ${activeReportLang === 'bn' ? 'Bengali (বাংলা)' : 'English'}`}
+                </span>
+                {diagnosisResult.pathogen && (
+                  <span className="report-lang-sci-note">
+                    {language === 'bn'
+                      ? 'বৈজ্ঞানিক নাম অপরিবর্তিত রাখা হয়েছে'
+                      : 'Scientific name preserved'}
+                  </span>
+                )}
+              </div>
+              {canRegenerateReport && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm report-regen-btn"
+                  onClick={() => handleRunSearch(hasLanguageMismatch ? language : otherReportLang)}
+                  disabled={loading}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  <span>
+                    {hasLanguageMismatch
+                      ? (language === 'bn'
+                        ? 'বাংলায় প্রতিবেদন পুনরায় তৈরি করুন'
+                        : 'Regenerate Report in English')
+                      : (language === 'bn'
+                        ? 'ইংরেজিতে প্রতিবেদন তৈরি করুন'
+                        : 'Regenerate Report in Bengali')}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {hasLanguageMismatch && (
+              <div className="report-lang-mismatch-banner" role="note">
+                <Info size={17} className="flex-shrink-0" aria-hidden="true" />
+                <div>
+                  <strong>
+                    {language === 'bn'
+                      ? `মূল প্রতিবেদনটি ${activeReportLang === 'en' ? 'ইংরেজি' : 'বাংলা'} ভাষায় তৈরি হয়েছিল`
+                      : `This report was generated in ${activeReportLang === 'bn' ? 'Bengali' : 'English'}`}
+                  </strong>
+                  <p>
+                    {language === 'bn'
+                      ? 'ওষুধের নাম, মাত্রা ও কৃষি পরামর্শের অর্থ বিকৃত হওয়ার ঝুঁকি এড়াতে স্বয়ংক্রিয় অনুবাদ করা হয়নি। বাংলায় মূল ফলাফল পেতে ওপরের বোতামে ক্লিক করে প্রতিবেদনটি পুনরায় তৈরি করুন।'
+                      : 'Treatment dosages and agricultural advice are not auto-translated so critical field instructions remain accurate. Use the button above to regenerate this report directly in English.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model') && (
+              <div className="model-badge mt-3">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>
+                  {language === 'bn'
+                    ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · নিশ্চয়তা ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
+                    : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · confidence ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
+                </span>
+              </div>
+            )}
+
+            {diagnosisResult.offline && (
+              <div className="offline-banner mt-3">
+                <WifiOff size={18} aria-hidden="true" />
+                <span>
+                  {diagnosisResult.offlineUnsure
+                    ? (language === 'bn'
+                      ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে, কিন্তু মডেল নিশ্চিত নয়। ইন্টারনেট পেলে আবার স্ক্যান করুন।'
+                      : 'Analysed on the phone without internet, but the model is not sure. Scan again when you are online.')
+                    : (language === 'bn'
+                      ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে (অঙ্কুরের নিজস্ব মডেল)। ক্ষতির পরিমাণ, আবহাওয়া আর এআই-এর দ্বিতীয় যাচাই ইন্টারনেট পেলে পাওয়া যাবে।'
+                      : 'Analysed on the phone without internet (ONKUR\'s own model). Damage area, weather and the AI double-check need internet.')}
+                </span>
+              </div>
+            )}
+
+            {isUncertainDiagnosis && (
+              <div className="unlisted-banner">
+                <ShieldAlert size={18} className="flex-shrink-0" aria-hidden="true" />
+                <div>
+                  <strong>
+                    {diagnosisResult.careOnly
+                      ? (language === 'bn'
+                        ? 'পরিচর্যা নির্দেশনা: এই সমস্যায় রাসায়নিক স্প্রে প্রয়োজন নেই'
+                        : 'Care Guidance: Chemical Spray Not Needed')
+                      : (language === 'bn'
+                        ? 'সতর্কতা: রোগটি অনিশ্চিত বা যাচাইকৃত তালিকায় নেই'
+                        : 'Uncertainty Notice: Unverified or Inconclusive Result')}
+                  </strong>
+                  <p>
+                    {diagnosisResult.careOnly
+                      ? (language === 'bn'
+                        ? 'এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই। নিচের পরিচর্যাগুলো মেনে চলুন; সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                        : 'A chemical spray does not help with this problem. Follow the care steps below; if unsure, ask your local agriculture officer.')
+                      : diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
+                        ? (language === 'bn'
+                          ? 'এই রোগের জন্য যাচাইকৃত নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                          : 'A verified disease-specific medicine for this disease is not in our list yet, so guidance for this type of problem is shown. Ask your local agriculture officer before spraying.')
+                        : (language === 'bn'
+                          ? 'এই সমস্যাটি আমাদের যাচাইকৃত রোগ-তালিকায় নিশ্চিতভাবে মেলেনি। অনুমানের ওপর ভিত্তি করে কীটনাশক স্প্রে করবেন না—প্রয়োজনে আক্রান্ত নমুনা নিয়ে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর পরামর্শ নিন।'
+                          : 'This condition could not be matched with certainty in our verified database. Avoid spraying chemicals on a guess and consult your local agriculture officer.')}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="overview-meta-grid">
+              <div className="data-item">
+                <span className="data-label">{language === 'bn' ? 'ফসলের নাম' : 'Crop Name'}</span>
+                <span className="data-value font-bold">{localizedCropDisplay}</span>
+              </div>
+
+              <div className="data-item">
+                <span className="data-label">{language === 'bn' ? 'আক্রান্ত উদ্ভিদাংশ' : 'Plant Part'}</span>
+                <span className="data-value highlight font-bold">{localizedPartDisplay}</span>
+              </div>
+
+              <div className="data-item">
+                <span className="data-label">{language === 'bn' ? 'সার্বিক অবস্থা' : 'Overall Status'}</span>
+                <span className={`data-value font-bold ${diagnosisResult.isHealthy ? 'success' : ''}`}>
+                  {diagnosisResult.isHealthy
+                    ? (language === 'bn' ? 'কোনো রোগের লক্ষণ মেলেনি (সুস্থ)' : 'No disease symptoms found (Healthy)')
+                    : diagnosisResult.inDatabase === false
+                      ? (language === 'bn' ? 'সাধারণ ভিজ্যুয়াল শনাক্তকরণ (যাচাইকৃত নয়)' : 'Visual match outside verified dataset')
+                      : (language === 'bn' ? 'রোগের লক্ষণ শনাক্ত হয়েছে' : 'Disease symptoms identified')}
+                </span>
+              </div>
+            </div>
+          </header>
+
+          {/* B. Model Similarity & Assessed Damage (Unconfirmed Visual Match Transparency) */}
+          {(resolvedSimilarityScore ||
+            diagnosisResult.severity ||
+            diagnosisResult.damagePercentage !== undefined ||
+            (Array.isArray(diagnosisResult.bounding_boxes) && diagnosisResult.bounding_boxes.length > 0)) && (
+            <section className="report-section" aria-labelledby="section-b-heading">
+              <h4 id="section-b-heading" className="report-section-heading">
+                {language === 'bn' ? 'খ. মডেলের মিল ও ক্ষতির পরিমাপ' : 'B. Model Similarity & Assessed Damage'}
+              </h4>
+              <div className="metrics-grid-3">
+                {resolvedSimilarityScore && (
+                  <div className="data-item">
+                    <span className="data-label">
+                      {language === 'bn' ? 'মডেলের মিলের স্কোর' : 'Model Similarity Score'}
+                    </span>
+                    <span className="data-value font-bold">
+                      {formatNumber(resolvedSimilarityScore.value)}%
+                    </span>
+                  </div>
+                )}
+
+                {diagnosisResult.severity && (
+                  <div className="data-item">
+                    <span className="data-label">{language === 'bn' ? 'রোগের তীব্রতা' : 'Disease Severity'}</span>
+                    <span className="data-value font-bold">
+                      {(() => {
+                        const s = getSeverityBadge(diagnosisResult.severity);
+                        return s ? (language === 'bn' ? s.labelBn : s.labelEn) : diagnosisResult.severity;
+                      })()}
+                    </span>
+                  </div>
+                )}
+
+                {diagnosisResult.damagePercentage !== undefined && diagnosisResult.damagePercentage !== null && (
+                  <div className="data-item">
+                    <span className="data-label">{language === 'bn' ? 'আক্রান্ত ক্ষেত্রফল' : 'Estimated Affected Area'}</span>
+                    <span className={`data-value font-bold ${diagnosisResult.isHealthy ? 'success' : 'danger'}`}>
+                      {formatNumber(diagnosisResult.damagePercentage)}%
+                    </span>
+                  </div>
+                )}
+
+                {Array.isArray(diagnosisResult.bounding_boxes) && diagnosisResult.bounding_boxes.length > 0 && (
+                  <div className="data-item">
+                    <span className="data-label">{language === 'bn' ? 'চিহ্নিত ক্ষত গুচ্ছ' : 'Detected Lesion Clusters'}</span>
+                    <span className="data-value font-bold">
+                      {language === 'bn'
+                        ? `${formatNumber(diagnosisResult.bounding_boxes.length)} টি অংশ`
+                        : `${diagnosisResult.bounding_boxes.length} Regions`}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="score-disclaimer-note" role="note">
+                <Info size={16} className="flex-shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'bn'
+                    ? 'মডেলের মিলের স্কোর কেবল প্রদত্ত ছবির দৃশ্যমান লক্ষণের সাথে তথ্যভাণ্ডারের তুলনামূলক মিল নির্দেশ করে—এটি কোনো নিশ্চিত বা চূড়ান্ত রোগ নির্ণয় নয়। চূড়ান্ত নিশ্চিতকরণের জন্য মাঠ পর্যায়ের লক্ষণ ও কৃষি কর্মকর্তার যাচাই আবশ্যক।'
+                    : 'This score reflects relative visual similarity between the uploaded photo and reference entries—it is not a confirmed diagnosis or calibrated probability. Field verification by an agriculture officer is recommended.'}
+                </span>
+              </div>
+
+              {Array.isArray(diagnosisResult.possibleDiseases) && diagnosisResult.possibleDiseases.length > 1 && (
+                <div className="differential-list-box">
+                  <span className="differential-title">
+                    {language === 'bn'
+                      ? 'তালিকায় থাকা অন্যান্য সম্ভাব্য মিল (তুলনামূলক স্কোর):'
+                      : 'Other Reference Candidates (Relative Similarity Score):'}
+                  </span>
+                  <div className="differential-pills">
+                    {diagnosisResult.possibleDiseases.slice(1).map((cand, idx) => (
+                      <span key={cand.id || idx} className="differential-pill">
+                        {cleanDiseaseName(cand.name)}
+                        {typeof cand.confidence === 'number'
+                          ? ` (${formatNumber(cand.confidence <= 1 ? Math.round(cand.confidence * 100) : Math.round(cand.confidence))}%)`
+                          : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* C. Visual Evidence (Original vs Annotated Comparison) */}
+          {(() => {
+            const originalEvidenceSrc = previewUrl || diagnosisResult.image || null;
+            if (!originalEvidenceSrc && !diagnosisResult.annotated_image) return null;
+            return (
+              <section className="report-section" aria-labelledby="section-c-heading">
+                <h4 id="section-c-heading" className="report-section-heading">
+                  {language === 'bn' ? 'গ. ভিজ্যুয়াল প্রমাণ ও ক্ষত বিশ্লেষণ' : 'C. Visual Evidence Comparison'}
+                </h4>
+                <div className={`visual-evidence-grid ${originalEvidenceSrc && diagnosisResult.annotated_image ? 'two-up' : 'single-up'}`}>
+                  {originalEvidenceSrc && (
+                    <figure className="evidence-figure-card">
+                      <div className="evidence-img-frame">
+                        <img
+                          src={originalEvidenceSrc}
+                          alt={language === 'bn' ? 'কৃষকের আপলোড করা মূল ছবি' : 'Original uploaded crop image'}
+                          className="evidence-img"
+                        />
+                      </div>
+                      <figcaption className="evidence-caption">
+                        <span>{language === 'bn' ? 'মূল আপলোড করা ছবি' : 'Original Uploaded Photo'}</span>
+                      </figcaption>
+                    </figure>
+                  )}
+
+                {diagnosisResult.annotated_image && (
+                  <figure className="evidence-figure-card">
+                    <div className="evidence-img-frame">
+                      <img
+                        src={diagnosisResult.annotated_image}
+                        alt={language === 'bn' ? 'ক্ষত চিহ্নিত বিশ্লেষিত ছবি' : 'Annotated lesion detection overlay'}
+                        className="evidence-img"
+                      />
+                    </div>
+                    <figcaption className="evidence-caption highlighted">
+                      <Eye size={14} aria-hidden="true" />
+                      <span>
+                        {language === 'bn'
+                          ? 'ক্ষত চিহ্নিত বিশ্লেষণ (কম্পিউটার ভিশন)'
+                          : 'Annotated Lesion Analysis'}
+                      </span>
+                    </figcaption>
+                  </figure>
+                )}
+              </div>
+            </section>
+            );
+          })()}
+
+          {/* D. Symptoms and Explanation */}
+          {(diagnosisResult.description || (!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms) || diagnosisResult.root_cause) && (
+            <section className="report-section" aria-labelledby="section-d-heading">
+              <h4 id="section-d-heading" className="report-section-heading">
+                {language === 'bn' ? 'ঘ. রোগের ব্যাখ্যা ও দৃশ্যমান লক্ষণ' : 'D. Symptoms & Disease Explanation'}
+              </h4>
+              <div className="symptoms-stack">
+                {diagnosisResult.description && (
+                  <div className="data-item full-width">
+                    <span className="data-label">
+                      {diagnosisResult.isHealthy
+                        ? (language === 'bn' ? 'পরীক্ষার সারসংক্ষেপ' : 'Inspection Summary')
+                        : (language === 'bn' ? 'রোগটির পরিচিতি' : 'Disease Overview')}
+                    </span>
+                    <p className="ws-result-paragraph">{diagnosisResult.description}</p>
+                  </div>
+                )}
+
+                {!diagnosisResult.isHealthy && diagnosisResult.visibleSymptoms && (
+                  <div className="data-item full-width">
+                    <span className="data-label">
+                      {language === 'bn' ? 'দৃশ্যমান লক্ষণ' : 'Visible Symptoms'}
+                    </span>
+                    <p className="ws-result-paragraph">{diagnosisResult.visibleSymptoms}</p>
+                  </div>
+                )}
+
+                {diagnosisResult.root_cause && (
+                  <div className="data-item full-width">
+                    <span className="data-label">
+                      {diagnosisResult.isHealthy
+                        ? (language === 'bn' ? 'আবহাওয়াজনিত ঝুঁকি মূল্যায়ন' : 'Weather Risk Assessment')
+                        : (language === 'bn' ? 'সম্ভাব্য কারণ' : 'Probable Cause & Climate Trigger')}
+                    </span>
+                    <p className="ws-result-paragraph">{diagnosisResult.root_cause}</p>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* E. Recommended Actions */}
+          {(organicPoints.length > 0 || chemicalPoints.length > 0 || diagnosisResult.commercialMedicines?.length > 0 || diagnosisResult.sprayAdvice) && (
+            <section className="report-section" aria-labelledby="section-e-heading">
+              <h4 id="section-e-heading" className="report-section-heading">
+                {language === 'bn' ? 'ঙ. করণীয় ও প্রতিকার ব্যবস্থা' : 'E. Recommended Actions & Precautions'}
+              </h4>
+
+              <div className="grid-2 remedy-grid">
+                {organicPoints.length > 0 && (
+                  <div className="remedy-card organic">
+                    <div className="remedy-title remedy-title-between">
+                      <div className="remedy-title-group">
+                        <Leaf size={18} className="text-emerald" aria-hidden="true" />
+                        <span>
+                          {diagnosisResult.isHealthy
+                            ? (language === 'bn' ? 'প্রতিরোধমূলক পরিচর্যা' : 'Preventive Field Care')
+                            : (language === 'bn' ? 'জৈব ও প্রাকৃতিক পরিচর্যা' : 'Organic & Cultural Control')}
+                        </span>
+                      </div>
+                      <span className="source-provenance-pill">
+                        {diagnosisResult.inDatabase === false
+                          ? (language === 'bn' ? 'এআই পরামর্শ (অযাচাইকৃত)' : 'AI Suggestion (Unverified)')
+                          : (language === 'bn' ? 'তথ্যভাণ্ডার / সিস্টেম নির্দেশনা' : 'System Guidance')}
+                      </span>
+                    </div>
+                    <ul className="remedy-bullet-list">
+                      {organicPoints.map((pt, idx) => (
+                        <li key={idx}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {(diagnosisResult.commercialMedicines?.length > 0 || chemicalPoints.length > 0) && (
+                  <div className="remedy-card chemical">
+                    <div className="remedy-title remedy-title-between">
+                      <div className="remedy-title-group">
+                        <FlaskConical size={18} className="text-blue" aria-hidden="true" />
+                        <span>
+                          {diagnosisResult.inDatabase === false
+                            ? (language === 'bn' ? 'সাধারণ রাসায়নিক নির্দেশিকা (অযাচাইকৃত)' : 'General Chemical Guidance (Unverified)')
+                            : (language === 'bn' ? 'যাচাইকৃত রাসায়নিক তথ্য ও বালাইনাশক' : 'Verified Dataset Chemical Options')}
+                        </span>
+                      </div>
+                      {Number(diagnosisResult.phiDays) > 0 ? (
+                        <span className="phi-badge">
+                          {language === 'bn'
+                            ? `নিরাপদ বিরতি (PHI): ${formatNumber(diagnosisResult.phiDays)} দিন`
+                            : `PHI: ${diagnosisResult.phiDays} Days`}
+                        </span>
+                      ) : (
+                        <span className="phi-badge phi-unspecified">
+                          {language === 'bn'
+                            ? 'PHI উল্লেখ নেই — লেবেল দেখুন'
+                            : 'PHI Not Provided — Check Label'}
+                        </span>
+                      )}
+                    </div>
+
+                    {diagnosisResult.inDatabase === false && (
+                      <p className="unverified-remedy-warning">
+                        {language === 'bn'
+                          ? 'রোগটি যাচাইকৃত তালিকায় নিশ্চিত না হওয়ায় নিচে কেবল সাধারণ তথ্য দেখানো হয়েছে। কৃষি কর্মকর্তার যাচাই ছাড়া প্রয়োগ করবেন না।'
+                          : 'This match is outside our verified pathology catalog. Treat chemical guidance below as tentative until confirmed locally.'}
+                      </p>
+                    )}
+
+                    {diagnosisResult.commercialMedicines && diagnosisResult.commercialMedicines.length > 0 ? (
+                      <div className="medicine-list">
+                        {diagnosisResult.commercialMedicines.map((med, idx) => {
+                          const rawDosage = activeReportLang === 'bn'
+                            ? (med.dosage_bn || med.dosage_en)
+                            : (med.dosage_en || med.dosage_bn);
+                          const hasPrice = med.approx_price_bdt !== undefined && med.approx_price_bdt !== null && med.approx_price_bdt !== '';
+                          return (
+                            <div
+                              key={idx}
+                              className={`medicine-card ${med.is_recommended ? 'is-recommended' : 'is-alternative'}`}
+                            >
+                              <div className="medicine-card-header">
+                                <div>
+                                  <div className="medicine-brand-name">
+                                    {med.brand_name}
+                                    {med.company && <span className="medicine-company">({med.company})</span>}
+                                  </div>
+                                  {med.generic_name && (
+                                    <div className="medicine-generic">
+                                      <span className="medicine-generic-label">
+                                        {language === 'bn' ? 'সক্রিয় উপাদান: ' : 'Active ingredient: '}
+                                      </span>
+                                      <span>{med.generic_name}</span>
+                                    </div>
+                                  )}
+                                </div>
+                                {(med.badge_bn || med.badge_en || typeof med.is_recommended === 'boolean') && (
+                                  <span className={`medicine-badge ${med.is_recommended ? 'recommended' : 'alternative'}`}>
+                                    {language === 'bn'
+                                      ? (med.badge_bn || (med.is_recommended ? 'প্রস্তাবিত' : 'বিকল্প'))
+                                      : (med.badge_en || (med.is_recommended ? 'Recommended' : 'Alternative'))}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="medicine-card-footer">
+                                <div className="medicine-dosage">
+                                  <span className="medicine-dosage-label">
+                                    {language === 'bn' ? 'প্রয়োগ মাত্রা (তথ্যভাণ্ডার অনুযায়ী): ' : 'Listed Dosage: '}
+                                  </span>
+                                  <span>
+                                    {rawDosage || (language === 'bn' ? 'উল্লেখ নেই — প্যাকেটের লেবেল দেখুন' : 'Not listed — verify label')}
+                                  </span>
+                                </div>
+                                  {hasPrice && (
+                                    <div className="medicine-price-pill">
+                                      {language === 'bn'
+                                        ? `আনুমানিক মূল্য: ৳${formatNumber(med.approx_price_bdt)}`
+                                        : `Approx. Retail: ৳${med.approx_price_bdt}`}
+                                      {med.pack_size ? ` (${med.pack_size})` : ''}
+                                    </div>
+                                  )}
+                                </div>
+                                {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
+                                  <MedicinePriceReport med={med} language={language} district={intakeUnion} />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                    ) : (
+                      <ul className="remedy-bullet-list">
+                        {chemicalPoints.map((pt, idx) => (
+                          <li key={idx}>{pt}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {diagnosisResult.labelCheck && (
+                      <div className="label-check-note">
+                        <AlertTriangle size={15} aria-hidden="true" />
+                        <span>
+                          {diagnosisResult.labelNote || (language === 'bn'
+                            ? 'ওষুধগুলো এই রোগে কার্যকর সক্রিয় উপাদান দেখে বাছাই করা। কেনার ও স্প্রে করার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
+                            : 'These medicines were chosen by the active ingredient that works on this disease. Before buying and spraying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {diagnosisResult.sprayAdvice && (
+                <div className="spray-advice-strip">
+                  <CloudRain size={18} className="spray-advice-icon" aria-hidden="true" />
+                  <div className="spray-advice-body">
+                    <strong>{language === 'bn' ? 'সিস্টেম প্রদত্ত স্প্রে ও আবহাওয়া নির্দেশনা: ' : 'Generated Spray Guidance: '}</strong>
+                    <span>{diagnosisResult.sprayAdvice}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Explicitly Separated General Precautions Block (Distinct from Dataset/Backend Treatment) */}
+              <div className="safety-precautions-card" role="note" aria-labelledby="general-safety-heading">
+                <div className="safety-precautions-header">
+                  <div className="safety-precautions-title">
+                    <ShieldAlert size={17} aria-hidden="true" />
+                    <h5 id="general-safety-heading">
+                      {language === 'bn'
+                        ? 'সাধারণ সুরক্ষা ও ব্যবহারবিধি'
+                        : 'General Protective Precautions'}
+                    </h5>
+                  </div>
+                  <span className="safety-kind-pill">
+                    {language === 'bn' ? 'সার্বজনীন সুরক্ষা সতর্কতা' : 'Standard Safety Notice'}
+                  </span>
+                </div>
+                <ul className="safety-precautions-list">
+                  <li>
+                    {language === 'bn'
+                      ? 'ব্যক্তিগত সুরক্ষা: যেকোনো বালাইনাশক মেশানো ও স্প্রে করার সময় হাতমোজা, মাস্ক ও পূর্ণহাতা পোশাক পরুন এবং শিশু ও গবাদিপশুর নাগালের বাইরে রাখুন।'
+                      : 'Personal protection: Wear gloves, mask, and protective sleeves when mixing or spraying, and keep products away from children and livestock.'}
+                  </li>
+                  <li>
+                    {language === 'bn'
+                      ? 'লেবেল ও PHI যাচাই: প্রকৃত ব্যবহারের আগে ওষুধের মূল প্যাকেটের নির্দেশিত মাত্রা ও ফসল তোলার নিরাপদ বিরতি (PHI) মিলিয়ে নিন—উপরে উল্লিখিত বাজারদর ও তথ্য কেবল সহায়ক রেফারেন্স।'
+                      : 'Verify product label & PHI: Always confirm the approved dosage and Pre-Harvest Interval printed on the package before applying any chemical.'}
+                  </li>
+                  <li>
+                    {language === 'bn'
+                      ? 'বিশেষজ্ঞ পরামর্শ: রোগটি পুরোপুরি নিশ্চিত না হলে বা উপসর্গ জটিল মনে হলে স্প্রে করার আগে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর সাথে পরামর্শ করুন।'
+                      : 'Expert confirmation: Because visual model results can be uncertain, consult your local agricultural extension officer (SAAO) before spraying when symptoms overlap.'}
+                  </li>
+                </ul>
+              </div>
+            </section>
+          )}
+
+          {/* Connected Next-Step Actions */}
+          {setActiveTab && (
+            <footer className="report-next-steps" aria-label={language === 'bn' ? 'পরবর্তী কার্যক্রম' : 'Connected next actions'}>
+              <div className="next-steps-text">
+                <strong>
+                  {language === 'bn' ? 'পরবর্তী ধাপ: এই ফলাফলের ভিত্তিতে কাজ এগিয়ে নিন' : 'Next Steps With This Diagnosis'}
+                </strong>
+                <span>
+                  {language === 'bn'
+                    ? 'মাঠের আবহাওয়া অনুযায়ী স্প্রে সময়সূচি দেখুন অথবা ডিজিটাল ক্রপ পাসপোর্ট তৈরি করুন।'
+                    : 'Check weather-calibrated spray timing or generate your Digital Crop Passport.'}
+                </span>
+              </div>
+              <div className="next-steps-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setActiveTab('task3')}
+                >
+                  <CloudRain size={16} aria-hidden="true" />
+                  <span>{language === 'bn' ? 'আবহাওয়া ও স্প্রে পরামর্শ দেখুন' : 'View Weather & Spray Advisory'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setActiveTab('task5')}
+                >
+                  <FileText size={16} aria-hidden="true" />
+                  <span>{language === 'bn' ? 'ডিজিটাল ক্রপ পাসপোর্ট তৈরি করুন' : 'Create Digital Crop Passport'}</span>
+                </button>
+              </div>
+            </footer>
+          )}
+        </article>
       )}
     </div>
   );

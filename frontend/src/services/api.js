@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://agro-ai-backend-5uto.onrender.com';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://agro-ai-backend-5uto.onrender.com';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -15,6 +15,20 @@ export const processVoiceIntake = async (transcript, language = 'bn', gpsLocatio
     transcript, 
     language,
     gps_location 
+  });
+  return response.data;
+};
+
+export const transcribeVoiceAudio = async (audioBlob, language = 'bn', gpsLocation = null) => {
+  const formData = new FormData();
+  formData.append('audio_file', audioBlob, 'voice_query.webm');
+  formData.append('language', language);
+  const gps_location = (gpsLocation?.areaName && !gpsLocation.areaName.includes('°'))
+    ? gpsLocation.areaName
+    : (gpsLocation?.district ? `${gpsLocation.district} অঞ্চল` : (gpsLocation ? 'বাংলাদেশ' : 'বাংলাদেশ'));
+  formData.append('gps_location', gps_location);
+  const response = await api.post('/api/intake-voice', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
   return response.data;
 };
@@ -74,15 +88,15 @@ export const requestAudioTTS = async (text, language = 'bn') => {
   return response.data;
 };
 
-// Natural neural-voice MP3 of an answer (Bangla or English), as a Blob
-export const requestSpeechAudio = async (text, language = 'bn') => {
-  const response = await api.post('/api/speak', { text, language }, { responseType: 'blob', timeout: 60000 });
-  return response.data;
-};
-
 export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null, coords = null) => {
   // coords ({ lat, lon }) let the server add the field's real weather to the answer
   const response = await api.post('/api/agro-chat', { prompt, language, location, lat: coords?.lat ?? null, lon: coords?.lon ?? null });
+  return response.data;
+};
+
+// Natural neural-voice MP3 of an answer (Bangla or English), as a Blob
+export const requestSpeechAudio = async (text, language = 'bn') => {
+  const response = await api.post('/api/speak', { text, language }, { responseType: 'blob', timeout: 60000 });
   return response.data;
 };
 
@@ -95,5 +109,10 @@ export const reportMedicinePrice = async ({ brand, pack = null, price, district 
 // ONKUR's own leaf model: crops covered and held-out test accuracy (for the accuracy page)
 export const fetchLeafModelInfo = async () => {
   const response = await api.get('/api/leaf-model');
+  return response.data;
+};
+
+export const generateCropPassport = async (payload) => {
+  const response = await api.post('/api/generate-passport', payload);
   return response.data;
 };

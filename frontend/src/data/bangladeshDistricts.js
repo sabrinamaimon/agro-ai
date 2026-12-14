@@ -72,6 +72,21 @@ export const BANGLADESH_DISTRICTS = [
   { id: 'sherpur', nameBn: 'শেরপুর', nameEn: 'Sherpur', lat: 25.0205, lon: 90.0153 }
 ];
 
+export const AGRICULTURAL_HUBS = [
+  { nameBn: 'বগুড়া সদর', nameEn: 'Bogura Sadar', descBn: 'শস্য অঞ্চল', descEn: 'Grain Hub', lat: 24.8465, lon: 89.3777 },
+  { nameBn: 'রংপুর সদর', nameEn: 'Rangpur Sadar', descBn: 'আলু হাব', descEn: 'Potato Hub', lat: 25.7439, lon: 89.2752 },
+  { nameBn: 'দিনাজপুর সদর', nameEn: 'Dinajpur Sadar', descBn: 'ধান ও লিচু', descEn: 'Paddy & Litchi', lat: 25.6279, lon: 88.6332 },
+  { nameBn: 'রাজশাহী সদর', nameEn: 'Rajshahi Sadar', descBn: 'আম ও রবিশস্য', descEn: 'Mango & Crops', lat: 24.3636, lon: 88.6241 },
+  { nameBn: 'যশোর সদর', nameEn: 'Jashore Sadar', descBn: 'সবজি ভান্ডার', descEn: 'Vegetables Hub', lat: 23.1664, lon: 89.2081 },
+  { nameBn: 'ময়মনসিংহ সদর', nameEn: 'Mymensingh Sadar', descBn: 'ধান ও মৎস্য', descEn: 'Paddy & Fishery', lat: 24.7471, lon: 90.4203 },
+  { nameBn: 'কুমিল্লা সদর', nameEn: 'Cumilla Sadar', descBn: 'ধান ও রবিশস্য', descEn: 'Paddy & Rabi', lat: 23.4682, lon: 91.1788 },
+  { nameBn: 'পাবনা সদর', nameEn: 'Pabna Sadar', descBn: 'পেঁয়াজ হাব', descEn: 'Onion Hub', lat: 24.0064, lon: 89.2372 },
+  { nameBn: 'ঢাকা সেন্ট্রাল', nameEn: 'Dhaka Central', descBn: 'সদর অঞ্চল', descEn: 'Capital Hub', lat: 23.8103, lon: 90.4125 },
+  { nameBn: 'বরিশাল সদর', nameEn: 'Barishal Sadar', descBn: 'ধানের অঞ্চল', descEn: 'Delta Paddy', lat: 22.7010, lon: 90.3535 },
+  { nameBn: 'সিলেট সদর', nameEn: 'Sylhet Sadar', descBn: 'চা ও হাওর', descEn: 'Tea & Haor', lat: 24.8949, lon: 91.8687 },
+  { nameBn: 'নাটোর সদর', nameEn: 'Natore Sadar', descBn: 'রসুন ও ফসল', descEn: 'Garlic & Crops', lat: 24.4102, lon: 88.9796 }
+];
+
 export function findNearestDistrict(lat, lon) {
   let closest = BANGLADESH_DISTRICTS[0];
   let minDistanceSq = Infinity;
@@ -85,4 +100,122 @@ export function findNearestDistrict(lat, lon) {
     }
   }
   return closest;
+}
+
+function hasBengaliScript(text) {
+  return /[\u0980-\u09FF]/.test(String(text || ''));
+}
+
+function isPlaceholderLocationText(text) {
+  if (!text || typeof text !== 'string') return true;
+  const trimmed = text.trim();
+  return !trimmed || trimmed.includes('জিপিএস') || trimmed.includes('GPS') || trimmed.includes('°');
+}
+
+function matchDistrictByName(name) {
+  if (!name || typeof name !== 'string') return null;
+  const normalized = name.trim().toLowerCase();
+  return BANGLADESH_DISTRICTS.find((d) =>
+    d.nameBn === name.trim() ||
+    normalized.includes(d.nameEn.toLowerCase()) ||
+    name.includes(d.nameBn)
+  ) || null;
+}
+
+/**
+ * Shared single source of truth for displaying farmer location labels across Navbar & AdvisoryPanel.
+ * Guarantees script consistency: Bengali mode prefers Bengali text; English mode uses areaNameEn,
+ * English weather cityEn, or known district/coordinate English fallback (never raw Bengali text).
+ */
+export function formatLocationDisplay(gps, language = 'bn', options = {}) {
+  const {
+    weatherData = null,
+    fallbackBn = 'মাঠের লোকেশন নির্বাচন',
+    fallbackEn = 'Set Field Location'
+  } = options;
+
+  const isBn = language === 'bn';
+  const hasGpsObject = Boolean(
+    gps && (
+      (typeof gps.lat === 'number' && typeof gps.lon === 'number') ||
+      gps.areaName ||
+      gps.areaNameEn ||
+      gps.district
+    )
+  );
+
+  if (!hasGpsObject) {
+    return isBn ? fallbackBn : fallbackEn;
+  }
+
+  const lat = gps.lat ?? weatherData?.lat;
+  const lon = gps.lon ?? weatherData?.lon;
+
+  if (!isBn) {
+    const englishCandidates = [
+      gps.areaNameEn,
+      weatherData?.cityEn,
+      gps.areaName,
+      weatherData?.city
+    ];
+    const cleanEn = englishCandidates.find(
+      (c) => !isPlaceholderLocationText(c) && !hasBengaliScript(c)
+    );
+    if (cleanEn) return cleanEn.trim();
+
+    const hubMatch = AGRICULTURAL_HUBS.find(
+      (h) => gps.areaName?.includes(h.nameBn) || gps.district === h.nameBn
+    );
+    if (hubMatch) {
+      return `${hubMatch.nameEn} (${hubMatch.descEn})`;
+    }
+
+    const districtByName =
+      matchDistrictByName(gps.district) ||
+      matchDistrictByName(gps.areaName) ||
+      matchDistrictByName(weatherData?.city);
+    if (districtByName) {
+      return `${districtByName.nameEn} Hub`;
+    }
+
+    if (typeof lat === 'number' && typeof lon === 'number') {
+      const nearest = findNearestDistrict(lat, lon);
+      return `${nearest.nameEn} Hub`;
+    }
+
+    return fallbackEn;
+  }
+
+  const bengaliCandidates = [
+    gps.areaName,
+    weatherData?.city,
+    gps.areaNameEn,
+    weatherData?.cityEn
+  ];
+  const cleanBn = bengaliCandidates.find(
+    (c) => !isPlaceholderLocationText(c) && hasBengaliScript(c)
+  );
+  if (cleanBn) return cleanBn.trim();
+
+  const hubMatch = AGRICULTURAL_HUBS.find(
+    (h) => gps.areaNameEn?.includes(h.nameEn) || gps.district === h.nameEn
+  );
+  if (hubMatch) {
+    return `${hubMatch.nameBn} (${hubMatch.descBn})`;
+  }
+
+  const districtByName =
+    matchDistrictByName(gps.district) ||
+    matchDistrictByName(gps.areaNameEn) ||
+    matchDistrictByName(weatherData?.cityEn);
+  if (districtByName) {
+    return `${districtByName.nameBn} অঞ্চল`;
+  }
+
+  if (typeof lat === 'number' && typeof lon === 'number') {
+    const nearest = findNearestDistrict(lat, lon);
+    return `${nearest.nameBn} অঞ্চল`;
+  }
+
+  return fallbackBn;
 }

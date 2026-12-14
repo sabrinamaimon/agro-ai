@@ -17,6 +17,7 @@ import ModelAccuracy from './components/ModelAccuracy';
 import DiseaseAlert from './components/DiseaseAlert';
 import { findNearestDistrict } from './data/bangladeshDistricts';
 import './App.css';
+import './styles/workspace.css';
 
 const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5', 'accuracy'];
 
@@ -73,36 +74,34 @@ export default function App() {
 
   // Synchronized Tab Navigation with Browser History (HTML5 pushState & popstate)
   const navigateToTab = (tabOrUpdater, options = {}) => {
-    setActiveTabState((currentTab) => {
-      const rawTab = typeof tabOrUpdater === 'function' ? tabOrUpdater(currentTab) : tabOrUpdater;
-      const targetTab = rawTab === 'task1' ? 'aichat' : rawTab;
+    const rawTab = typeof tabOrUpdater === 'function' ? tabOrUpdater(activeTab) : tabOrUpdater;
+    const targetTab = rawTab === 'task1' ? 'aichat' : rawTab;
 
-      if (!VALID_TABS.includes(targetTab)) return currentTab;
-      if (targetTab === currentTab && !options.force) return currentTab;
+    if (!VALID_TABS.includes(targetTab)) return;
+    if (targetTab === activeTab && !options.force) return;
 
-      if (typeof window !== 'undefined') {
-        const currentIndex = typeof window.history.state?.index === 'number' ? window.history.state.index : 0;
-        const nextIndex = options.replace ? currentIndex : currentIndex + 1;
-        const newUrl = getUrlForTab(targetTab);
-        const historyState = { tab: targetTab, index: nextIndex };
+    if (typeof window !== 'undefined') {
+      const currentIndex = typeof window.history.state?.index === 'number' ? window.history.state.index : 0;
+      const nextIndex = options.replace ? currentIndex : currentIndex + 1;
+      const newUrl = getUrlForTab(targetTab);
+      const historyState = { tab: targetTab, index: nextIndex };
 
-        try {
-          if (options.replace) {
-            window.history.replaceState(historyState, '', newUrl);
-          } else {
-            window.history.pushState(historyState, '', newUrl);
-          }
-        } catch (e) {
-          console.warn('History pushState error:', e);
+      try {
+        if (options.replace) {
+          window.history.replaceState(historyState, '', newUrl);
+        } else {
+          window.history.pushState(historyState, '', newUrl);
         }
-
-        if (options.scrollToTop !== false) {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+      } catch (e) {
+        console.warn('History pushState error:', e);
       }
 
-      return targetTab;
-    });
+      if (options.scrollToTop !== false) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    setActiveTabState(targetTab);
   };
 
   const setActiveTab = navigateToTab;
@@ -336,7 +335,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app-container ${activeTab === 'home' ? 'app-container-home' : ''}`}>
+    <div className={`app-container ${activeTab === 'home' ? 'app-container-home' : 'workspace-page'}`}>
       {/* Header & Navbar Tabs */}
       <Navbar 
         language={language} 
@@ -387,7 +386,9 @@ export default function App() {
             language={language} 
             intakeCrop={intakeData?.crop_type}
             intakeUnion={gpsLocation?.areaName || intakeData?.geographic_union}
+            initialDiagnosis={diagnosisData}
             onDiagnosisComplete={(data) => setDiagnosisData(data)} 
+            setActiveTab={setActiveTab}
           />
         )}
 
