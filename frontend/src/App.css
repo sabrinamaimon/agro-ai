@@ -8413,6 +8413,20 @@ body:has(.app-container-home) {
 /* ========================================================================= */
 /* STATIC CONTACT & TWO-COLUMN EDITORIAL FOOTER                              */
 /* ========================================================================= */
+.app-main-footer,
+.app-main-footer *,
+.app-main-footer .font-serif-bn,
+.app-main-footer .font-mono {
+  font-family: 'Kalpurush', 'Poppins', system-ui, sans-serif;
+  letter-spacing: normal;
+  font-synthesis-weight: auto;
+}
+
+.app-main-footer .font-cinzel {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.15em;
+}
+
 .app-main-footer {
   background: linear-gradient(180deg, #0d241a 0%, #081610 100%);
   border-top: 2px solid rgba(212, 185, 140, 0.42);

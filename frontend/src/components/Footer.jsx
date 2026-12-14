@@ -58,8 +58,8 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
       action: () => setActiveTab && setActiveTab('task5')
     },
     {
-      labelBn: 'অ্যাপের সচিত্র গাইড (How It Works)',
-      labelEn: 'Illustrated App Guide',
+      labelBn: 'অ্যাপ ব্যবহারের নির্দেশিকা',
+      labelEn: 'App Usage Guide',
       action: () => scrollToHomeSection('how-it-works')
     },
     {
