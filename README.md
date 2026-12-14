@@ -9,12 +9,14 @@
 *Take a photo or speak in Bangla: Onkur names the disease, tells you what to spray and when, warns you before the weather brings a disease, and tells you if a trader offers too little.*
 
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
-[![Video Demo](https://img.shields.io/badge/Video-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
+[![Video Demo](https://img.shields.io/badge/Video%20(Earlier%20UI)-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
 [![Model Card](https://img.shields.io/badge/Model%20Card-2%20own%20models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
 [![Works Offline](https://img.shields.io/badge/Diagnosis-works%20offline-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 
-Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn*.
+Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn* (**Crop Guardian** track).
+
+> *Note: The live web app (`agro-ai-sooty.vercel.app`) includes our latest UI/UX redesign, offline WebAssembly ONNX models, NASA POWER & GBIF open science integrations, safe symptom triage, and live TCB market OCR; the YouTube walkthrough video shows an earlier Phase-1 UI version.*
 
 </div>
 
