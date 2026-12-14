@@ -55,10 +55,14 @@ export const diagnoseCropImage = async (imageFile, sampleId = null, cropType = n
   }
   
   const response = await api.post('/api/diagnose-vision', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 75000, // Allow enough time when free-tier backend wakes from sleep
   });
   return response.data;
 };
+
+// Warm up the backend quietly when the user opens the scanner so diagnosis starts fast
+export const wakeBackend = () => api.get('/api/leaf-model', { timeout: 25000 }).catch(() => {});
 
 export const fetchWeatherAdvisory = async (unionName = 'Rangpur Sadar', language = 'bn', lat = null, lon = null) => {
   let url = `/api/weather-advisory?union=${encodeURIComponent(unionName || 'Rangpur Sadar')}&language=${encodeURIComponent(language)}`;

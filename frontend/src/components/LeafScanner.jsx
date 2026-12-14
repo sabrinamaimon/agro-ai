@@ -20,7 +20,7 @@ import {
   Loader2,
   AlertTriangle
 } from 'lucide-react';
-import { diagnoseCropImage } from '../services/api';
+import { diagnoseCropImage, wakeBackend } from '../services/api';
 import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
@@ -150,9 +150,15 @@ export default function LeafScanner({
   useEffect(() => {
     let alive = true;
     const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
-    const goOnline = () => setIsOnline(true);
+    const goOnline = () => {
+      setIsOnline(true);
+      wakeBackend();
+    };
     const goOffline = () => setIsOnline(false);
     check();
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      wakeBackend();
+    }
     window.addEventListener('onkur-offline-ready', check);
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
@@ -377,7 +383,13 @@ export default function LeafScanner({
           );
         } catch (err) {
           if (err?.response) throw err;
-          result = await runOfflineFallback();
+          // Server waking up or unreachable while online: use on-device model only if ready & supported;
+          // otherwise throw the original server/timeout error instead of falsely saying "No internet".
+          const offlineBackup = effectiveCrop && effectiveCrop !== 'Auto-Detect'
+            ? await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch(() => null)
+            : null;
+          if (!offlineBackup) throw err;
+          result = offlineBackup;
         }
       }
 
@@ -418,18 +430,18 @@ export default function LeafScanner({
       } else if (isTimeout) {
         setErrorState({
           type: 'timeout',
-          titleBn: 'বিশ্লেষণে স্বাভাবিকের চেয়ে বেশি সময় লাগছে',
-          titleEn: 'Diagnosis Request Timed Out',
-          messageBn: 'ছবি বিশ্লেষণে সার্ভার সাড়া দিতে দেরি করছে। অনুগ্রহ করে ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
-          messageEn: 'The analysis request timed out. Please check your connection and tap Retry.'
+          titleBn: 'সার্ভার সাড়া দিতে স্বাভাবিকের চেয়ে বেশি সময় নিচ্ছে',
+          titleEn: 'Server Response Timed Out',
+          messageBn: 'ফ্রি সার্ভারটি চালু হতে বা ছবি বিশ্লেষণে একটু বেশি সময় লাগছে (আপনার ইন্টারনেট সচল রয়েছে)। অনুগ্রহ করে "পুনরায় চেষ্টা করুন" চাপুন—দ্বিতীয়বার সাধারণত কয়েক সেকেন্ডেই ফলাফল চলে আসে।',
+          messageEn: 'The server took longer than usual to wake up or analyze the image (your internet is online). Tap Retry—the second attempt usually finishes in a few seconds.'
         });
       } else if (isNetwork) {
         setErrorState({
           type: 'network',
-          titleBn: 'সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি',
-          titleEn: 'Network or Server Unavailable',
-          messageBn: 'ডায়াগনস্টিক সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট চালু আছে কিনা দেখে পুনরায় চেষ্টা করুন।',
-          messageEn: 'Could not reach the diagnostic server. Please verify your internet connection and retry.'
+          titleBn: 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি (সার্ভার চালু হচ্ছে)',
+          titleEn: 'Diagnostic Server Temporarily Unavailable',
+          messageBn: 'আপনার ইন্টারনেট চালু থাকলেও এই মুহূর্তে সার্ভারটি স্লিপ থেকে জেগে উঠছে বা আপডেট হচ্ছে। অনুগ্রহ করে কয়েক সেকেন্ড পর "পুনরায় চেষ্টা করুন" চাপুন।',
+          messageEn: 'Your internet connection is active, but the diagnostic server is waking up or updating. Please wait a few seconds and tap Retry.'
         });
       } else {
         setErrorState({
