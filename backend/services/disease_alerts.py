@@ -17,6 +17,16 @@ HUMID_HOURS = 6          # wet hours needed in one day (Hutton Criteria)
 MIN_TEMP = 10.0          # °C: the day's lowest temperature must stay at or above this
 LATE_BLIGHT_MONTHS = (11, 12, 1, 2)
 
+# Rice blast (Magnaporthe oryzae): warm-cool Boro/Aman transition with prolonged leaf wetness (RH >= 85%)
+BLAST_RH = 85.0
+BLAST_HOURS = 8
+BLAST_MONTHS = (1, 2, 3, 4, 8, 9, 10, 11, 12)
+
+# Early blight (Alternaria solani on Potato/Tomato): warm days (20-32°C) + humid nights (RH >= 80% 7h+)
+EARLY_BLIGHT_RH = 80.0
+EARLY_BLIGHT_HOURS = 7
+EARLY_BLIGHT_MONTHS = (10, 11, 12, 1, 2, 3, 4)
+
 BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই",
              "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"]
@@ -40,20 +50,43 @@ def _day_label(d: date, today: date, language: str) -> str:
 
 
 def daily_wet_summary(hourly: Dict[str, List]) -> List[Dict[str, Any]]:
-    """Per calendar day (Bangladesh time): lowest temperature and hours at 90%+ humidity."""
+    """Per calendar day (Bangladesh time): temp bounds and hours at 90% / 85% / 80% humidity."""
     days: Dict[str, Dict[str, Any]] = {}
     for t, temp, rh in zip(hourly.get("time", []), hourly.get("temperature_2m", []),
                            hourly.get("relative_humidity_2m", [])):
         if temp is None or rh is None:
             continue
         key = t[:10]
-        d = days.setdefault(key, {"date": key, "minTemp": temp, "wetHours": 0, "hours": 0})
+        d = days.setdefault(
+            key,
+            {
+                "date": key,
+                "minTemp": temp,
+                "maxTemp": temp,
+                "tempSum": 0.0,
+                "wetHours": 0,
+                "rh85Hours": 0,
+                "rh80Hours": 0,
+                "hours": 0,
+            },
+        )
         d["minTemp"] = min(d["minTemp"], temp)
+        d["maxTemp"] = max(d["maxTemp"], temp)
+        d["tempSum"] += float(temp)
         d["hours"] += 1
         if rh >= HUMID_RH:
             d["wetHours"] += 1
+        if rh >= BLAST_RH:
+            d["rh85Hours"] += 1
+        if rh >= EARLY_BLIGHT_RH:
+            d["rh80Hours"] += 1
     # a day with only a few hours of data (the end of the forecast) cannot be judged
-    return [d for d in days.values() if d["hours"] >= 20]
+    out = []
+    for d in days.values():
+        if d["hours"] >= 20:
+            d["avgTemp"] = d["tempSum"] / d["hours"]
+            out.append(d)
+    return out
 
 
 def late_blight_risk(hourly: Dict[str, List], language: str = "bn",
@@ -150,10 +183,153 @@ def fetch_hourly(lat: float, lon: float):
     return result
 
 
+def _evaluate_two_day_rule(days: List[Dict[str, Any]]) -> tuple[str, Optional[str]]:
+    level, first = "low", None
+    for a, b in zip(days, days[1:]):
+        if a["favourable"] and b["favourable"]:
+            level, first = "high", a["date"]
+            break
+    if level == "low":
+        first = next((d["date"] for d in days if d["favourable"]), None)
+        if first:
+            level = "medium"
+    return level, first
+
+
+def rice_blast_risk(hourly: Dict[str, List], language: str = "bn",
+                    today: Optional[date] = None) -> Dict[str, Any]:
+    """Rice blast (ধানের ব্লাস্ট) weather risk: mild 18-28°C mean temp and 8+ hours >= 85% humidity."""
+    today = today or datetime.now(BD_TZ).date()
+    in_season = today.month in BLAST_MONTHS
+    days = [dict(d) for d in daily_wet_summary(hourly) if d["date"] >= today.isoformat()]
+    for d in days:
+        d["favourable"] = 17.5 <= d["avgTemp"] <= 28.5 and d["rh85Hours"] >= BLAST_HOURS
+
+    level, first = _evaluate_two_day_rule(days)
+    if not in_season:
+        level = "low"
+
+    bn = language == "bn"
+    when = _day_label(date.fromisoformat(first), today, language) if first else ""
+    if level == "high":
+        title = "ধানের ব্লাস্ট রোগের ঝুঁকি বেশি" if bn else "High risk of rice blast"
+        message = (
+            f"{when} থেকে টানা দুই দিন মাঝারি তাপমাত্রা ও দীর্ঘ আর্দ্রতার কারণে বোরো/আমন ধানে ব্লাস্ট (গিঁট পচা/পাতা ব্লাস্ট) ছড়াতে পারে।"
+            if bn else
+            f"From {when}, two days of mild temperatures and prolonged >=85% humidity favour rice blast outbreak."
+        )
+    elif level == "medium":
+        title = "ধানের ব্লাস্ট রোগের ঝুঁকি আছে" if bn else "Moderate risk of rice blast"
+        message = (
+            f"{when} রাতে শিশির ও আর্দ্রতা বেশি থাকায় ধানের ক্ষেত নজরে রাখুন; পাতায় চোখের মতো দাগ দেখলে পরীক্ষা করুন।"
+            if bn else
+            f"{when.capitalize()} brings prolonged leaf wetness favourable for rice blast; monitor leaves for spindle-shaped lesions."
+        )
+    else:
+        title = "ধানের ব্লাস্টের ঝুঁকি কম" if bn else "Low risk of rice blast"
+        message = (
+            "আগামী কয়েক দিন আবহাওয়া ধানের ব্লাস্টের জন্য তেমন অনুকূল নয়।"
+            if bn else
+            "Upcoming conditions are not strongly favourable for rice blast."
+        )
+
+    actions = [
+        "জমিতে অতিরিক্ত ইউরিয়া সার দেওয়া বন্ধ রাখুন এবং জমিতে নিয়মিত ২–৩ ইঞ্চি পানি ধরে রাখুন।",
+        "আগাম লক্ষণ (চোখের মতো মাকু-আকৃতির দাগ) দেখা গেলে প্যাকেটের মাত্রা অনুযায়ী ট্রাইসাইক্লাজল বা অ্যাজোক্সিস্ট্রবিন + ডাইফেনোকোনাজল স্প্রে সম্পর্কে SAAO-এর পরামর্শ নিন।",
+    ] if bn else [
+        "Avoid excess nitrogen top-dressing and keep standing water in the paddy field.",
+        "If spindle-shaped leaf lesions appear, consult your local SAAO on labelled tricyclazole or azoxystrobin + difenoconazole sprays.",
+    ]
+    return {
+        "id": "rice-blast",
+        "crop": "rice",
+        "disease": "blast",
+        "shortName": "ধানের ব্লাস্ট" if bn else "Rice Blast",
+        "level": level,
+        "inSeason": in_season,
+        "firstDay": first,
+        "title": title,
+        "message": message,
+        "actions": actions if level != "low" else [],
+        "days": [{"date": d["date"], "minTemp": round(d["minTemp"], 1), "wetHours": d["rh85Hours"],
+                  "favourable": d["favourable"]} for d in days],
+        "rule": "Rice Blast Risk: daily mean 17.5-28.5°C and >= 8 hours at >= 85% RH",
+    }
+
+
+def early_blight_risk(hourly: Dict[str, List], language: str = "bn",
+                      today: Optional[date] = None) -> Dict[str, Any]:
+    """Early blight (আলু ও টমেটোর আগাম ধসা) risk: warm days (20-32°C) + 7+ hours >= 80% RH."""
+    today = today or datetime.now(BD_TZ).date()
+    in_season = today.month in EARLY_BLIGHT_MONTHS
+    days = [dict(d) for d in daily_wet_summary(hourly) if d["date"] >= today.isoformat()]
+    for d in days:
+        d["favourable"] = 20.0 <= d["maxTemp"] <= 33.0 and d["rh80Hours"] >= EARLY_BLIGHT_HOURS
+
+    level, first = _evaluate_two_day_rule(days)
+    if not in_season:
+        level = "low"
+
+    bn = language == "bn"
+    when = _day_label(date.fromisoformat(first), today, language) if first else ""
+    if level == "high":
+        title = "আলু/টমেটোর আগাম ধসার ঝুঁকি বেশি" if bn else "High risk of potato/tomato early blight"
+        message = (
+            f"{when} থেকে দিনের উষ্ণতা ও রাতের আর্দ্রতার কারণে পুরোনো পাতায় গোল বলয়াকার আগাম ধসা (Early Blight) বাড়তে পারে।"
+            if bn else
+            f"From {when}, warm days and >=7h humid nights favour Alternaria early blight spread on older leaves."
+        )
+    elif level == "medium":
+        title = "আলু/টমেটোর আগাম ধসার ঝুঁকি আছে" if bn else "Moderate risk of early blight"
+        message = (
+            f"{when} উষ্ণ-আর্দ্র চক্র থাকবে; আলু ও টমেটোর নিচের পাতায় বাদামী গোল দাগ হচ্ছে কি না দেখুন।"
+            if bn else
+            f"{when.capitalize()} has warm-humid conditions; check lower leaves of potato and tomato for target-ring spots."
+        )
+    else:
+        title = "আগাম ধসার ঝুঁকি কম" if bn else "Low risk of early blight"
+        message = (
+            "আগাম ধসা ছড়ানোর মতো তীব্র উষ্ণ-আর্দ্র চক্র এখন নেই।"
+            if bn else
+            "Strong warm-humid Alternaria blight cycles are not indicated right now."
+        )
+
+    actions = [
+        "গাছের গোড়ার আক্রান্ত পুরোনো পাতা সংগ্রহ করে ধ্বংস করুন এবং জমিতে সুষম পটাশ ও জৈব সার বজায় রাখুন।",
+        "রোগের দাগ ছড়ালে স্ক্যানারে ছবি পরীক্ষা করে অনুমোদিত ছত্রাকনাশক (যেমন ম্যানকোজেব/অ্যাজোক্সিস্ট্রবিন গ্রুপ) ব্যবহার করুন।",
+    ] if bn else [
+        "Remove infected lower leaves and keep balanced potassium nutrition.",
+        "If target-ring spots spread, scan a leaf photo in Onkur for registered treatment and PHI.",
+    ]
+    return {
+        "id": "early-blight",
+        "crop": "potato_tomato",
+        "disease": "early_blight",
+        "shortName": "আগাম ধসা" if bn else "Early Blight",
+        "level": level,
+        "inSeason": in_season,
+        "firstDay": first,
+        "title": title,
+        "message": message,
+        "actions": actions if level != "low" else [],
+        "days": [{"date": d["date"], "minTemp": round(d["minTemp"], 1), "wetHours": d["rh80Hours"],
+                  "favourable": d["favourable"]} for d in days],
+        "rule": "Early Blight Risk: daily max 20-33°C and >= 7 hours at >= 80% RH",
+    }
+
+
 def get_alerts(lat: float, lon: float, language: str = "bn") -> Dict[str, Any]:
-    """All disease risks for a field. `alerts` holds only the ones worth warning about."""
+    """All disease risks for a field (Late Blight, Rice Blast, Early Blight). Higher risks surface first."""
     hourly, source = fetch_hourly(lat, lon)
-    risks = [late_blight_risk(hourly, language)]
+    late = late_blight_risk(hourly, language)
+    late["shortName"] = "আলুর নাবি ধসা" if language == "bn" else "Potato Late Blight"
+    risks = [
+        late,
+        rice_blast_risk(hourly, language),
+        early_blight_risk(hourly, language),
+    ]
+    rank = {"high": 0, "medium": 1, "low": 2}
+    risks.sort(key=lambda r: rank.get(r["level"], 2))
     return {
         "source": source,
         "risks": risks,

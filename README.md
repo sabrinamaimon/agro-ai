@@ -26,7 +26,14 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 | 🧠 Own AI models | 🌾 Coverage | 🎯 Test accuracy | 🔔 Early warning | 📴 Offline | 📈 Market prices |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | Late blight risk from the field's forecast, sent to the **phone as a notification** | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from the government (TCB) |
+| **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | **Multi-crop weather engine** (Late Blight Hutton, Rice Blast, Early Blight) + **Web Push** | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from government **TCB OCR** |
+
+### ⚡ 2-Minute Judge Testing Guide
+Verify the full **Crop Guardian** loop directly on [**agro-ai-sooty.vercel.app**](https://agro-ai-sooty.vercel.app):
+1. **Disease Vision + OpenCV + GBIF:** Open **AI Disease Diagnosis** → pick **Potato (আলু)** + upload any diseased leaf (e.g. from `frontend/public/samples/`) → verify ONKUR's own model score, OpenCV lesion bounding boxes & % damage, live **GBIF API** biodiversity records, DAE-registered medicines, PHI, and live pack prices.
+2. **Responsible Symptom Triage (Anti-Hallucination):** Open **Voice & AI Chat** → type `"alu patai daag"` → verify the bot **refuses to guess chemical pesticides** for vague symptoms and offers a **1-click Crop Scanner CTA** + symptom clarification chips.
+3. **NASA POWER + Multi-Crop Early Warning:** Open **Weather & Spray Advisory** (pick any district via top GPS pill) → view live **Multi-Crop Disease Risk** (`Potato Late Blight`, `Rice Blast`, `Early Blight`), spray safety window, and live **NASA POWER Satellite Agro-Solar Telemetry**.
+4. **Offline Browser Inference:** Wait ~10s for the background ONNX WASM bundle to cache → turn off internet (`DevTools → Offline` or Airplane Mode) → reload **AI Disease Diagnosis** → see the formal **online-verification advisory** at the top and run full diagnosis **0 KB network traffic**.
 
 ---
 

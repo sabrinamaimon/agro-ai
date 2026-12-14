@@ -158,6 +158,36 @@ export default function DiseaseAlert({ language, gpsLocation, variant = 'full', 
         </div>
       )}
 
+      {Array.isArray(report.risks) && report.risks.length > 1 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '0.65rem', paddingTop: '0.6rem', borderTop: '1px dashed rgba(24, 61, 43, 0.16)' }}>
+          {report.risks.map((item) => {
+            const lvlText = item.level === 'high'
+              ? (bn ? 'বেশি ঝুঁকি' : 'High')
+              : item.level === 'medium'
+                ? (bn ? 'মাঝারি ঝুঁকি' : 'Moderate')
+                : (bn ? 'কম ঝুঁকি' : 'Low');
+            const bg = item.level === 'high' ? '#FEF2F2' : item.level === 'medium' ? '#FEF3C7' : '#ECFDF5';
+            const fg = item.level === 'high' ? '#991B1B' : item.level === 'medium' ? '#92400E' : '#166534';
+            return (
+              <span
+                key={item.id}
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  backgroundColor: bg,
+                  color: fg,
+                  border: `1px solid ${fg}30`,
+                }}
+              >
+                {item.shortName || item.title}: {lvlText}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       <div className="disease-alert-push">
         {push === 'ios-install' && (
           <p>{bn
