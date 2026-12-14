@@ -475,28 +475,44 @@ venv/bin/python tests/tcb_ocr/build_templates.py --check
 
 ## 💼 Sustainability & Global Business Model
 
-**Core Principle — Free Forever for Farmers:** No farmer pays a fee, sees advertisements, or has personal data sold. Eliminating paywalls removes adoption friction for smallholder farmers and Sub-Assistant Agriculture Officers (SAAOs).
+**Core Principle — Free Forever for Farmers:** No farmer pays a fee, sees advertisements, or has personal data sold. Removing paywalls eliminates adoption friction for smallholder farmers and Sub-Assistant Agriculture Officers (SAAOs).
 
-### Unit Economics (Why It Is Financially Viable)
-Because Onkur runs its **EfficientNet-B0 ONNX classifiers directly inside the farmer's browser** via WebAssembly (`onnxruntime-web`), image inference requires **$0 server GPU cost per scan**.
+### 1. Why Onkur Has SaaS-Grade Unit Economics (Hybrid Edge-AI vs. Cloud-Only AI)
+A typical agri-chatbot that sends every photo and voice query to heavyweight commercial vision APIs (e.g., frontier cloud VLMs) burns **~৳12–৳25+ ($0.10–$0.20) per active farmer/month** and stops working offline. Onkur reverses that cost curve by running both **`EfficientNet-B0` ONNX models on the farmer's browser via WebAssembly (`৳0` GPU cost)** and calling cloud AI only when needed:
+
+| Architecture / Serving Tier *(4 scans + 4 chats/mo)* | Monthly Cost / Farmer | 10,000 Farmers / Mo | Gross Margin @ ৳35 ($0.29) B2G Seat |
+|---|---|---|---|
+| **Onkur Hybrid Edge-ONNX + Groq** *(Current Stack)* | **~৳3.0–৳3.5** ($0.03) | ~৳29,850 | **~90% Gross Margin** |
+| **Enterprise SLA Cloud Fallback** *(Non-Groq Commercial Vision/LLM)* | ~৳9.0–৳12.0 ($0.08–$0.10) | ~৳1,05,000 | **~66–74% Gross Margin** |
+| Cloud-Only Frontier Vision API *(Competitor Baseline)* | ~৳18.0–৳25.0+ ($0.15–$0.21) | ~৳2,15,000+ | Compressed margin; no offline mode |
+
+<details><summary>Detailed cost breakdown for Onkur's hybrid stack</summary>
 
 | Cost Component | Cost per Unit | Monthly Cost (1,000 Farmers) | Monthly Cost (10,000 Farmers) |
 |---|---|---|---|
-| On-device leaf/fruit scan (ONNX + OpenCV) | **৳0** ($0.00) | ৳0 | ৳0 |
-| Fallback Qwen Vision / Groq Advisory (when triggered) | **~৳0.45** / scan | ~৳1,800 | ~৳18,000 |
-| Voice / Bangla AI Chat (Groq Whisper + LLM + Edge-TTS) | **~৳0.22** / query | ~৳880 | ~৳8,800 |
-| Cloud hosting (Render + Vercel + Open-Meteo / MET Norway) | Fixed / Free tier | ~৳850 | ~৳3,050 |
-| **Total Operating Cost** *(assumes 4 scans + 4 chats/mo)* | — | **~৳3,530 (৳3.5 / farmer)** | **~৳29,850 (৳3.0 / farmer)** |
+| On-device leaf/fruit scan (ONNX WASM + OpenCV) | **৳0** ($0.00) | ৳0 | ৳0 |
+| Fallback Qwen Vision (`qwen3.8-27b` on low-confidence) | **~৳0.45** / triggered scan | ~৳1,800 | ~৳18,000 |
+| Voice / Bangla AI Chat (Groq Whisper + `gpt-oss-120b` + Edge-TTS) | **~৳0.22** / query | ~৳880 | ~৳8,800 |
+| Cloud hosting (Render + Vercel + Open-Meteo / MET Norway) | Shared server overhead | ~৳850 | ~৳3,050 |
+| **Total Operating Cost** | — | **~৳3,530 (৳3.5 / farmer)** | **~৳29,850 (৳3.0 / farmer)** |
 
-> **Result:** Less than **৳3.5 (~$0.03 USD) per farmer per month** to sustain full AI agronomy, spray warnings, and market protection.
+</details>
 
-### Institutional Revenue & Sustainability Pathways (B2G / B2B2C)
-1. **B2G & NGO Field Dashboards:** Sub-district/union-level disease outbreak early-warning heatmaps (Hutton Criteria + aggregated anonymized scans) and officer tools licensed to agricultural extension agencies (DAE), NGOs, and development programs.
-2. **MFI & Crop Insurance Verification:** Microfinance institutions (MFIs) and agricultural insurers can verify farmer-submitted QR **Digital Crop Passports** to evaluate crop health, spray compliance, and disaster exposure at low underwriting cost.
-3. **Strict Anti-Bias Trust Rule:** Zero paid pesticide placements—no agrochemical company can pay to influence treatment recommendations.
-4. **Clean Commercial IP Separation:** The open public version includes `MangoLeafBD` (`CC BY-NC 3.0`) strictly non-commercially. For commercial institutional deployments, weights retrain cleanly from the **17 leaf + 7 fruit/stem `CC BY 4.0` datasets** only (`tests/cv_eval/train/`).
+### 2. Projected Institutional Revenue & Profitability Pathways (B2G / B2B2C)
+Because institutional buyers (agricultural agencies, NGOs, MFIs, insurers) pay per cohort or verification event while farmers use the app free:
 
-### Cross-Border Global Readiness
+| Revenue Stream | Buyer | Projected Pricing | Value Delivered |
+|---|---|---|---|
+| **Regional Extension & Outbreak License** | NGOs, DAE Projects, Agri-Enterprises | **৳35 / farmer / mo** *($0.29 USD)* | Union-level Hutton blight alerts, SAAO triage analytics, Bengali crop advisory |
+| **Crop Passport Verification API** | MFIs, Agri-Banks, Crop Insurers | **৳15 / verified passport** | Tamper-evident QR inspection record, spray/PHI compliance, loss-risk data for underwriting |
+| **Cross-Border White-Label SaaS** | Regional Ministries / Co-ops | **$1,500–$3,000 / region / mo** | Localized language voice, national registered pesticide table & market scraper |
+
+* **Projected Profitability Benchmark:** Sponsoring a cohort of **50,000 smallholder farmers** at ৳35/farmer/month yields **৳17.5 lakh (~$14,500 USD) MRR** against ~৳1.5–৳5.5 lakh total serving cost (across both Groq and commercial enterprise LLM SLAs), leaving **>70–90% gross margin** to fund local agronomy validation and platform expansion.
+* **Market Scale & GTM Fit:** Bangladesh alone has **1.65 crore+ (16.5M+) farm households** supported by ~14,000+ field extension officers (SAAOs), starting with high-value winter crops (potato, tomato, rice) in Bogura, Rangpur, and Rajshahi belts.
+* **Strict Anti-Bias Trust Rule:** Zero paid pesticide placements—agrochemical companies cannot pay to rank or alter treatment recommendations.
+* **Clean Commercial IP Separation:** The open public demo includes `MangoLeafBD` (`CC BY-NC 3.0`) strictly non-commercially. For commercial deployments, weights retrain cleanly from the **17 leaf + 7 fruit/stem `CC BY 4.0` datasets** only (`tests/cv_eval/train/`).
+
+### 3. Cross-Border Global Readiness
 Agriculture across South Asia, Southeast Asia, and East Africa shares identical smallholder bottlenecks (low literacy, climate volatility, pesticide overuse, middleman price cuts). Onkur is **config-driven and cross-border ready**:
 * **Global Weather & Alert Core:** `Open-Meteo`, `MET Norway`, and UK **Hutton Criteria** already operate at any global GPS coordinate.
 * **Plug-and-Play Localization:** Deploying Onkur in **West Bengal / India, Nepal, Myanmar, Vietnam, or Kenya** requires swapping only three decoupled data files/adapters: (1) local language & Edge-TTS voice code, (2) national registered pesticide JSON, and (3) local wholesale price scraper.
