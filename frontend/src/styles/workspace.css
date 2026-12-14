@@ -89,7 +89,7 @@ body:has(.workspace-page) {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--workspace-px) 0;
+  padding: 0 var(--workspace-px) 0;
   font-family: var(--font-workspace);
   font-synthesis-weight: auto;
   line-height: 1.68;
@@ -184,14 +184,24 @@ body:has(.workspace-page) {
    5. Workspace Navbar, Tab Strip, Drawer & Footer Harmonization
    -------------------------------------------------------------------------- */
 .workspace-page .navbar {
-  max-width: 1180px;
-  margin: 0 auto var(--space-6);
+  width: calc(100% + (var(--workspace-px) * 2));
+  max-width: none;
+  margin: 0 calc(var(--workspace-px) * -1) var(--space-6);
   background-color: var(--onkur-surface);
-  border: 1px solid var(--onkur-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-3) var(--space-4);
+  border: none;
+  border-bottom: 1px solid var(--onkur-border);
+  border-radius: 0;
+  box-shadow: 0 2px 12px rgba(24, 61, 43, 0.05);
+  padding: var(--space-3) var(--workspace-px);
   overflow: visible;
+}
+
+.workspace-page .navbar-top,
+.workspace-page .navbar-tabs {
+  width: 100%;
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .workspace-page .navbar-top {
@@ -472,16 +482,17 @@ body:has(.workspace-page) {
   color: #F1F5F9;
 }
 
-/* Workspace Footer Full-Bleed Edge-to-Edge Alignment & Kalpurush Sizing */
+/* Workspace Footer Full-Bleed Edge-to-Edge Alignment, Compact Height & Kalpurush Sizing */
 .workspace-page .app-main-footer {
   width: calc(100% + (var(--workspace-px) * 2));
   max-width: none;
-  margin: var(--space-10) calc(var(--workspace-px) * -1) 0;
+  margin: var(--space-8) calc(var(--workspace-px) * -1) 0;
   border-radius: 0;
   border-left: none;
   border-right: none;
   border-bottom: none;
   border-top: 2px solid rgba(212, 185, 140, 0.42);
+  padding: 1.35rem var(--workspace-px) 0.95rem;
 }
 
 .workspace-page .app-main-footer .footer-about-text,
@@ -4731,7 +4742,7 @@ body:has(.workspace-page) {
 @media (max-width: 900px) {
   .workspace-page {
     --workspace-px: var(--space-4);
-    padding: var(--space-3) var(--workspace-px) 0;
+    padding: 0 var(--workspace-px) 0;
   }
 
   .workspace-page .navbar-tabs {
@@ -4814,12 +4825,12 @@ body:has(.workspace-page) {
 @media (max-width: 640px) {
   .workspace-page {
     --workspace-px: var(--space-3);
-    padding: var(--space-2) var(--workspace-px) 0;
+    padding: 0 var(--workspace-px) 0;
   }
 
   .workspace-page .navbar {
-    padding: var(--space-2) var(--space-3) var(--space-3);
-    margin-bottom: var(--space-4);
+    padding: var(--space-2) var(--workspace-px) var(--space-3);
+    margin: 0 calc(var(--workspace-px) * -1) var(--space-4);
   }
 
   .workspace-page .navbar-tabs {

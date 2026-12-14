@@ -58,8 +58,8 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
       action: () => setActiveTab && setActiveTab('task5')
     },
     {
-      labelBn: 'রোগ-শনাক্তকরণ মডেলের নির্ভুলতা ও ডেটাসেট',
-      labelEn: 'Disease Model Accuracy & Datasets',
+      labelBn: 'মডেলের নির্ভুলতা ও ডেটাসেট',
+      labelEn: 'Model Accuracy & Datasets',
       action: () => setActiveTab && setActiveTab('accuracy')
     },
     {
