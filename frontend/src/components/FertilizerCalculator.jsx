@@ -59,6 +59,7 @@ export default function FertilizerCalculator({ language = 'bn' }) {
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcOutput, setCalcOutput] = useState(null);
   const [inputsDirty, setInputsDirty] = useState(false);
+  const [usedSampleMedium, setUsedSampleMedium] = useState(false);
 
   const selectedCropMeta = BARC_CROP_CATALOG[cropId] || null;
   const availableConditions = useMemo(
@@ -84,12 +85,14 @@ export default function FertilizerCalculator({ language = 'bn' }) {
     setCropId(nextCropId);
     setConditionId('');
     setNutrientClasses({});
+    setUsedSampleMedium(false);
     invalidateStaleResult();
   };
 
   const handleConditionChange = (nextConditionId) => {
     setConditionId(nextConditionId);
     setNutrientClasses({});
+    setUsedSampleMedium(false);
     invalidateStaleResult();
   };
 
@@ -98,7 +101,31 @@ export default function FertilizerCalculator({ language = 'bn' }) {
       ...prev,
       [nutrientKey]: nextClassId
     }));
+    setUsedSampleMedium(false);
     invalidateStaleResult();
+  };
+
+  const handleFillMediumBaseline = (andCalculate = false) => {
+    if (!requiredNutrients.length) return;
+    const filled = {};
+    requiredNutrients.forEach((nutKey) => {
+      filled[nutKey] = 'medium';
+    });
+    setNutrientClasses(filled);
+    setUsedSampleMedium(true);
+    if (andCalculate && cropId && conditionId) {
+      const result = calculateBarcRecommendation({
+        cropId,
+        conditionId,
+        nutrientClasses: filled,
+        rawLandSize: landSize,
+        unitId: landUnit
+      });
+      setCalcOutput(result);
+      setInputsDirty(false);
+    } else {
+      invalidateStaleResult();
+    }
   };
 
   const handleLandSizeChange = (nextVal) => {
@@ -138,6 +165,7 @@ export default function FertilizerCalculator({ language = 'bn' }) {
     setLandUnit(INITIAL_INPUTS.landUnit);
     setCalcOutput(null);
     setInputsDirty(false);
+    setUsedSampleMedium(false);
   };
 
   // Live conversion hint under area input (display-only)
@@ -318,15 +346,30 @@ export default function FertilizerCalculator({ language = 'bn' }) {
                 <Info size={16} aria-hidden="true" />
                 <span>
                   {isBn
-                    ? 'ল্যাবের মাটি পরীক্ষার রিপোর্টে প্রতিটি পুষ্টি উপাদানের জন্য যে শ্রেণি দেওয়া আছে, সেটিই নির্বাচন করুন। মাটির রং, ধরন বা চেহারা দেখে অনুমান করবেন না।'
-                    : 'Select the fertility class exactly as stated in your laboratory soil-test report. Do not estimate it from soil colour, texture, or appearance.'}
+                    ? 'ল্যাবের মাটি পরীক্ষার রিপোর্টে প্রতিটি পুষ্টি উপাদানের যে শ্রেণি দেওয়া আছে, সেটিই নির্বাচন করুন (মাটি পরীক্ষা করাতে নিকটস্থ উপজেলা কৃষি অফিস, উপসহকারী কৃষি কর্মকর্তা [SAAO] বা SRDI মৃত্তিকা পরীক্ষাগারে যোগাযোগ করুন)। মাটির রং বা চেহারা দেখে অনুমান করবেন না।'
+                    : 'Select the fertility class exactly as stated in your lab soil-test report (contact your local Upazila Agriculture Office, SAAO, or SRDI regional lab to get soil tested). Do not guess from soil colour or texture.'}
                 </span>
               </div>
-              <p className="fert-field-hint fert-fieldset-desc">
-                {isBn
-                  ? 'ল্যাব মাটি পরীক্ষায় প্রতিটি পুষ্টি উপাদানের শ্রেণি আলাদা হতে পারে। কোনো উপাদানের পরীক্ষা না থাকলে "তথ্য নেই" রাখুন (কোনো মান অনুমান করা হবে না)।'
-                  : 'Each nutrient in a lab report is classified independently. Leave untested nutrients as "Not provided" (no value will be assumed).'}
-              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '6px' }}>
+                <p className="fert-field-hint fert-fieldset-desc" style={{ margin: 0 }}>
+                  {isBn
+                    ? 'কোনো উপাদানের পরীক্ষা না থাকলে "তথ্য নেই" রাখুন—অথবা হাতে রিপোর্ট না থাকলে সাধারণ মাঝারি নমুনা পূরণ করে দেখতে পারেন।'
+                    : 'Leave untested nutrients as "Not provided"—or fill a standard "Medium" exploratory baseline if no lab report is on hand.'}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  style={{ fontSize: '0.8rem', padding: '5px 11px' }}
+                  onClick={() => handleFillMediumBaseline(false)}
+                >
+                  <FlaskConical size={14} aria-hidden="true" />
+                  <span>
+                    {isBn
+                      ? "ল্যাব রিপোর্ট নেই? 'মাঝারি (Medium)' নমুনা পূরণ করুন"
+                      : "No lab report? Fill 'Medium' sample"}
+                  </span>
+                </button>
+              </div>
 
               <div className="fert-nutrient-inputs-grid">
                 {requiredNutrients.map((nutKey) => {
@@ -705,6 +748,28 @@ export default function FertilizerCalculator({ language = 'bn' }) {
                   </>
                 )}
               </ul>
+              <p className="fert-field-hint" style={{ marginTop: '8px' }}>
+                {isBn
+                  ? 'সাধারণত জেলা বা আঞ্চলিক SRDI মৃত্তিকা পরীক্ষাগার এবং উপজেলা কৃষি অফিসের (SAAO) মাধ্যমে নামমাত্র ফিতে মাটি পরীক্ষা করানো যায়।'
+                  : 'Soil samples can be tested at district/regional SRDI laboratories or via your Upazila Agriculture Office (SAAO).'}
+              </p>
+              {calcOutput.status === 'insufficient_information' && (
+                <div style={{ marginTop: '10px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    style={{ fontSize: '0.84rem', padding: '6px 12px' }}
+                    onClick={() => handleFillMediumBaseline(true)}
+                  >
+                    <FlaskConical size={15} aria-hidden="true" />
+                    <span>
+                      {isBn
+                        ? "ল্যাব রিপোর্ট হাতে নেই? সাধারণ 'মাঝারি (Medium)' উর্বরতা ধরে নমুনা হিসাব দেখুন"
+                        : "No lab report yet? View exploratory 'Medium' fertility baseline"}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="fert-source-box">
@@ -775,6 +840,24 @@ export default function FertilizerCalculator({ language = 'bn' }) {
                     : isBn ? 'টেবিলভিত্তিক পরিসর' : 'Table Range'}
               </span>
             </div>
+
+            {usedSampleMedium && (
+              <div className="alert-strip warning fert-partial-warning" role="note">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <div className="fert-partial-warning-body">
+                  <strong>
+                    {isBn
+                      ? "নমুনা 'মাঝারি (Medium)' বেসলাইন — প্রকৃত ল্যাব মাটি পরীক্ষার বিকল্প নয়"
+                      : "Exploratory 'Medium' Baseline — Not a Substitute for a Lab Soil Test"}
+                  </strong>
+                  <span>
+                    {isBn
+                      ? 'আপনার অনুরোধ অনুযায়ী প্রতিটি পুষ্টি উপাদানে "মাঝারি (Medium)" ধরে BARC FRG-2024 অনুযায়ী এই সাধারণ হিসাবটি দেখানো হচ্ছে। চূড়ান্ত সার প্রয়োগের আগে নিকটস্থ SRDI ল্যাব বা উপসহকারী কৃষি কর্মকর্তার (SAAO) মাধ্যমে মাটি পরীক্ষা করে নিন।'
+                      : 'Calculated using the "Medium" soil-test class across all required nutrients as an exploratory reference. Test your soil via SRDI or consult your local SAAO before final field application.'}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {calcOutput.status === 'partial_recommendation' && (() => {
               const missingLabels = calcOutput.products

@@ -488,13 +488,13 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
               <h2>{isBn ? 'ফসলের বাজার দর ও ন্যায্য মূল্য বিশ্লেষণ' : 'Crop Market Intelligence & Fair Price Check'}</h2>
               <p className="card-desc">
                 {isBn
-                  ? 'সরকারি কৃষি বিপণন অধিদপ্তরের (DAM) রেফারেন্স পাইকারি দর ও খুচরা তথ্যের সাথে আপনার প্রাপ্ত অফার মিলিয়ে দেখুন। এগুলো তুলনামূলক রেফারেন্স বেঞ্চমার্ক—লাইভ বাজার টিকার বা নিশ্চিত লেনদেন মূল্য নয়।'
-                  : 'Compare middleman offers against Department of Agricultural Marketing (DAM) wholesale reference rates and retail references. These are reference benchmarks—not a live market ticker or guaranteed transaction prices.'}
+                  ? 'সরকারি টিসিবি (TCB দৈনিক বাজারদর) ও কৃষি বিপণন অধিদপ্তরের (DAM) রেফারেন্স তথ্যের সাথে আপনার প্রাপ্ত অফার মিলিয়ে দেখুন। এগুলো তুলনামূলক রেফারেন্স বেঞ্চমার্ক—তাৎক্ষণিক বাজার টিকার বা নিশ্চিত লেনদেন মূল্য নয়।'
+                  : 'Compare middleman offers against daily Trading Corporation of Bangladesh (TCB) and Department of Agricultural Marketing (DAM) reference benchmarks. These are comparative benchmarks—not a live market ticker or guaranteed transaction prices.'}
               </p>
             </div>
             <span className="market-source-pill">
               <Info size={14} aria-hidden="true" />
-              <span>{isBn ? 'DAM রেফারেন্স বেঞ্চমার্ক (লাইভ টিকার নয়)' : 'DAM Reference Benchmarks (Not Live Ticker)'}</span>
+              <span>{isBn ? 'TCB দৈনিক ও DAM রেফারেন্স বেঞ্চমার্ক' : 'TCB Daily & DAM Reference Benchmarks'}</span>
             </span>
           </header>
 
@@ -521,7 +521,7 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
               <div className="dam-strip market-benchmark-strip">
                 <div className="market-strip-header">
                   <span className="market-strip-label">
-                    {isBn ? 'ফসল নির্বাচন করুন (DAM রেফারেন্স গড় পাইকারি দর):' : 'Select Crop (DAM Reference Wholesale Average):'}
+                    {isBn ? 'ফসল নির্বাচন করুন (TCB ও DAM রেফারেন্স গড় পাইকারি দর):' : 'Select Crop (TCB & DAM Reference Wholesale Avg):'}
                   </span>
                   <span className="market-count-hint">
                     {isBn ? `মোট ${fmtNum(benchmarks.length)}টি শস্য` : `${benchmarks.length} reference crops`}
@@ -618,11 +618,11 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                     <span>
                       {benchmarkUpdatedAt
                         ? isBn
-                          ? `তথ্যের ধরন: DAM রেফারেন্স বেঞ্চমার্ক (লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়)। সর্বশেষ হালনাগাদ: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}।`
-                          : `Reference Basis: DAM benchmark rates (not live market quotes or guaranteed transaction prices). Last updated: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}.`
+                          ? `তথ্যের ধরন: সরকারি TCB (দৈনিক রিপোর্ট) ও DAM রেফারেন্স বেঞ্চমার্ক (তাৎক্ষণিক লাইভ টিকার নয়)। সর্বশেষ হালনাগাদ: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}।`
+                          : `Reference Basis: Daily TCB reports & DAM benchmark rates (not live market ticker quotes). Last updated: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}.`
                         : isBn
-                          ? 'তথ্যের ধরন ও সময়: এগুলো DAM-ভিত্তিক রেফারেন্স বেঞ্চমার্ক—তাৎক্ষণিক লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়। এপিআই থেকে এই ডেটার সর্বশেষ হালনাগাদের সময় বা আপডেট ফ্রিকোয়েন্সি পাওয়া যায়নি।'
-                          : 'Reference Basis & Freshness: These are DAM reference benchmarks—not live market ticker quotes or guaranteed transaction prices. The latest update timestamp and refresh frequency are not available from the API.'}
+                          ? 'তথ্যের ধরন: সরকারি TCB ও DAM-ভিত্তিক রেফারেন্স বেঞ্চমার্ক—তাৎক্ষণিক লাইভ বাজার টিকার বা নিশ্চিত লেনদেন মূল্য নয়।'
+                          : 'Reference Basis: TCB & DAM reference benchmarks—not live market ticker quotes or guaranteed transaction prices.'}
                     </span>
                   </div>
 
@@ -878,20 +878,20 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                     <Info size={14} aria-hidden="true" />
                     <span>
                       {isBn
-                        ? `রেফারেন্স সতর্কতা (যাচাইয়ের সময়: ${priceAnalysis.checkedAt}): ফলাফলটি DAM রেফারেন্স নমুনা ও Isolation Forest অনুমান থেকে তৈরি—এটি লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়। ডেটার সর্বশেষ হালনাগাদের সময় এপিআইয়ে উপলব্ধ নয়; ফসলের মান ও স্থানীয় সরবরাহ অনুযায়ী আসল দর ভিন্ন হতে পারে।`
-                        : `Reference Notice (checked at ${priceAnalysis.checkedAt}): Evaluated from DAM reference samples and statistical anomaly modeling—not live market prices or guaranteed transaction rates. Dataset update timestamps are unavailable from the API; actual settlement depends on produce quality and local supply.`}
+                        ? `রেফারেন্স সতর্কতা (যাচাইয়ের সময়: ${priceAnalysis.checkedAt}): ফলাফলটি দৈনিক TCB ও DAM রেফারেন্স নমুনা এবং Isolation Forest অ্যানোমালি মডেল থেকে তৈরি${benchmarkUpdatedAt ? ` (বেঞ্চমার্ক হালনাগাদ: ${benchmarkUpdatedAt})` : ''}—এটি নিশ্চিত লেনদেন মূল্য নয়; ফসলের মান ও স্থানীয় সরবরাহ অনুযায়ী আসল দর ভিন্ন হতে পারে।`
+                        : `Reference Notice (checked at ${priceAnalysis.checkedAt}): Evaluated from TCB/DAM reference benchmarks and statistical anomaly modeling${benchmarkUpdatedAt ? ` (benchmark updated: ${benchmarkUpdatedAt})` : ''}—actual settlement depends on produce quality and local supply.`}
                     </span>
                   </p>
                 </article>
               )}
 
-              {/* Honest Data-Availability Note when backend omits time-series history or timestamps */}
+              {/* Honest Data-Availability Note matching current API capabilities */}
               <div className="market-limitation-note">
                 <Store size={15} aria-hidden="true" />
                 <span>
                   {isBn
-                    ? 'তথ্য স্বচ্ছতা: এই পাতায় কেবল DAM-ভিত্তিক রেফারেন্স পাইকারি সীমা (সর্বনিম্ন–গড়–সর্বোচ্চ) এবং খুচরা রেফারেন্স দর দেখানো হচ্ছে—লাইভ বাজার টিকার নয়। সর্বশেষ হালনাগাদের সময়, দৈনিক মূল্য গ্রাফ এবং জেলাভিত্তিক লাইভ আড়ত তুলনা বর্তমানে এপিআইয়ে যুক্ত নেই।'
-                    : 'Data Transparency: Displays DAM wholesale reference ranges (min–avg–max) and retail reference prices rather than live market feeds. Update timestamps, historical daily charts, and multi-district live mandi comparisons are not currently provided by the API.'}
+                    ? 'তথ্য স্বচ্ছতা: এই পাতায় দৈনিক সরকারি TCB (PDF OCR) ও DAM-ভিত্তিক রেফারেন্স পাইকারি সীমা এবং খুচরা রেফারেন্স দর দেখানো হচ্ছে—তাৎক্ষণিক লাইভ বাজার টিকার নয়। ঐতিহাসিক দৈনিক মূল্য গ্রাফ ও জেলাভিত্তিক লাইভ আড়ত তুলনা বর্তমানে এপিআইয়ে যুক্ত নেই।'
+                    : 'Data Transparency: Displays daily TCB (PDF OCR) and DAM wholesale reference ranges alongside retail benchmarks—not a real-time ticker. Historical price charts and multi-district live mandi comparisons are not currently provided by the API.'}
                 </span>
               </div>
             </>
