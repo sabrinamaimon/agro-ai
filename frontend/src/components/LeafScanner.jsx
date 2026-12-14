@@ -142,18 +142,25 @@ export default function LeafScanner({
   const [errorState, setErrorState] = useState(null);
   const [diagnosisResult, setDiagnosisResult] = useState(initialDiagnosis);
   const [reportLanguage, setReportLanguage] = useState(() => inferReportLanguage(initialDiagnosis));
-  // Offline scanning: true once the models and result cards are saved on the phone
+  // Offline scanning & browser connectivity state
   const [offlineOk, setOfflineOk] = useState(false);
   const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
   useEffect(() => {
     let alive = true;
     const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
     check();
     window.addEventListener('onkur-offline-ready', check);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
     return () => {
       alive = false;
       window.removeEventListener('onkur-offline-ready', check);
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
     };
   }, []);
 
@@ -555,6 +562,25 @@ export default function LeafScanner({
             : 'Upload a clear photo of the affected leaf, fruit, stem, or root to receive structured agricultural diagnosis and guidance.'}
         </p>
       </div>
+
+      {/* Formal Advisory When Scanning Offline */}
+      {!isOnline && (
+        <div className="ws-alert ws-alert-warning" role="note" aria-live="polite" style={{ marginBottom: '1rem' }}>
+          <WifiOff size={18} aria-hidden="true" />
+          <div>
+            <strong>
+              {language === 'bn'
+                ? 'অফলাইন মোড চালু রয়েছে — অনলাইনে রোগ নির্ণয়ের পরামর্শ'
+                : 'Offline Mode Active — Online Verification Recommended'}
+            </strong>
+            <p style={{ margin: '4px 0 0', fontWeight: 400 }}>
+              {language === 'bn'
+                ? 'ভুল রোগ নির্ণয় এড়াতে এবং সর্বোচ্চ নির্ভুলতা নিশ্চিত করতে ইন্টারনেট সংযোগ থাকা অবস্থায় রোগ নির্ণয় করার জন্য বিশেষভাবে উৎসাহিত করা হচ্ছে। অফলাইন মোডে সার্ভার এআই যাচাই, ক্ষতের পরিমাপ ও আবহাওয়া-ভিত্তিক স্প্রে নির্দেশনা সীমিত থাকে; তাই বালাইনাশক প্রয়োগের আগে ইন্টারনেট পেলে পুনরায় পরীক্ষা করুন অথবা স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর পরামর্শ নিন।'
+                : 'To avoid misdiagnosis and ensure maximum accuracy, running crop diagnosis with an active internet connection is strongly encouraged. Offline scans exclude server vision verification, lesion quantification, and weather-calibrated spray advice—please re-verify once online or consult your local Sub-Assistant Agriculture Officer (SAAO) before applying chemicals.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Diagnostic Workflow Checklist Summary */}
       <div className="scanner-workflow-flow">
