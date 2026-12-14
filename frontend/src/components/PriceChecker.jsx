@@ -75,6 +75,16 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
     const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
     return String(num).replace(/[0-9]/g, (d) => bn[d]);
   };
+  const fmtNum = (val) => (language === 'bn' ? toBengaliDigits(val) : String(val));
+  const formatRetail = (b) => {
+    if (!b) return '';
+    if (b.retailMin != null && b.retailMax != null) {
+      return b.retailMin === b.retailMax
+        ? fmtNum(b.retailMin)
+        : `${fmtNum(b.retailMin)}–${fmtNum(b.retailMax)}`;
+    }
+    return fmtNum(b.retailPrice ?? b.averagePrice);
+  };
   const [offeredPrice, setOfferedPrice] = useState('20');
   const [loading, setLoading] = useState(false);
   const [loadingBenchmarks, setLoadingBenchmarks] = useState(true);
@@ -309,10 +319,10 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                   style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                 >
                   <span>{b.crop}:</span>
-                  <strong>৳{language === 'bn' ? toBengaliDigits(b.averagePrice) : b.averagePrice}{b.wholesaleEstimated ? '*' : ''}</strong>
-                  {b.retailPrice && (
+                  <strong>৳{fmtNum(b.averagePrice)}{b.wholesaleEstimated ? '*' : ''}</strong>
+                  {(b.retailPrice || b.retailMin != null) && (
                     <span style={{ fontSize: '0.75rem', opacity: 0.9, color: selectedCrop === b.crop ? '#FEF08A' : '#0369A1' }}>
-                      ({language === 'bn' ? 'খুচরা' : 'Retail'} ৳{language === 'bn' ? toBengaliDigits(b.retailPrice) : b.retailPrice})
+                      ({language === 'bn' ? 'খুচরা' : 'Retail'} ৳{formatRetail(b)})
                     </span>
                   )}
                 </span>
@@ -345,8 +355,8 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                 {benchmarks.map((b) => (
                   <option key={b.id} value={b.crop}>
                     {language === 'bn'
-                      ? `${b.crop} (পাইকারি: ৳${toBengaliDigits(b.averagePrice)}${b.wholesaleEstimated ? '*' : ''} | খুচরা: ৳${toBengaliDigits(b.retailPrice || b.averagePrice)}/কেজি)`
-                      : `${b.crop} (wholesale: ৳${b.averagePrice}${b.wholesaleEstimated ? '*' : ''} | retail: ৳${b.retailPrice || b.averagePrice}/kg)`}
+                      ? `${b.crop} (পাইকারি: ৳${fmtNum(b.averagePrice)}${b.wholesaleEstimated ? '*' : ''} | খুচরা: ৳${formatRetail(b)}/কেজি)`
+                      : `${b.crop} (wholesale: ৳${b.averagePrice}${b.wholesaleEstimated ? '*' : ''} | retail: ৳${formatRetail(b)}/kg)`}
                   </option>
                 ))}
               </select>
@@ -409,9 +419,9 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                       {(priceAnalysis.retailSource || activeBenchmark?.retailSource) ? ` (${priceAnalysis.retailSource || activeBenchmark.retailSource}${activeBenchmark?.retailDate ? `, ${activeBenchmark.retailDate}` : ''})` : ''}
                     </span>
                     <span className="data-value" style={{ color: '#0284C7' }}>
-                      ৳{language === 'bn' 
-                        ? toBengaliDigits(priceAnalysis.retailPrice || activeBenchmark.retailPrice) 
-                        : (priceAnalysis.retailPrice || activeBenchmark.retailPrice)} / {language === 'bn' ? 'কেজি' : 'kg'}
+                      ৳{activeBenchmark?.retailMin != null && activeBenchmark?.retailMax != null
+                        ? formatRetail(activeBenchmark)
+                        : fmtNum(priceAnalysis.retailPrice || activeBenchmark.retailPrice)} / {language === 'bn' ? 'কেজি' : 'kg'}
                     </span>
                   </div>
                 )}
