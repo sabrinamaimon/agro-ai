@@ -180,13 +180,24 @@
   border: 1px solid var(--onkur-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: var(--space-3) var(--space-4) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  overflow: visible;
 }
 
 .workspace-page .navbar-top {
   border-bottom: 1px solid var(--onkur-border);
   padding: var(--space-1) 0 var(--space-3);
   gap: var(--space-3);
+  min-height: 52px;
+}
+
+.workspace-page .navbar-brand-wrapper {
+  background: transparent;
+  border: none;
+  padding: 2px 4px 2px 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
 }
 
 .workspace-page .logo-title {
@@ -209,7 +220,7 @@
   border: 1px solid var(--onkur-border-strong);
   background-color: var(--onkur-bg);
   color: var(--onkur-forest);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
 }
 
@@ -221,12 +232,13 @@
 
 .workspace-page .navbar-location-btn {
   min-height: 36px;
+  max-width: 280px;
   background-color: var(--onkur-cream);
   border: 1px solid #DFD4B8;
   color: var(--onkur-forest);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
 }
 
 .workspace-page .navbar-location-btn:hover {
@@ -247,13 +259,18 @@
   border: 1px solid var(--onkur-border);
   border-radius: var(--radius-pill);
   padding: 3px;
+  min-height: 36px;
 }
 
 .workspace-page .lang-pill-btn {
   color: var(--onkur-text-secondary);
   border-radius: var(--radius-pill);
   padding: 4px 12px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .workspace-page .lang-pill-btn.active {
@@ -276,7 +293,12 @@
   border-color: var(--onkur-gold);
 }
 
-/* Keep all 7 navigation tabs cleanly on one row without a visible scrollbar */
+.workspace-page .navbar button:focus-visible {
+  outline: 2px solid var(--onkur-action);
+  outline-offset: 2px;
+}
+
+/* Desktop Row 2: All 7 navigation items cleanly on one row */
 .workspace-page .navbar-tabs {
   display: flex;
   flex-wrap: nowrap;
@@ -285,13 +307,7 @@
   gap: 4px;
   padding-top: var(--space-3);
   padding-bottom: 2px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.workspace-page .navbar-tabs::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 
 .workspace-page .nav-tab-btn {
@@ -300,6 +316,7 @@
   justify-content: center;
   flex-shrink: 0;
   gap: 6px;
+  min-height: 38px;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
@@ -333,6 +350,100 @@
 
 .workspace-page .nav-tab-btn.active svg {
   color: var(--onkur-gold);
+}
+
+/* More Services Dropdown (hidden on desktop >= 1100px, active on tablet & mobile) */
+.workspace-page .nav-more-wrap {
+  position: relative;
+  display: none;
+  flex-shrink: 0;
+}
+
+.workspace-page .nav-more-trigger {
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-bg);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .nav-more-chevron {
+  transition: transform 0.2s ease;
+}
+
+.workspace-page .nav-more-chevron.open {
+  transform: rotate(180deg);
+}
+
+.workspace-page .nav-more-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 60;
+}
+
+.workspace-page .nav-more-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--onkur-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.workspace-page .nav-more-item:hover {
+  background-color: var(--onkur-sage);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .nav-more-item.active {
+  background-color: var(--onkur-forest);
+  color: var(--onkur-surface);
+}
+
+.workspace-page .nav-more-item.active svg {
+  color: var(--onkur-gold);
+}
+
+.workspace-page .nav-more-mobile-only {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .workspace-page .nav-tab-tier-overflow {
+    display: none;
+  }
+
+  .workspace-page .nav-more-wrap {
+    display: inline-flex;
+  }
+
+  .workspace-page .nav-more-trigger.active-tablet {
+    background-color: var(--onkur-forest);
+    border-color: var(--onkur-forest);
+    color: var(--onkur-surface);
+    box-shadow: 0 3px 10px rgba(24, 61, 43, 0.2);
+  }
+
+  .workspace-page .nav-more-trigger.active-tablet svg {
+    color: var(--onkur-gold);
+  }
 }
 
 /* Remove unwanted dark right-edge shadow from off-screen closed drawer */
@@ -380,16 +491,14 @@
   line-height: 1.35;
 }
 
-.workspace-page .footer-contact-row a,
-.workspace-page .text-gold-hover {
+.workspace-page .footer-email-link,
+.workspace-page .footer-email-link:visited {
   color: #E8D3B7;
   text-decoration: none;
 }
 
-.workspace-page .footer-contact-row a:hover,
-.workspace-page .text-gold-hover:hover {
+.workspace-page .footer-email-link:hover {
   color: #FFFFFF;
-  text-decoration: underline;
 }
 
 .workspace-page .helpline-pill {
@@ -1387,11 +1496,173 @@
 .workspace-page .gps-actions-wrapper {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
 }
 
 .workspace-page .gps-modal-card {
   border-radius: var(--radius-lg);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  box-shadow: var(--shadow-elevated);
+}
+
+.workspace-page .gps-modal-header {
+  background-color: var(--onkur-surface);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .gps-header-text h3 {
+  color: var(--onkur-forest);
+  font-size: 1.18rem;
+  line-height: 1.38;
+  letter-spacing: normal;
+}
+
+.workspace-page .gps-header-text p {
+  color: var(--onkur-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.workspace-page .gps-radar-icon-box {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-success-border);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .gps-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-page .gps-radar-visual {
+  background: linear-gradient(180deg, var(--onkur-bg) 0%, var(--onkur-surface) 100%);
+  border: 1px dashed var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-3);
+}
+
+.workspace-page .radar-scanner-circle {
+  border-color: var(--onkur-action);
+  background: radial-gradient(circle, rgba(53, 168, 117, 0.14) 0%, rgba(53, 168, 117, 0.02) 70%);
+}
+
+.workspace-page .radar-center-dot {
+  background-color: var(--onkur-forest);
+}
+
+.workspace-page .gps-radar-caption {
+  color: var(--onkur-forest);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.workspace-page .gps-permission-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-text);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.workspace-page .gps-guide-icon {
+  color: var(--onkur-gold-deep);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.workspace-page .gps-error-box {
+  background-color: var(--onkur-danger-bg);
+  border-color: var(--onkur-danger-border);
+}
+
+.workspace-page .gps-error-text strong,
+.workspace-page .gps-error-text p {
+  color: var(--onkur-danger-text);
+  letter-spacing: normal;
+  line-height: 1.55;
+}
+
+.workspace-page .gps-success-box {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-success-border);
+}
+
+.workspace-page .success-header,
+.workspace-page .coord-val.area-name {
+  color: var(--onkur-forest);
+}
+
+.workspace-page .accuracy-badge {
+  background-color: var(--onkur-surface);
+  border-color: var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .manual-location-divider span {
+  font-size: 0.82rem;
+  color: var(--onkur-text-secondary);
+  letter-spacing: normal;
+}
+
+.workspace-page .district-select-chip {
+  min-height: 48px;
+  background-color: var(--onkur-bg);
   border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  gap: 3px;
+}
+
+.workspace-page .district-chip-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.workspace-page .district-select-chip:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+}
+
+.workspace-page .district-select-chip.active {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-forest);
+  box-shadow: 0 0 0 2px rgba(24, 61, 43, 0.14);
+}
+
+.workspace-page .district-name {
+  color: var(--onkur-text);
+  font-size: 0.86rem;
+  letter-spacing: normal;
+}
+
+.workspace-page .district-tag {
+  color: var(--onkur-brand);
+  font-size: 0.76rem;
+  letter-spacing: normal;
+}
+
+.workspace-page .gps-privacy-note {
+  color: var(--onkur-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+.workspace-page .modal-close-btn:focus-visible,
+.workspace-page .district-select-chip:focus-visible {
+  outline: 2px solid var(--onkur-action);
+  outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -1548,12 +1819,119 @@
 
   .workspace-page .navbar-tabs {
     justify-content: flex-start;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  .workspace-page .navbar-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0 var(--space-2);
+    border-bottom: 1px solid var(--onkur-border);
+  }
+
+  .workspace-page .navbar-left-cluster {
+    order: 1;
+    min-width: 0;
+  }
+
+  .workspace-page .navbar-brand-wrapper {
+    margin: 0;
+  }
+
+  .workspace-page .navbar-right-actions {
+    order: 2;
+    flex-shrink: 0;
+  }
+
+  .workspace-page .navbar-center-actions {
+    order: 3;
+    width: 100%;
+    margin-top: 2px;
+    padding-top: var(--space-2);
+    border-top: 1px dashed var(--onkur-border);
+  }
+
+  .workspace-page .navbar-location-btn {
+    width: 100%;
+    max-width: 100%;
+    justify-content: space-between;
+  }
+
+  .workspace-page .nav-tab-btn {
+    padding: 7px 11px;
+    font-size: 0.85rem;
   }
 }
 
 @media (max-width: 640px) {
   .workspace-page {
     padding: var(--space-2) var(--space-3) var(--space-6);
+  }
+
+  .workspace-page .navbar {
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .workspace-page .navbar-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: var(--space-2);
+  }
+
+  .workspace-page .nav-tab-tier-tablet {
+    display: none;
+  }
+
+  .workspace-page .nav-more-mobile-only {
+    display: flex;
+  }
+
+  .workspace-page .nav-tab-btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 7px 8px;
+    font-size: 0.82rem;
+    justify-content: flex-start;
+  }
+
+  .workspace-page .nav-more-wrap {
+    display: block;
+    width: 100%;
+  }
+
+  .workspace-page .nav-more-trigger {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .workspace-page .nav-more-trigger.active-mobile {
+    background-color: var(--onkur-forest);
+    border-color: var(--onkur-forest);
+    color: var(--onkur-surface);
+    box-shadow: 0 3px 10px rgba(24, 61, 43, 0.2);
+  }
+
+  .workspace-page .nav-more-trigger.active-mobile svg {
+    color: var(--onkur-gold);
+  }
+
+  .workspace-page .nav-more-dropdown {
+    left: auto;
+    right: 0;
+    min-width: 220px;
+    width: max-content;
+    max-width: calc(100vw - 36px);
+  }
+
+  .workspace-page .logo-badge-en {
+    display: none;
   }
 
   .workspace-page .ws-card,
