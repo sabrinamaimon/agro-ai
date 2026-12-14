@@ -14,6 +14,11 @@
   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D, U+25CC;
 }
 
+body:has(.workspace-page) {
+  padding-bottom: 0;
+  background-color: #F4F0E6;
+}
+
 .workspace-page {
   /* ------------------------------------------------------------------------
      1. Design Tokens (Color System)
@@ -78,10 +83,13 @@
   --control-height: 46px;
 
   /* Page Shell */
+  --workspace-px: var(--space-8);
   background-color: var(--onkur-bg);
   color: var(--onkur-text);
   min-height: 100vh;
-  padding: var(--space-4) var(--space-8) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--workspace-px) 0;
   font-family: var(--font-workspace);
   font-synthesis-weight: auto;
   line-height: 1.68;
@@ -111,6 +119,7 @@
 }
 
 .workspace-page .main-layout {
+  flex: 1 0 auto;
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
@@ -463,13 +472,16 @@
   color: #F1F5F9;
 }
 
-/* Workspace Footer Container Alignment, Kalpurush Sizing & Link Contrast */
+/* Workspace Footer Full-Bleed Edge-to-Edge Alignment & Kalpurush Sizing */
 .workspace-page .app-main-footer {
-  max-width: 1180px;
-  margin: var(--space-10) auto 0;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid rgba(197, 164, 91, 0.35);
+  width: calc(100% + (var(--workspace-px) * 2));
+  max-width: none;
+  margin: var(--space-10) calc(var(--workspace-px) * -1) 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-top: 2px solid rgba(212, 185, 140, 0.42);
 }
 
 .workspace-page .app-main-footer .footer-about-text,
@@ -4718,7 +4730,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 900px) {
   .workspace-page {
-    padding: var(--space-3) var(--space-4) var(--space-6);
+    --workspace-px: var(--space-4);
+    padding: var(--space-3) var(--workspace-px) 0;
   }
 
   .workspace-page .navbar-tabs {
@@ -4800,7 +4813,8 @@
 
 @media (max-width: 640px) {
   .workspace-page {
-    padding: var(--space-2) var(--space-3) var(--space-6);
+    --workspace-px: var(--space-3);
+    padding: var(--space-2) var(--workspace-px) 0;
   }
 
   .workspace-page .navbar {
