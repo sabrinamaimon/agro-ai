@@ -473,9 +473,10 @@
 }
 
 .workspace-page .app-main-footer .footer-about-text,
-.workspace-page .app-main-footer .footer-contact-details,
+.workspace-page .app-main-footer .footer-scope-note,
 .workspace-page .app-main-footer .footer-nav-link,
-.workspace-page .app-main-footer .footer-bottom-bar {
+.workspace-page .app-main-footer .footer-bottom-bar,
+.workspace-page .app-main-footer .helpline-timings {
   font-size: 0.9rem;
   line-height: 1.65;
   letter-spacing: normal;
@@ -492,14 +493,37 @@
   line-height: 1.35;
 }
 
-.workspace-page .footer-email-link,
-.workspace-page .footer-email-link:visited {
-  color: #E8D3B7;
-  text-decoration: none;
+/* Shared Footer Layout Balance & Honest Advisory Note (Homepage + Workspace) */
+@media (min-width: 901px) {
+  #footer-section.app-main-footer .footer-columns-grid {
+    align-items: center;
+    gap: 2.5rem;
+  }
 }
 
-.workspace-page .footer-email-link:hover {
-  color: #FFFFFF;
+#footer-section.app-main-footer .footer-scope-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.35rem 0 0;
+  padding: 0.75rem 0.95rem;
+  border-radius: 10px;
+  border-left: 2px solid rgba(197, 164, 91, 0.7);
+  background: rgba(255, 255, 255, 0.045);
+  color: #E2E8F0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+#footer-section.app-main-footer .footer-scope-icon {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  color: #C5A45B;
+}
+
+#footer-section.app-main-footer .helpline-timings {
+  line-height: 1.5;
+  color: #CBD5E1;
 }
 
 .workspace-page .helpline-pill {
@@ -795,8 +819,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .workspace-page .btn-diagnose-action {
@@ -1305,6 +1330,10 @@
   flex-direction: column;
   gap: var(--space-4);
   margin-top: var(--space-4);
+}
+
+.workspace-page .scanner-premium-card .premium-result-card {
+  margin-top: var(--space-6);
 }
 
 .workspace-page .step-title-row {
@@ -2161,6 +2190,789 @@
 .workspace-page .window-pill svg {
   flex-shrink: 0;
   color: var(--onkur-brand);
+}
+
+/* ==========================================================================
+   Phase 08: Market Intelligence Dashboard & Honest Marketplace Board
+   ========================================================================== */
+.workspace-page .market-page-shell {
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.workspace-page .market-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .market-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface-soft);
+  color: var(--onkur-text-secondary);
+  font-family: var(--font-workspace);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspace-page .market-tab-btn:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-action);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .market-tab-btn.is-active {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+  color: #FFFFFF;
+}
+
+.workspace-page .market-tab-btn:focus-visible,
+.workspace-page .market-crop-chip:focus-visible,
+.workspace-page .market-filter-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.workspace-page .market-checker-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.workspace-page .market-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.workspace-page .market-section-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.44rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  line-height: 1.3;
+}
+
+.workspace-page .market-section-header .card-desc {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.workspace-page .market-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--onkur-cream);
+  border: 1px solid var(--onkur-warning-border);
+  color: var(--onkur-gold-deep);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.workspace-page .market-loading-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border);
+  color: var(--onkur-forest);
+  font-weight: 600;
+}
+
+.workspace-page .market-error-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.workspace-page .market-error-strip span {
+  flex: 1 1 240px;
+}
+
+/* Benchmark Crop Selector Strip */
+.workspace-page .market-benchmark-strip {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.workspace-page .market-strip-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.workspace-page .market-strip-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .market-count-hint {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--onkur-forest);
+  background-color: var(--onkur-sage);
+  border: 1px solid var(--onkur-success-border);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.workspace-page .market-crop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-text);
+  font-family: var(--font-workspace);
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.workspace-page .market-crop-chip:hover {
+  border-color: var(--onkur-action);
+  background-color: var(--onkur-sage);
+}
+
+.workspace-page .market-crop-chip.active {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+  color: #FFFFFF;
+}
+
+.workspace-page .market-crop-chip .chip-crop-price {
+  font-weight: 700;
+}
+
+/* Primary Selected Crop Spotlight Card */
+.workspace-page .market-spotlight-card {
+  background-color: var(--onkur-surface);
+  border: 1.5px solid var(--onkur-border-strong);
+  border-top: 4px solid var(--onkur-forest);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.workspace-page .spotlight-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .spotlight-kicker {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--onkur-gold-deep);
+  margin-bottom: 4px;
+}
+
+.workspace-page .spotlight-crop-title {
+  margin: 0;
+  font-size: 1.48rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  line-height: 1.25;
+}
+
+.workspace-page .spotlight-primary-price {
+  text-align: right;
+}
+
+.workspace-page .primary-price-label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--onkur-text-muted);
+  margin-bottom: 2px;
+}
+
+.workspace-page .primary-price-figure {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  line-height: 1.1;
+}
+
+.workspace-page .primary-price-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .spotlight-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.workspace-page .spotlight-stat-cell {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-page .stat-label {
+  font-size: 0.82rem;
+  color: var(--onkur-text-muted);
+}
+
+.workspace-page .stat-value {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--onkur-text);
+}
+
+.workspace-page .stat-value.is-retail {
+  color: var(--onkur-brand);
+}
+
+.workspace-page .stat-subsource {
+  font-size: 0.78rem;
+  color: var(--onkur-text-secondary);
+  line-height: 1.4;
+}
+
+/* Wholesale Benchmark Range Gauge */
+.workspace-page .spotlight-range-viz {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-cream);
+  border: 1px solid var(--onkur-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.workspace-page .range-viz-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--onkur-forest);
+}
+
+.workspace-page .range-offer-tag {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.workspace-page .range-offer-tag.is-low {
+  background-color: var(--onkur-danger-bg);
+  border: 1px solid var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .range-offer-tag.is-fair {
+  background-color: var(--onkur-success-bg);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .range-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background-color: #E7E1D3;
+  border: 1px solid var(--onkur-border-strong);
+  margin: 4px 0;
+}
+
+.workspace-page .range-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #9AD3B3 0%, var(--onkur-action) 100%);
+}
+
+.workspace-page .range-marker-avg {
+  position: absolute;
+  top: -3px;
+  width: 4px;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background-color: var(--onkur-forest);
+}
+
+.workspace-page .range-marker-offer {
+  position: absolute;
+  top: -5px;
+  width: 14px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.workspace-page .range-marker-offer.is-low {
+  background-color: #DC2626;
+}
+
+.workspace-page .range-marker-offer.is-fair {
+  background-color: var(--onkur-gold-deep);
+}
+
+.workspace-page .range-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 0.8rem;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace-page .legend-swatch {
+  width: 12px;
+  height: 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.workspace-page .legend-swatch.is-band {
+  background-color: var(--onkur-action);
+}
+
+.workspace-page .legend-swatch.is-avg {
+  width: 4px;
+  height: 12px;
+  background-color: var(--onkur-forest);
+}
+
+.workspace-page .legend-swatch.is-low {
+  background-color: #DC2626;
+}
+
+.workspace-page .legend-swatch.is-fair {
+  background-color: var(--onkur-gold-deep);
+}
+
+/* Anomaly Check Form */
+.workspace-page .market-check-form {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-page .market-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.workspace-page .ws-input.is-invalid {
+  border-color: #DC2626;
+  background-color: var(--onkur-danger-bg);
+}
+
+/* Verdict Result Panel */
+.workspace-page .market-analysis-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.workspace-page .market-analysis-card.verdict-undercut {
+  border-top: 4px solid #DC2626;
+}
+
+.workspace-page .market-analysis-card.verdict-fair {
+  border-top: 4px solid var(--onkur-forest);
+}
+
+.workspace-page .market-verdict-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .verdict-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.workspace-page .verdict-icon.is-danger {
+  color: #DC2626;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.workspace-page .verdict-icon.is-success {
+  color: var(--onkur-forest);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.workspace-page .verdict-kicker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--onkur-text-muted);
+}
+
+.workspace-page .verdict-title-row h4 {
+  margin: 2px 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+}
+
+.workspace-page .market-verdict-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.workspace-page .market-verdict-pill.is-danger {
+  background-color: var(--onkur-danger-bg);
+  border: 1px solid var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .market-verdict-pill.is-success {
+  background-color: var(--onkur-success-bg);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .market-result-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.workspace-page .ledger-item {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--onkur-border);
+}
+
+.workspace-page .ledger-item dt {
+  font-size: 0.82rem;
+  color: var(--onkur-text-muted);
+  margin-bottom: 2px;
+}
+
+.workspace-page .ledger-item dd {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--onkur-text);
+}
+
+.workspace-page .ledger-item dd.val-danger {
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .ledger-item dd.val-success {
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .ledger-note {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--onkur-text-secondary);
+  margin-top: 2px;
+}
+
+.workspace-page .market-window-callout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.workspace-page .window-callout-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .spotlight-freshness-note,
+.workspace-page .market-honesty-footnote,
+.workspace-page .market-limitation-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border);
+  font-size: 0.85rem;
+  color: var(--onkur-text-secondary);
+  line-height: 1.55;
+}
+
+.workspace-page .spotlight-freshness-note svg,
+.workspace-page .market-honesty-footnote svg,
+.workspace-page .market-limitation-note svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--onkur-gold-deep);
+}
+
+/* FarmMarket Hub */
+.workspace-page .farm-market-section {
+  gap: var(--space-4);
+}
+
+.workspace-page .marketplace-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace-page .market-transparency-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.workspace-page .market-draft-form {
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-page .market-draft-form h4 {
+  margin: 0;
+  font-size: 1.06rem;
+  color: var(--onkur-forest);
+}
+
+.workspace-page .market-draft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+.workspace-page .market-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace-page .market-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace-page .market-filter-btn {
+  padding: 6px 14px;
+  min-height: 36px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-text-secondary);
+  font-family: var(--font-workspace);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspace-page .market-filter-btn.is-active {
+  background-color: var(--onkur-forest);
+  border-color: var(--onkur-forest);
+  color: #FFFFFF;
+}
+
+.workspace-page .market-empty-board {
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-surface-soft);
+  border: 1px dashed var(--onkur-border-strong);
+  text-align: center;
+  color: var(--onkur-text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .market-empty-board h4 {
+  margin: 0;
+  color: var(--onkur-forest);
+  font-size: 1.12rem;
+}
+
+.workspace-page .market-empty-board p {
+  margin: 0 0 var(--space-2);
+  max-width: 56ch;
+  line-height: 1.6;
+}
+
+.workspace-page .market-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .market-listings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: var(--space-4);
+}
+
+.workspace-page .market-listing-card {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .listing-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.workspace-page .listing-category-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-sage);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .listing-trust-tag {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.workspace-page .listing-trust-tag.is-example {
+  background-color: var(--onkur-cream);
+  border: 1px solid var(--onkur-warning-border);
+  color: var(--onkur-gold-deep);
+}
+
+.workspace-page .listing-trust-tag.is-draft {
+  background-color: var(--onkur-info-bg);
+  border: 1px solid var(--onkur-info-border);
+  color: var(--onkur-info-text);
+}
+
+.workspace-page .listing-card-main h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--onkur-text);
+  line-height: 1.4;
+}
+
+.workspace-page .listing-price-display {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  margin-bottom: 6px;
+}
+
+.workspace-page .listing-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--onkur-text-secondary);
+  margin-bottom: 2px;
+}
+
+.workspace-page .listing-card-footer {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--onkur-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.workspace-page .listing-seller-name {
+  color: var(--onkur-text);
+  font-weight: 600;
+}
+
+.workspace-page .listing-contact-status {
+  color: var(--onkur-text-muted);
 }
 
 /* ==========================================================================
@@ -5076,5 +5888,35 @@
     flex: 1 1 auto;
     justify-content: center;
     min-height: 44px;
+  }
+
+  /* Phase 08: Market Intelligence Mobile Layout (375px / 390px) */
+  .workspace-page .market-section-header h2 {
+    font-size: 1.22rem;
+  }
+
+  .workspace-page .market-spotlight-card {
+    padding: var(--space-4);
+  }
+
+  .workspace-page .spotlight-top-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .workspace-page .spotlight-primary-price {
+    text-align: left;
+  }
+
+  .workspace-page .spotlight-metrics-row,
+  .workspace-page .market-form-grid,
+  .workspace-page .market-result-ledger,
+  .workspace-page .market-draft-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-page .market-subnav .market-tab-btn {
+    flex: 1 1 100%;
+    justify-content: center;
   }
 }
