@@ -9,6 +9,8 @@
 *Take a photo or speak in Bangla: Onkur names the disease, tells you what to spray and when, warns you before the weather brings a disease, and tells you if a trader offers too little.*
 
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
+[![API Docs](https://img.shields.io/badge/API%20Docs-Swagger%20%2Fdocs-009688?style=for-the-badge&logo=fastapi)](https://agro-ai-backend-5uto.onrender.com/docs)
+[![Docs Hub](https://img.shields.io/badge/Docs%20Hub-docs%2FREADME.md-334155?style=for-the-badge)](docs/README.md)
 [![Video Demo](https://img.shields.io/badge/Video%20(Earlier%20UI)-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
 [![Model Card](https://img.shields.io/badge/Model%20Card-2%20Own%20Models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
 [![Works Offline](https://img.shields.io/badge/Offline%20WASM-ONNX%20Runtime-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
@@ -66,18 +68,32 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 
 ## 📑 Contents
 
-1. [The Problem](#-the-problem)
-2. [How a Farmer Uses Onkur](#-how-a-farmer-uses-onkur)
-3. [System Architecture](#️-system-architecture)
-4. [Features](#-features)
-5. [Datasets & Credits](#-datasets--credits)
-6. [Tech Stack](#-tech-stack)
-7. [Project Structure](#-project-structure)
-8. [Sustainability & Global Business Model](#-sustainability--global-business-model)
-9. [Scalability, Standards & NRB Collaboration](#-scalability-standards--nrb-collaboration)
-10. [Run It Locally](#-run-it-locally)
-11. [Responsible AI & Safety](#️-responsible-ai--safety)
-12. [Team](#-team-gray-metrics)
+1. [Crop Guardian & Judging Criteria Alignment](#-crop-guardian--judging-criteria-alignment)
+2. [The Problem](#-the-problem)
+3. [How a Farmer Uses Onkur](#-how-a-farmer-uses-onkur)
+4. [System Architecture](#️-system-architecture)
+5. [Features](#-features)
+6. [Datasets & Credits](#-datasets--credits)
+7. [Tech Stack](#-tech-stack)
+8. [Project Structure](#-project-structure)
+9. [Sustainability & Global Business Model](#-sustainability--global-business-model)
+10. [Scalability, Standards & NRB Collaboration](#-scalability-standards--nrb-collaboration)
+11. [Run It Locally](#-run-it-locally)
+12. [Responsible AI & Safety](#️-responsible-ai--safety)
+13. [Team](#-team-gray-metrics)
+
+---
+
+## 🎯 Crop Guardian & Judging Criteria Alignment
+
+| Judging Criterion | Weight | Live Proof in Onkur (`Phase 1` vs `Phase 2 Roadmap`) |
+|---|---|---|
+| **Innovation** | ![20%](https://img.shields.io/badge/20%25-8B5CF6?style=flat-square) | Browser **WebAssembly ONNX** pathology (`~80 ms`, `$0` GPU), custom **OpenCV Bengali digit OCR** for scanned govt TCB PDFs, and **Anti-Hallucination Symptom Triage**. |
+| **Technical Execution** | ![20%](https://img.shields.io/badge/20%25-0284C7?style=flat-square) | **2 own ONNX models** (`88,000+` photos, `90.5%` / `93.7%` cosine-dedup accuracy), **NASA POWER + GBIF + Open-Meteo/MET Norway**, FastAPI [`/docs`](https://agro-ai-backend-5uto.onrender.com/docs), automated GitHub Actions. |
+| **Real-World Impact & Ethical AI** | ![20%](https://img.shields.io/badge/20%25-10B981?style=flat-square) | **DAE-registered** pesticides + mandatory **PHI** + WHO Class Ia/Ib exclusion, non-spray tuber/root guardrails, formal offline online-verification advisory, local-only GPS privacy. |
+| **Business Model** | ![20%](https://img.shields.io/badge/20%25-F59E0B?style=flat-square) | Cooperative SaaS (`৳35/farmer/mo`), Digital Crop Passport B2B API (`৳15/passport`), Regional SaaS (`$1.5k–$3k/mo`), yielding **~90% gross margin** (`৳0.00` scan GPU cost). |
+| **Scalability** | ![10%](https://img.shields.io/badge/10%25-0EA5E9?style=flat-square) | Zero backend ML compute per mobile scan, SQLAlchemy DB portability, plug-and-play country adapters. *Phase-2 roadmap:* Sentinel-2 imagery & Federated Learning. |
+| **Presentation** | ![10%](https://img.shields.io/badge/10%25-64748B?style=flat-square) | Bilingual (`Kalpurush` Bengali + English) PWA, Bangla voice intake & neural TTS, **BARC FRG-2024** fertilizer dosage engine, QR Crop Passport PDF & [Docs Hub](docs/README.md). |
 
 ---
 
@@ -300,7 +316,7 @@ Anything uncertain is dropped, never guessed: a digit that matches no stored dig
 
 `frontend/src/components/FertilizerCalculator.jsx` · `frontend/src/components/CropPassport.jsx`
 
-* **Fertilizer calculator:** urea, TSP, MOP and zinc sulphate for the crop, land size (decimals) and soil type, from the usual BARI and BRRI rates per hectare (small amounts shown in grams). It reminds the farmer to follow a soil test or the local agriculture officer if they say otherwise.
+* **Fertilizer calculator:** urea, TSP, MOP and zinc sulphate ranges calculated from **BARC FRG-2024**, **BARI** and **BRRI** crop & soil guidelines for the plot size (decimals/bigha/acre), with split-application schedules and clear reminders to follow local soil tests or the SAAO.
 * **Digital Crop Passport:** a one-page PDF made in the browser, with a QR code recording the crop, diagnosis, severity, location and date, for micro-loans, crop insurance or buyers.
 
 ### 7. Offline Diagnosis on the Phone
@@ -409,8 +425,8 @@ agro-ai/
 │       │                            # alerts.js (notifications), speech.js (Listen)
 │       └── components/              # LeafScanner, PriceChecker, AdvisoryPanel, DiseaseAlert, AIChatPrompt,
 │                                    # VoiceIntake, FertilizerCalculator, CropPassport, ModelAccuracy ...
-├── .github/workflows/               # keep-awake (pings the server), disease-alerts (alert check)
-├── docs/                            # Model card, medicine tables, screenshots
+├── .github/workflows/               # keep-awake, disease-alerts, refresh-prices (daily TCB OCR)
+├── docs/                            # Documentation hub (README), model card, medicine tables, screenshots
 ├── tests/                           # Model training & evaluation, TCB reader check
 └── requirements.txt                 # Python dependencies
 ```
@@ -436,7 +452,7 @@ cp .env.example .env               # then put your GROQ_API_KEY in .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-API docs: `http://localhost:8000/docs`
+Live API docs: [`https://agro-ai-backend-5uto.onrender.com/docs`](https://agro-ai-backend-5uto.onrender.com/docs) · Local: `http://localhost:8000/docs` · Full Index: [`docs/README.md`](docs/README.md)
 
 **Frontend** (in a second terminal)
 
