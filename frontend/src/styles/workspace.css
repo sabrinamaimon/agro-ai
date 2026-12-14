@@ -1079,21 +1079,26 @@ body:has(.workspace-page) {
   margin-top: var(--space-3);
 }
 
-/* Chat Input */
+/* Chat Input (Subtle Golden-White Composer Box for Clear Visual Separation) */
 .workspace-page .chat-modern-input-wrapper {
-  background-color: var(--onkur-surface);
-  border: 1.5px solid var(--onkur-border-strong);
+  background: linear-gradient(180deg, #FFFDF4 0%, #FAF2DC 100%);
+  border: 1.5px solid #DFCA92;
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
+  box-shadow: 0 2px 10px rgba(125, 96, 34, 0.08);
 }
 
 .workspace-page .chat-input-bottom-bar {
-  border-top: 1px solid var(--onkur-border);
+  border-top: 1px solid rgba(197, 164, 91, 0.3);
 }
 
 .workspace-page .chat-modern-input-wrapper:focus-within {
-  border-color: var(--onkur-action);
-  box-shadow: var(--shadow-focus);
+  border-color: var(--onkur-gold-deep);
+  box-shadow: 0 0 0 3px rgba(197, 164, 91, 0.22), 0 4px 14px rgba(125, 96, 34, 0.1);
+}
+
+.workspace-page .chat-textarea::placeholder {
+  color: #706754;
 }
 
 /* --------------------------------------------------------------------------
