@@ -2258,58 +2258,700 @@
   color: var(--onkur-forest);
 }
 
-/* Weather & Spray Advisory Warm System */
-.workspace-page .weather-gps-gate-card,
+/* Weather & Spray Advisory Editorial Decision System (Phase 05) */
+.workspace-page .weather-panel-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.workspace-page .weather-panel-header {
+  border-bottom: 1px solid var(--onkur-border);
+  padding-bottom: var(--space-3);
+}
+
+.workspace-page .weather-panel-header .header-title-block h2 {
+  color: var(--onkur-forest);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: normal;
+  margin: 0;
+}
+
+.workspace-page .weather-panel-header .header-desc {
+  color: var(--onkur-text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  margin: 4px 0 0;
+}
+
+.workspace-page .location-selector-btn {
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-forest);
+  border-radius: var(--radius-pill);
+  min-height: 38px;
+  padding: 5px 12px;
+}
+
+.workspace-page .location-selector-btn:hover {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-action);
+}
+
+.workspace-page .location-change-tag {
+  background-color: var(--onkur-forest);
+  color: #FFFEFA;
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: 0.72rem;
+}
+
+.workspace-page .refresh-btn {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border-strong);
+  color: var(--onkur-forest);
+  border-radius: var(--radius-sm);
+}
+
+.workspace-page .refresh-btn:hover:not(:disabled) {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-brand);
+}
+
+.workspace-page .weather-location-bar {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 0.88rem;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .weather-location-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 220px;
+}
+
+.workspace-page .weather-loading-sub {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .weather-refresh-strip {
+  margin-top: var(--space-3);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-sage);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-forest);
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .weather-sections-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+/* Weather Overview Hero Card (Editorial Forest Green) */
+.workspace-page .weather-hero-card {
+  background: linear-gradient(135deg, var(--onkur-forest) 0%, #22543B 100%);
+  border: 1px solid rgba(197, 164, 91, 0.32);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  color: #FFFEFA;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.workspace-page .weather-hero-card .hero-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1;
+  min-width: 240px;
+}
+
+.workspace-page .weather-hero-card .temp-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.workspace-page .weather-hero-card .current-temp {
+  font-size: 2.55rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #FFFEFA;
+}
+
+.workspace-page .weather-hero-card .feels-like {
+  font-size: 0.88rem;
+  color: var(--onkur-gold-soft);
+}
+
+.workspace-page .weather-hero-card .weather-condition-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #FFFEFA;
+  margin: 4px 0 0;
+}
+
+.workspace-page .weather-hero-card .weather-rain-forecast {
+  background: rgba(255, 254, 250, 0.14);
+  border: 1px solid rgba(255, 254, 250, 0.18);
+  color: #FFFEFA;
+  margin-top: 8px;
+}
+
+.workspace-page .weather-hero-card .hero-right-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(126px, 1fr));
+  gap: var(--space-2);
+}
+
+.workspace-page .weather-hero-card .stat-box {
+  background: rgba(255, 254, 250, 0.1);
+  border: 1px solid rgba(255, 254, 250, 0.16);
+  backdrop-filter: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+}
+
+.workspace-page .weather-hero-card .stat-label {
+  justify-content: flex-start;
+  color: var(--onkur-gold-soft);
+  font-size: 0.76rem;
+}
+
+.workspace-page .weather-hero-card .stat-value {
+  font-size: 1.02rem;
+  color: #FFFEFA;
+  margin-top: 3px;
+}
+
+/* Primary Central Decision Feature: Spray Advisory Card (4 Explicit States) */
+.workspace-page .spray-decision-card {
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--onkur-border-strong);
+  border-left-width: 5px;
+  padding: var(--space-6);
+  background-color: var(--onkur-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .spray-decision-card.verdict-suitable {
+  background-color: #F4FAF5;
+  border-color: var(--onkur-success-border);
+  border-left-color: var(--onkur-action);
+}
+
+.workspace-page .spray-decision-card.verdict-caution {
+  background-color: var(--onkur-warning-bg);
+  border-color: var(--onkur-warning-border);
+  border-left-color: #C78A1B;
+}
+
+.workspace-page .spray-decision-card.verdict-avoid {
+  background-color: var(--onkur-danger-bg);
+  border-color: var(--onkur-danger-border);
+  border-left-color: var(--onkur-danger-text);
+}
+
+.workspace-page .spray-decision-card.verdict-insufficient {
+  background-color: var(--onkur-surface-soft);
+  border-color: var(--onkur-border-strong);
+  border-left-color: var(--onkur-text-muted);
+}
+
+.workspace-page .spray-decision-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.workspace-page .spray-decision-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .spray-decision-heading {
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  margin: 4px 0 0;
+  line-height: 1.38;
+}
+
+.workspace-page .spray-decision-card.verdict-avoid .spray-decision-heading {
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .spray-decision-card.verdict-caution .spray-decision-heading {
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .spray-verdict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.workspace-page .spray-verdict-pill.verdict-suitable {
+  background-color: var(--onkur-success-bg);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .spray-verdict-pill.verdict-caution {
+  background-color: #F6E6BE;
+  border: 1px solid var(--onkur-warning-border);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .spray-verdict-pill.verdict-avoid {
+  background-color: #FBE0DC;
+  border: 1px solid var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .spray-verdict-pill.verdict-insufficient {
+  background-color: var(--onkur-bg);
+  border: 1px solid var(--onkur-border-strong);
+  color: var(--onkur-text-secondary);
+}
+
+.workspace-page .spray-decision-reason {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 0.98rem;
+  line-height: 1.68;
+  color: var(--onkur-text);
+}
+
+.workspace-page .spray-decision-guidance {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.62;
+  color: var(--onkur-text);
+}
+
+.workspace-page .spray-factors-grid {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+.workspace-page .spray-factor-chip {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-page .factor-label {
+  font-size: 0.76rem;
+  color: var(--onkur-text-secondary);
+  font-weight: 600;
+}
+
+.workspace-page .factor-val {
+  font-size: 0.96rem;
+  color: var(--onkur-forest);
+}
+
+.workspace-page .spray-safety-disclaimer {
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  color: var(--onkur-text-secondary);
+  font-size: 0.83rem;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* Weather-Based Irrigation Section */
+.workspace-page .irrigation-section-card {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-page .irrigation-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--onkur-border);
+}
+
+.workspace-page .irrigation-source-pill {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-gold-deep);
+  margin-bottom: 4px;
+}
+
+.workspace-page .irrigation-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+}
+
+.workspace-page .irrigation-status-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.workspace-page .irrigation-status-badge.tone-safe {
+  background-color: var(--onkur-success-bg);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .irrigation-status-badge.tone-warning,
+.workspace-page .irrigation-status-badge.tone-caution {
+  background-color: var(--onkur-warning-bg);
+  border: 1px solid var(--onkur-warning-border);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .irrigation-body-grid {
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.workspace-page .irrigation-sub-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--onkur-text-muted);
+  margin-bottom: 3px;
+}
+
+.workspace-page .irrigation-action-text,
+.workspace-page .irrigation-reason-text {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.62;
+  color: var(--onkur-text);
+}
+
+/* Relevant Agricultural Recommendations Grid */
+.workspace-page .agro-recommendations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
 .workspace-page .advisory-card,
 .workspace-page .advisory-card-premium {
   background-color: var(--onkur-surface);
   border: 1px solid var(--onkur-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  transform: none;
+}
+
+.workspace-page .advisory-card-premium:hover {
+  transform: none;
+  border-color: var(--onkur-border-strong);
   box-shadow: var(--shadow-card);
 }
 
-.workspace-page .advisory-card-premium.status-danger,
-.workspace-page .advisory-card-premium.status-pause,
-.workspace-page .advisory-card-premium.status-high {
-  background: radial-gradient(380px circle at top right, rgba(254, 226, 226, 0.38) 0%, rgba(255, 254, 250, 0) 70%), var(--onkur-surface);
-  border-color: var(--onkur-border);
+.workspace-page .advisory-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.workspace-page .advisory-card-premium.status-warning,
-.workspace-page .advisory-card-premium.status-caution,
-.workspace-page .advisory-card-premium.status-irrigate,
-.workspace-page .advisory-card-premium.status-medium {
-  background: radial-gradient(380px circle at top right, rgba(243, 234, 211, 0.55) 0%, rgba(255, 254, 250, 0) 70%), var(--onkur-surface);
-  border-color: var(--onkur-border);
+.workspace-page .advisory-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.workspace-page .advisory-card-premium.status-safe,
-.workspace-page .advisory-card-premium.status-favorable,
-.workspace-page .advisory-card-premium.status-normal {
-  background: radial-gradient(380px circle at top right, rgba(232, 241, 233, 0.65) 0%, rgba(255, 254, 250, 0) 70%), var(--onkur-surface);
-  border-color: var(--onkur-border);
-}
-
-.workspace-page .advisory-metrics-row {
-  border-top: 1px solid var(--onkur-border);
-}
-
-.workspace-page .metric-chip {
-  background-color: var(--onkur-surface-soft);
-  border: 1px solid var(--onkur-border);
-  color: var(--onkur-text-secondary);
-}
-
-.workspace-page .metric-chip:hover {
+.workspace-page .advisory-icon-circle.status-safe {
   background-color: var(--onkur-sage);
-  border-color: var(--onkur-border-strong);
+  color: var(--onkur-forest);
 }
 
-.workspace-page .metric-label {
+.workspace-page .advisory-icon-circle.status-warning {
+  background-color: var(--onkur-warning-bg);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .advisory-icon-circle.status-danger {
+  background-color: var(--onkur-danger-bg);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .advisory-timeframe {
+  font-size: 0.78rem;
   color: var(--onkur-text-muted);
 }
 
-.workspace-page .metric-val {
+.workspace-page .advisory-status-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workspace-page .advisory-status-pill.status-safe {
+  background-color: var(--onkur-success-bg);
+  border: 1px solid var(--onkur-success-border);
+  color: var(--onkur-success-text);
+}
+
+.workspace-page .advisory-status-pill.status-warning {
+  background-color: var(--onkur-warning-bg);
+  border: 1px solid var(--onkur-warning-border);
+  color: var(--onkur-warning-text);
+}
+
+.workspace-page .advisory-status-pill.status-danger {
+  background-color: var(--onkur-danger-bg);
+  border: 1px solid var(--onkur-danger-border);
+  color: var(--onkur-danger-text);
+}
+
+.workspace-page .advisory-detail-rows {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--onkur-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  line-height: 1.58;
   color: var(--onkur-text);
+}
+
+.workspace-page .advisory-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-page .detail-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--onkur-text-muted);
+}
+
+/* Disaster & Extreme Weather Forecast Alerts (4 Severity Tiers) */
+.workspace-page .disaster-forecast-tag {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--onkur-cream);
+  border: 1px solid #DFD4B8;
+  color: var(--onkur-gold-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.workspace-page .disaster-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.workspace-page .disaster-alert-card {
+  background-color: var(--onkur-surface);
+  border: 1px solid var(--onkur-border);
+  border-top-width: 4px;
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.workspace-page .disaster-alert-card.severity-low {
+  border-top-color: var(--onkur-action);
+}
+
+.workspace-page .disaster-alert-card.severity-moderate {
+  border-top-color: #C78A1B;
+}
+
+.workspace-page .disaster-alert-card.severity-high,
+.workspace-page .disaster-alert-card.severity-critical {
+  border-top-color: var(--onkur-danger-text);
+  background-color: #FFFDFC;
+}
+
+.workspace-page .disaster-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace-page .disaster-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--onkur-forest);
+}
+
+.workspace-page .disaster-card-title-wrap h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.workspace-page .disaster-severity-pill {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workspace-page .disaster-severity-pill.severity-low {
+  background-color: var(--onkur-success-bg);
+  color: var(--onkur-success-text);
+  border: 1px solid var(--onkur-success-border);
+}
+
+.workspace-page .disaster-severity-pill.severity-moderate {
+  background-color: var(--onkur-warning-bg);
+  color: var(--onkur-warning-text);
+  border: 1px solid var(--onkur-warning-border);
+}
+
+.workspace-page .disaster-severity-pill.severity-high,
+.workspace-page .disaster-severity-pill.severity-critical {
+  background-color: var(--onkur-danger-bg);
+  color: var(--onkur-danger-text);
+  border: 1px solid var(--onkur-danger-border);
+}
+
+.workspace-page .disaster-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--onkur-text);
+}
+
+.workspace-page .disaster-card-rows p {
+  margin: 0;
+}
+
+.workspace-page .disaster-row-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--onkur-text-muted);
+}
+
+.workspace-page .disaster-action-box {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--onkur-surface-soft);
+  border: 1px solid var(--onkur-border);
+}
+
+.workspace-page .weather-dx-meta {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.workspace-page .forecast-section-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--onkur-forest);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workspace-page .forecast-unavailable-box {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--onkur-surface-soft);
+  border: 1px dashed var(--onkur-border-strong);
+  color: var(--onkur-text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .workspace-page .hourly-card {
@@ -2332,6 +2974,11 @@
   border-color: var(--onkur-brand);
 }
 
+.workspace-page .temp-divider {
+  color: var(--onkur-text-muted);
+  font-weight: 400;
+}
+
 .workspace-page .diagnosis-treatment-box {
   background-color: var(--onkur-surface-soft);
   border: 1px solid var(--onkur-border-strong);
@@ -2340,6 +2987,11 @@
 .workspace-page .scan-invitation-banner {
   background-color: var(--onkur-surface-soft);
   border: 1.5px dashed var(--onkur-action);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
 }
 
 /* Market Price Warm System */
@@ -2798,6 +3450,32 @@
     padding: 7px 11px;
     font-size: 0.85rem;
   }
+
+  .workspace-page .weather-hero-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace-page .weather-hero-card .hero-left {
+    min-width: 0;
+  }
+
+  .workspace-page .weather-hero-card .hero-right-stats {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace-page .weather-location-meta {
+    min-width: 0;
+  }
+
+  .workspace-page .disaster-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-page .irrigation-body-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
@@ -2920,5 +3598,27 @@
   .workspace-page .next-steps-actions .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .workspace-page .weather-hero-card {
+    padding: var(--space-4);
+  }
+
+  .workspace-page .weather-hero-card .current-temp {
+    font-size: 2.05rem;
+  }
+
+  .workspace-page .weather-hero-card .hero-right-stats {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace-page .spray-decision-card,
+  .workspace-page .irrigation-section-card {
+    padding: var(--space-4);
+  }
+
+  .workspace-page .daily-grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

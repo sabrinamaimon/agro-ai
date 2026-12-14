@@ -15,7 +15,7 @@ import {
   PhoneCall
 } from 'lucide-react';
 import onkurLogo from '../assets/onkur-logo.png';
-import { findNearestDistrict } from '../data/bangladeshDistricts';
+import { formatLocationDisplay } from '../data/bangladeshDistricts';
 
 export default function Navbar({
   language,
@@ -48,23 +48,10 @@ export default function Navbar({
   const isMoreActive = navItems.slice(3).some((item) => isItemActive(item.id));
   const isTabletMoreActive = navItems.slice(4).some((item) => isItemActive(item.id));
 
-  const getLocationDisplay = (gps, lang) => {
-    if (!gps) return lang === 'bn' ? 'মাঠের লোকেশন নির্বাচন' : 'Set Field Location';
-    const localized = lang === 'en' ? (gps.areaNameEn || gps.areaName || '') : (gps.areaName || gps.areaNameEn || '');
-    if (localized && !localized.includes('জিপিএস') && !localized.includes('GPS') && !localized.includes('°')) {
-      return localized;
-    }
-    if (gps.lat && gps.lon) {
-      const nearest = findNearestDistrict(gps.lat, gps.lon);
-      return lang === 'bn' ? `${nearest.nameBn} অঞ্চল` : `${nearest.nameEn} Hub`;
-    }
-    if (gps.district && !gps.district.includes('°') && !gps.district.includes('জিপিএস')) {
-      return lang === 'bn' ? `${gps.district} অঞ্চল` : `${gps.district} Hub`;
-    }
-    return lang === 'bn' ? 'মাঠের লোকেশন নির্বাচন' : 'Set Field Location';
-  };
-
-  const locationDisplay = getLocationDisplay(gpsLocation, language);
+  const locationDisplay = formatLocationDisplay(gpsLocation, language, {
+    fallbackBn: 'মাঠের লোকেশন নির্বাচন',
+    fallbackEn: 'Set Field Location'
+  });
   const isHome = activeTab === 'home';
 
   const canGoBack = typeof window !== 'undefined' &&
