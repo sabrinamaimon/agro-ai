@@ -377,6 +377,12 @@ export default function App() {
             language={language} 
             gpsLocation={gpsLocation}
             onIntakeComplete={(data) => setIntakeData(data)}
+            onOpenScanner={(cropHint) => {
+              if (cropHint) {
+                setIntakeData((prev) => ({ ...(prev || {}), crop_type: cropHint }));
+              }
+              setActiveTab('task2');
+            }}
           />
         )}
 

@@ -3568,6 +3568,79 @@ body:has(.workspace-page) {
   border-color: var(--onkur-action);
 }
 
+/* AI Chat Symptom Triage Scan & Clarification Panel */
+.workspace-page .chat-triage-panel {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #FFFDF5 0%, #F7EFE0 100%);
+  border: 1px solid #DFCA92;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.workspace-page .btn-triage-scan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-forest);
+  background-color: var(--onkur-forest);
+  color: #FFFFFF;
+  font-family: var(--font-workspace);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(24, 61, 43, 0.18);
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.workspace-page .btn-triage-scan:hover {
+  background-color: var(--onkur-brand);
+  transform: translateY(-1px);
+}
+
+.workspace-page .chat-triage-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.workspace-page .chat-triage-hint {
+  font-size: 0.84rem;
+  color: var(--onkur-text-secondary);
+  font-weight: 600;
+}
+
+.workspace-page .chat-triage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workspace-page .chat-triage-chip {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-forest);
+  font-family: var(--font-workspace);
+  font-size: 0.83rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.workspace-page .chat-triage-chip:hover:not(:disabled) {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-action);
+}
+
 /* Voice Mic Button State */
 .workspace-page .btn-chat-mic {
   min-height: 40px;

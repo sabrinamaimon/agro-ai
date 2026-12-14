@@ -21,7 +21,8 @@ import {
   Leaf,
   CloudRain,
   Sprout,
-  TrendingUp
+  TrendingUp,
+  Camera
 } from 'lucide-react';
 import onkurLogo from '../assets/onkur-logo.png';
 import { sendAgroChatPrompt, transcribeVoiceAudio } from '../services/api';
@@ -200,7 +201,7 @@ function AssistantResponseContent({ text }) {
   );
 }
 
-export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }) {
+export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete, onOpenScanner }) {
   const isBn = language === 'bn';
 
   const [messages, setMessages] = useState([]);
@@ -423,7 +424,10 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
           sender: 'ai',
           text: data.response,
           time: formatClockTime(new Date(), language),
-          isError: false
+          isError: false,
+          suggestScan: Boolean(data.suggest_scan),
+          suggestedCrop: data.suggested_crop || null,
+          clarifyingOptions: Array.isArray(data.clarifying_options) ? data.clarifying_options : [],
         }
       ]);
     } catch (err) {
@@ -964,7 +968,47 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                       )}
                     </div>
 
-                    {/* Assistant message toolbar: Audio (Play/Pause/Stop) + Copy */}
+                    {/* Triage Scan & Clarifying Options (when symptom needs visual confirmation) */}
+                    {!isUser && !msg.isError && msg.suggestScan && (
+                      <div className="chat-triage-panel">
+                        {onOpenScanner && (
+                          <button
+                            type="button"
+                            className="btn-triage-scan"
+                            onClick={() => onOpenScanner(msg.suggestedCrop)}
+                          >
+                            <Camera size={15} aria-hidden="true" />
+                            <span>
+                              {isBn
+                                ? (msg.suggestedCrop ? `${msg.suggestedCrop} — ছবি দিয়ে রোগ স্ক্যান করুন` : 'ছবি দিয়ে রোগ স্ক্যান করুন')
+                                : (msg.suggestedCrop ? `${msg.suggestedCrop} — Scan Leaf Photo` : 'Scan Crop Photo')}
+                            </span>
+                          </button>
+                        )}
+                        {Array.isArray(msg.clarifyingOptions) && msg.clarifyingOptions.length > 0 && (
+                          <div className="chat-triage-options">
+                            <span className="chat-triage-hint">
+                              {isBn ? 'অথবা কাছাকাছি লক্ষণ বেছে নিন:' : 'Or tap the symptom that matches:'}
+                            </span>
+                            <div className="chat-triage-chips">
+                              {msg.clarifyingOptions.map((opt, optIdx) => (
+                                <button
+                                  key={optIdx}
+                                  type="button"
+                                  className="chat-triage-chip"
+                                  disabled={loading}
+                                  onClick={() => handleSendPrompt(opt)}
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Assistant message toolbar: Audio (Play/Stop) + Copy */}
                     {!isUser && !msg.isError && (
                       <div className="ai-message-actions">
                         <button

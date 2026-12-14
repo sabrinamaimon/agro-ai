@@ -1,3 +1,4 @@
+import re
 import shutil
 import logging
 import uuid
@@ -88,10 +89,115 @@ async def intake_voice_or_text(
     )
 
 from backend.services.pathology_service import (
+    BANGLISH_CROP_MAP,
+    stem_banglish,
     load_pathology_db,
     match_pathologies,
     format_ground_truth_for_prompt
 )
+
+
+_CONFIRMED_DISEASE_TERMS = (
+    "late blight", "early blight", "sheath blight", "bacterial leaf blight",
+    "bacterial wilt", "fusarium wilt", "powdery mildew", "downy mildew",
+    "anthracnose", "brown spot", "leaf curl", "mosaic", "blast", "rust",
+    "scab", "stem borer", "brown planthopper", "aphid", "whitefly", "thrips",
+    "nabi dhasa", "agam dhasa", "kholpora", "majra", "jab poka", "sada machi",
+    "নাবি ধসা", "আগাম ধসা", "লেট ব্লাইট", "আর্লি ব্লাইট", "ব্লাস্ট",
+    "শিথ ব্লাইট", "খোলপোড়া", "খোলপোড়া", "বাদামি দাগ", "বাদামী দাগ",
+    "মোজাইক", "পাতা কোঁকড়ানো", "পাতা কোঁকড়ানো", "পাউডারি", "ডাউনি",
+    "অ্যানথ্রাকনোজ", "মরিচা", "দাদ রোগ", "ঢলে পড়া", "ঢলে পড়া", "নেতিয়ে পড়া",
+    "মাজরা", "কারেন্ট পোকা", "বাদামি গাছফড়িং", "জাব পোকা", "সাদা মাছি",
+    "থ্রিপস", "ডগা ছিদ্র", "ফল ছিদ্র",
+    # Detailed distinguishing symptom phrases (e.g. from clarifying chips or descriptive queries)
+    "ভেজা-কালচে", "সাদা ছত্রাক", "টার্গেট", "গোলাকার বলয়", "গোল বাদামী শুকনো",
+    "কুঁকড়ে যাচ্ছে", "পোকা দেখা যাচ্ছে", "water-soaked", "white mold", "concentric",
+)
+
+_VAGUE_SYMPTOM_TOKENS = (
+    "daag", "dag", "spot", "spots", "lesion", "patay", "patai", "patar",
+    "pata ", "kalo", "badami", "sada", "pocha", "poca", "shukano", "shukaye",
+    "mora", "morche", "nasto", "nosto", "fota", "rog", "disease", "somossa",
+    "problem", "poka", "ki holo", "ki hoise", "কি হলো", "কী হলো", "কি হয়েছে",
+    "কী হয়েছে", "দাগ", "কালো", "হলুদ", "সাদা", "পচা", "পচে", "শুকিয়ে",
+    "শুকিয়ে", "শুকায়", "কুঁকড়ে", "কুঁকড়ে", "মরে যাচ্ছে", "পোকা", "রোগ",
+    "সমস্যা", "ফোঁটা", "পাতা",
+)
+
+_NON_DISEASE_TERMS = (
+    "sar", "urea", "tsp", "mop", "dap", "zinc", "fertilizer", "সার",
+    "ইউরিয়া", "ইউরিয়া", "টিএসপি", "পটাশ", "জিংক", "দাম", "dam", "price",
+    "বাজার", "বৃষ্টি", "আবহাওয়া", "আবহাওয়া", "weather", "rain", "সেচ", "sech",
+)
+
+
+def _detect_suggested_crop(prompt: str, matched_candidates: list) -> Optional[str]:
+    q_clean = prompt.lower().strip()
+    words = re.findall(r"\b[a-zA-Z]+\b", q_clean)
+    matched_bn = None
+    for word in words:
+        if word in BANGLISH_CROP_MAP:
+            matched_bn = BANGLISH_CROP_MAP[word]
+            break
+        stemmed = stem_banglish(word)
+        if stemmed in BANGLISH_CROP_MAP:
+            matched_bn = BANGLISH_CROP_MAP[stemmed]
+            break
+
+    if matched_candidates:
+        c_bn = matched_candidates[0].get("crop_bn") or matched_bn
+        c_en = matched_candidates[0].get("crop_en") or ""
+        if c_bn and c_en:
+            return f"{c_en} ({c_bn})"
+        return c_bn or c_en or None
+    return matched_bn
+
+
+def _analyze_chat_symptom_triage(prompt: str, matched_candidates: list, lang: str) -> Dict[str, Any]:
+    """
+    Detect when a farmer asks about vague/unconfirmed visual symptoms (e.g. 'alu patai daag')
+    without specifying a confirmed diagnosis, so the chatbot recommends scanning a photo
+    instead of guessing chemical pesticides.
+    """
+    q_lower = prompt.lower().strip()
+    suggested_crop = _detect_suggested_crop(prompt, matched_candidates)
+
+    has_confirmed = any(term in q_lower for term in _CONFIRMED_DISEASE_TERMS)
+    has_vague_symptom = any(tok in q_lower for tok in _VAGUE_SYMPTOM_TOKENS)
+    has_non_disease = any(tok in q_lower for tok in _NON_DISEASE_TERMS)
+
+    # Turmeric crop ('holud') alone shouldn't trigger yellow-leaf symptom triage
+    if "হলুদ" in q_lower and ("চাষ" in q_lower or "জমি" in q_lower or "সার" in q_lower):
+        has_vague_symptom = any(tok in q_lower for tok in _VAGUE_SYMPTOM_TOKENS if tok != "হলুদ")
+
+    # Pure fertilizer/weather/price queries without disease/spot terms stay direct advisory
+    if has_non_disease and not any(tok in q_lower for tok in ("দাগ", "daag", "dag", "spot", "পচা", "pocha", "পোকা", "poka", "রোগ", "rog")):
+        has_vague_symptom = False
+
+    # Short/underspecified visual symptom descriptions need a photo scan or clarification first
+    needs_triage = bool(has_vague_symptom and not has_confirmed and len(prompt.strip()) < 90)
+
+    clarifying_options = []
+    if needs_triage:
+        crop_bn = matched_candidates[0].get("crop_bn") if matched_candidates else (suggested_crop or "ফসল")
+        if lang == "bn":
+            clarifying_options = [
+                f"{crop_bn} পাতার দাগগুলো ভেজা-কালচে ও নিচে সাদা ছত্রাক আছে",
+                f"{crop_bn} পাতায় গোল বাদামী শুকনো দাগের মতো দেখাচ্ছে",
+                f"{crop_bn} পাতা হলুদ হয়ে কুঁকড়ে যাচ্ছে বা পোকা দেখা যাচ্ছে",
+            ]
+        else:
+            clarifying_options = [
+                "Water-soaked dark spots with white mold underneath",
+                "Dry brown concentric rings on older leaves",
+                "Yellowing, curling leaves or visible insects",
+            ]
+
+    return {
+        "needs_triage": needs_triage,
+        "suggested_crop": suggested_crop,
+        "clarifying_options": clarifying_options,
+    }
 
 def _season(month: int) -> str:
     if month in (11, 12, 1, 2):
@@ -149,7 +255,17 @@ async def agro_chat_endpoint(request: Request):
 
     # RAG Retrieval of verified Bangladesh Crop Pathology Ground Truth
     matched_candidates = match_pathologies(query_or_crop=prompt, max_results=3)
-    gt_context = format_ground_truth_for_prompt(matched_candidates) if matched_candidates else ""
+    triage = _analyze_chat_symptom_triage(prompt, matched_candidates, lang)
+    needs_triage = triage["needs_triage"]
+    gt_context = format_ground_truth_for_prompt(matched_candidates) if (matched_candidates and not needs_triage) else ""
+
+    candidate_clues = ""
+    if needs_triage and matched_candidates:
+        lines = []
+        for c in matched_candidates[:3]:
+            sym = c.get("symptoms_bn") if lang == "bn" else c.get("symptoms_en", "")
+            lines.append(f"- {c.get('name_bn')} ({c.get('name_en')}): {sym}")
+        candidate_clues = "\n".join(lines)
 
     if GROQ_API_KEY:
         try:
@@ -157,14 +273,24 @@ async def agro_chat_endpoint(request: Request):
             client = Groq(api_key=GROQ_API_KEY)
 
             grounding_directive = ""
-            if gt_context:
+            if needs_triage:
+                clues_block = f"\nPOSSIBLE VISUAL CANDIDATES FOR REFERENCE (DO NOT PRESCRIBE CHEMICALS YET):\n{candidate_clues}\n" if candidate_clues else ""
+                grounding_directive = (
+                    f"\nSTRICT TRIAGE & SAFE AI RULE (UNCONFIRMED SYMPTOM):\n"
+                    f"1. The farmer described only a brief/vague visual symptom ('{prompt}'). Multiple diseases, pests, or nutrient issues can look similar.\n"
+                    f"2. DO NOT recommend any chemical pesticide brand names, active ingredients, or spray dosages on a guess. Explicitly tell the farmer that prescribing medicine without confirming the exact problem from a photo or clear symptoms is unsafe and wastes money.\n"
+                    f"3. Briefly list 2-3 likely possibilities and the exact visible clues to check (spot color, rings, white mold underneath, insects).\n"
+                    f"4. Give ONLY 2 safe non-chemical general steps (like isolating badly damaged leaves and checking soil/drainage).\n"
+                    f"5. Strongly ask the farmer to scan a clear photo using Onkur's AI Disease Scanner button right below, or reply with exact symptom details.{clues_block}"
+                )
+            elif gt_context:
                 grounding_directive = (
                     f"\nVERIFIED BANGLADESH GROUND TRUTH REPOSITORY (DAE / BARI / BRRI):\n"
                     f"--------------------------------------------------\n"
                     f"{gt_context}\n"
                     f"--------------------------------------------------\n"
                     f"STRICT GROUNDING INSTRUCTIONS:\n"
-                    f"1. When the farmer asks about disease diagnosis, pest control, or medicine, you MUST recommend the authentic commercial brand names, companies, exact dilution dosages (e.g. g/L or ml/L), and approximate retail pack prices (৳) provided in the ground truth above.\n"
+                    f"1. When the farmer asks about confirmed disease diagnosis, pest control, or medicine, recommend the authentic commercial brand names, companies, exact dilution dosages (e.g. g/L or ml/L), and approximate retail pack prices (৳) provided in the ground truth above.\n"
                     f"2. DO NOT hallucinate fake chemicals, unregistered trade names, or arbitrary dosages.\n"
                     f"3. Always mention the Pre-Harvest Interval (PHI) and organic/cultural control alternatives.\n"
                 )
@@ -176,15 +302,15 @@ async def agro_chat_endpoint(request: Request):
                 "1. GREETING: If greeting the farmer, use neutral and respectful Bangladeshi agricultural greetings: 'আসসালামু আলাইকুম / শুভদিন! আমি অঙ্কুর কৃষি সহকারী।' NEVER say 'নমস্কার' unless the user specifically used it first.\n"
                 "2. BANGLISH COMPREHENSION: Farmers and agriculture students frequently type in phonetic Banglish (e.g., 'alur patay dag ki osudh dibo', 'dhaner poka marar upay ki', 'jomi te ki sar dibo', 'shorishar jab poka', 'shosar patay sada dag'). You MUST understand Banglish perfectly and respond in fluent, natural Bengali (বাংলা) script with warm, concise, and direct practical instructions.\n"
                 "3. LOCATION & SEASON: Ground the advice in the user's location and in TODAY'S DATE AND SEASON given below.\n"
-                "4. FORMAT FOR A PHONE SCREEN: Farmers read this on a small phone. Keep the answer short (about 120-250 words). "
-                "Use at most 3-4 short sections, each with a bold title line like **সার প্রয়োগ** (no # headings), "
+                "4. FORMAT FOR A PHONE SCREEN: Farmers read this on a small phone. Keep the answer short (about 110-210 words). "
+                "Use at most 3-4 short sections, each with a bold title line like **সম্ভাব্য কারণ** (no # headings), "
                 "and simple bullet points starting with '- '. Do NOT use tables, code, HTML or horizontal rules. "
                 "Put the most important action first, and end with one short line on what to watch for.\n"
                 "5. NO MADE-UP FACTS: Use ONLY the weather given below; never invent temperatures, rain or forecasts, and if no weather is given, state no weather numbers. "
                 "Give a dose, mixing ratio or waiting period (PHI) only when it is in the verified data below or you are certain of it; otherwise tell the farmer to follow the dose printed on the product label. "
                 "Give doses per litre of water only; never state spray volume per area (litres per hectare, bigha or decimal) or per kg of seed unless the verified data gives it. "
                 "Reference: Bordeaux mixture 1% = 10 g copper sulphate (তুঁতে) + 10 g lime (চুন) in 1 litre of water (1:1:100): dissolve each in half the water separately, pour the copper sulphate solution into the lime solution, and use it fresh the same day (never store it). "
-                "If you are not sure what the problem is, say so in one line, give only safe general steps, and suggest scanning a photo in Onkur or asking the local Sub-Assistant Agriculture Officer (উপসহকারী কৃষি কর্মকর্তা).\n"
+                "If you are not sure what the problem is, say so in one line, give only safe general steps, DO NOT prescribe chemical pesticides, and ask the farmer to scan a photo in Onkur's AI Disease Scanner or ask the local Sub-Assistant Agriculture Officer (উপসহকারী কৃষি কর্মকর্তা).\n"
                 f"TODAY: {today_line}\n"
                 f"FIELD WEATHER: {weather_line or 'not available (do not state any weather numbers)'}\n"
                 f"{grounding_directive}\n"
@@ -198,11 +324,43 @@ async def agro_chat_endpoint(request: Request):
                 model=GROQ_LLM_MODEL,
                 temperature=0.2
             )
-            return {"response": chat_completion.choices[0].message.content}
+            return {
+                "response": chat_completion.choices[0].message.content,
+                "suggest_scan": needs_triage,
+                "suggested_crop": triage["suggested_crop"],
+                "clarifying_options": triage["clarifying_options"],
+            }
         except Exception as e:
             logger.warning(f"Groq Chat failed: {e}. Falling back to knowledge-base engine.")
 
-    # Deterministic Fallback matching our authentic Bangladesh Crop Disease Database
+    # Deterministic Fallback when Groq API fails/unavailable
+    if needs_triage:
+        crop_label = triage["suggested_crop"] or ("আপনার ফসলের" if lang == "bn" else "your crop")
+        poss_lines = "\n".join(
+            f"- {c.get('name_bn')} ({c.get('name_en')})" for c in (matched_candidates[:3] or [])
+        ) or ("- ছত্রাক, ব্যাকটেরিয়া বা পুষ্টির ঘাটতিজনিত সমস্যা হতে পারে।" if lang == "bn" else "- Could be fungal, bacterial, or nutrient deficiency.")
+        resp_text = (
+            (
+                f"আসসালামু আলাইকুম / শুভদিন! আমি অঙ্কুর কৃষি সহকারী।\n\n"
+                f"**সঠিক রোগ নিশ্চিত না হয়ে ওষুধ নয়**\n"
+                f"- কেবল '{prompt}' শুনে নিশ্চিত রোগ না জেনে রাসায়নিক ওষুধ দিলে ভুল স্প্রে হতে পারে ও টাকা নষ্ট হয়।\n\n"
+                f"**{crop_label} সম্ভাব্য কারণ**\n{poss_lines}\n\n"
+                f"**পরবর্তী ধাপ (ছবি স্ক্যান করুন)**\n"
+                f"- নিচের বোতামে ক্লিক করে আক্রান্ত পাতার স্পষ্ট ছবি তুলে **এআই রোগ নির্ণয়** টুলে স্ক্যান করুন, অথবা দাগের রঙ ও নিচে সাদা ছত্রাক আছে কি না লিখে জানান।"
+            )
+            if lang == "bn"
+            else (
+                f"Hello! Without seeing the leaf, '{prompt}' is not enough to safely suggest a chemical spray.\n\n"
+                f"**Next step**\n- Tap the button below to scan a clear close-up photo in the AI Disease Scanner, or describe the spot color, rings, and underside texture."
+            )
+        )
+        return {
+            "response": resp_text,
+            "suggest_scan": True,
+            "suggested_crop": triage["suggested_crop"],
+            "clarifying_options": triage["clarifying_options"],
+        }
+
     if matched_candidates:
         d = matched_candidates[0]
         from backend.services.medicine_prices import with_live_prices, price_label
@@ -215,12 +373,18 @@ async def agro_chat_endpoint(request: Request):
                 f"📋 অনুমোদিত আসল ওষুধ ও ডোজ:\n{med_text}\n\n"
                 f"🌿 জৈব প্রতিকার: {organic}\n\n"
                 f"⚠️ পরামর্শ: {d.get('spray_advice_bn', '')} ফসল কাটার পূর্বে নিরাপদ বিরতিকাল (PHI) {d.get('phi_days', 10)} দিন মেনে চলুন।"
-            )
+            ),
+            "suggest_scan": False,
+            "suggested_crop": triage["suggested_crop"],
+            "clarifying_options": [],
         }
 
     return {
         "response": (
             f"শুভদিন! আমি আপনার অঙ্কুর কৃষি সহকারী। {loc_str} এলাকার ফসল, সার ও কীটনাশক সংক্রান্ত পরামর্শে সর্বদা প্রস্তুত। "
-            "আপনার নির্দিষ্ট ফসল (যেমন ধান, আলু, টমেটো, বেগুন, সরিষা বা মরিচ) এবং কী সমস্যা বা লক্ষণ দেখা যাচ্ছে তা লিখে জানালে সঠিক ওষুধ, ডোজ ও সার প্রয়োগের তালিকা জানিয়ে দিচ্ছি।"
-        )
+            "আপনার নির্দিষ্ট ফসল (যেমন ধান, আলু, টমেটো, বেগুন, সরিষা বা মরিচ) এবং কী সমস্যা বা লক্ষণ দেখা যাচ্ছে তা লিখে জানালে বা ছবি স্ক্যান করলে সঠিক পরামর্শ ও ওষুধের তালিকা জানিয়ে দিচ্ছি।"
+        ),
+        "suggest_scan": False,
+        "suggested_crop": None,
+        "clarifying_options": [],
     }
