@@ -1,0 +1,52 @@
+# Refreshes TCB daily retail and wholesale crop market prices and commits updated
+# snapshot JSON to the repository so Render's ephemeral disk always stays current.
+name: Refresh TCB market prices
+
+on:
+  schedule:
+    # 2:15 PM and 8:15 PM Bangladesh time (UTC+6) after TCB publishes daily reports
+    - cron: "15 8,14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-tcb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight TCB dependencies
+        run: |
+          pip install --no-cache-dir certifi requests numpy opencv-python-headless
+
+      - name: Fetch and OCR latest TCB reports
+        continue-on-error: true
+        run: |
+          python -c "
+          from backend.services.market_prices import refresh_from_tcb
+          snap = refresh_from_tcb()
+          print('Retail:', (snap.get('retail') or {}).get('date'))
+          print('Wholesale:', (snap.get('wholesale') or {}).get('date'))
+          "
+
+      - name: Commit updated snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain backend/data/tcb_prices.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/data/tcb_prices.json
+            git commit -m "chore(data): auto-refresh TCB daily market prices [skip ci]" || true
+            git push || true
+          fi
+
+      - name: Refresh Render live cache
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 90 -X POST https://agro-ai-backend-5uto.onrender.com/api/market-benchmarks/refresh || true

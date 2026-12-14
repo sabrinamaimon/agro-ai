@@ -55,9 +55,11 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 5. [Datasets & Credits](#-datasets--credits)
 6. [Tech Stack](#-tech-stack)
 7. [Project Structure](#-project-structure)
-8. [Run It Locally](#-run-it-locally)
-9. [Responsible AI & Safety](#️-responsible-ai--safety)
-10. [Team](#-team-gray-metrics)
+8. [Sustainability & Global Business Model](#-sustainability--global-business-model)
+9. [Scalability, Standards & NRB Collaboration](#-scalability-standards--nrb-collaboration)
+10. [Run It Locally](#-run-it-locally)
+11. [Responsible AI & Safety](#️-responsible-ai--safety)
+12. [Team](#-team-gray-metrics)
 
 ---
 
@@ -455,6 +457,7 @@ Open `http://localhost:5173` in Chrome (best support for Bangla voice input).
 | POST | `/api/alerts/test` | Send this phone its current alert now (marked as a test) |
 | POST | `/api/alerts/run` | Check all subscribed fields and notify (run by GitHub Actions) |
 | POST | `/api/tts` | Bangla text to speech (older, returns a file link) |
+| POST | `/api/market-benchmarks/refresh` | Fetch & OCR latest TCB price reports on demand |
 
 </details>
 
@@ -467,6 +470,58 @@ venv/bin/python tests/tcb_ocr/build_templates.py --check
 ```
 
 </details>
+
+---
+
+## 💼 Sustainability & Global Business Model
+
+**Core Principle — Free Forever for Farmers:** No farmer pays a fee, sees advertisements, or has personal data sold. Eliminating paywalls removes adoption friction for smallholder farmers and Sub-Assistant Agriculture Officers (SAAOs).
+
+### Unit Economics (Why It Is Financially Viable)
+Because Onkur runs its **EfficientNet-B0 ONNX classifiers directly inside the farmer's browser** via WebAssembly (`onnxruntime-web`), image inference requires **$0 server GPU cost per scan**.
+
+| Cost Component | Cost per Unit | Monthly Cost (1,000 Farmers) | Monthly Cost (10,000 Farmers) |
+|---|---|---|---|
+| On-device leaf/fruit scan (ONNX + OpenCV) | **৳0** ($0.00) | ৳0 | ৳0 |
+| Fallback Qwen Vision / Groq Advisory (when triggered) | **~৳0.45** / scan | ~৳1,800 | ~৳18,000 |
+| Voice / Bangla AI Chat (Groq Whisper + LLM + Edge-TTS) | **~৳0.22** / query | ~৳880 | ~৳8,800 |
+| Cloud hosting (Render + Vercel + Open-Meteo / MET Norway) | Fixed / Free tier | ~৳850 | ~৳3,050 |
+| **Total Operating Cost** *(assumes 4 scans + 4 chats/mo)* | — | **~৳3,530 (৳3.5 / farmer)** | **~৳29,850 (৳3.0 / farmer)** |
+
+> **Result:** Less than **৳3.5 (~$0.03 USD) per farmer per month** to sustain full AI agronomy, spray warnings, and market protection.
+
+### Institutional Revenue & Sustainability Pathways (B2G / B2B2C)
+1. **B2G & NGO Field Dashboards:** Sub-district/union-level disease outbreak early-warning heatmaps (Hutton Criteria + aggregated anonymized scans) and officer tools licensed to agricultural extension agencies (DAE), NGOs, and development programs.
+2. **MFI & Crop Insurance Verification:** Microfinance institutions (MFIs) and agricultural insurers can verify farmer-submitted QR **Digital Crop Passports** to evaluate crop health, spray compliance, and disaster exposure at low underwriting cost.
+3. **Strict Anti-Bias Trust Rule:** Zero paid pesticide placements—no agrochemical company can pay to influence treatment recommendations.
+4. **Clean Commercial IP Separation:** The open public version includes `MangoLeafBD` (`CC BY-NC 3.0`) strictly non-commercially. For commercial institutional deployments, weights retrain cleanly from the **17 leaf + 7 fruit/stem `CC BY 4.0` datasets** only (`tests/cv_eval/train/`).
+
+### Cross-Border Global Readiness
+Agriculture across South Asia, Southeast Asia, and East Africa shares identical smallholder bottlenecks (low literacy, climate volatility, pesticide overuse, middleman price cuts). Onkur is **config-driven and cross-border ready**:
+* **Global Weather & Alert Core:** `Open-Meteo`, `MET Norway`, and UK **Hutton Criteria** already operate at any global GPS coordinate.
+* **Plug-and-Play Localization:** Deploying Onkur in **West Bengal / India, Nepal, Myanmar, Vietnam, or Kenya** requires swapping only three decoupled data files/adapters: (1) local language & Edge-TTS voice code, (2) national registered pesticide JSON, and (3) local wholesale price scraper.
+
+---
+
+## 🌍 Scalability, Standards & NRB Collaboration
+
+### Technical & Operational Scalability
+* **Zero GPU Bottleneck at Scale:** By compiling float16 ONNX models (`8.4 MB` leaf, `8.1 MB` organ) to run client-side via `onnxruntime-web`, 100,000 farmers scanning simultaneously create zero ML compute load on the backend.
+* **Stateless Cloud Deployment:** Frontend served globally over Vercel Edge CDN with Service Worker offline caching; FastAPI backend uses SQLAlchemy ORM so switching from SQLite (`agro_ai.db`) to managed PostgreSQL requires changing only `DATABASE_URL`.
+* **Automated Resilience:** `.github/workflows/` keep-awake pings, 5x-daily disease alert dispatches, daily TCB market price OCR sync (`refresh-prices.yml`), and automatic Open-Meteo → MET Norway weather failover keep reliability high even on low-cost infrastructure.
+
+### Alignment with International Standards
+* **ONNX (Open Neural Network Exchange):** Cross-platform open inference format running identically on CPU servers and mobile WebAssembly.
+* **UK AHDB Hutton Criteria:** Globally peer-reviewed epidemiological threshold for *Phytophthora infestans* late blight forecasting.
+* **WHO Hazard Classification & PHI Compliance:** Excludes Class Ia/Ib hazardous molecules and binds every registered chemical to mandatory Pre-Harvest Intervals.
+* **WMO Weather Codes & RFC 8030 Web Push (VAPID):** International meteorological formatting and encrypted W3C-standard push notifications.
+* **Open Science & Leak-Free Evaluation:** Reproducible cosine-similarity deduplication (`≥ 0.91`) and documented limitations in [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
+
+### NRB (Non-Resident Bangladeshi) & Global Builder Collaboration
+Onkur is intentionally structured so **NRB AI researchers, diaspora agronomists, NGO engineers, and international builders** can collaborate directly via GitHub:
+* **Improve Low-Resource Crop Classes:** Use our documented [`leaf_model_report.json`](backend/data/leaf_model_report.json) and `tests/cv_eval/train/` pipeline to contribute verified field samples and raise weaker classes (e.g., Brinjal `64.3%`, Tomato `70.8%`).
+* **Modular Crop & Dialect Extensions:** Add regional Bengali dialect dictionaries (`backend/services/nlp_intake.py`), country-specific DAE pesticide JSONs, or MFI/insurance webhook integrations without touching the core CV or frontend engine.
+* **Grounded in Bangladeshi & Global Open Research:** Built directly on open datasets from researchers across Daffodil International University, IUB, EWU, DU, CUET, HSTU, AIUB, Netrokona University, and IIT Gandhinagar.
 
 ---
 

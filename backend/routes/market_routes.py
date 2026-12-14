@@ -1,10 +1,11 @@
+import asyncio
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.schema import MarketCheck
 from backend.schemas.pydantic_models import PriceAnomalyRequest, PriceAnomalyResponse
 from backend.services.anomaly_detector import analyze_price_anomaly, load_dam_market_data
-from backend.services.market_prices import date_label
+from backend.services.market_prices import date_label, refresh_from_tcb
 
 router = APIRouter(prefix="/api", tags=["Task 4: Market Price Anomaly Detection"])
 
@@ -72,3 +73,17 @@ async def get_market_benchmarks(language: str = "bn"):
             "live": bool(v.get("retail_date")),
         })
     return benchmarks
+
+
+@router.post("/market-benchmarks/refresh")
+async def refresh_market_benchmarks():
+    """Fetch and OCR the newest retail/wholesale price reports from TCB on demand."""
+    snap = await asyncio.to_thread(refresh_from_tcb)
+    return {
+        "status": "ok",
+        "updated_at": snap.get("updated_at"),
+        "retail_date": (snap.get("retail") or {}).get("date"),
+        "retail_items": list(((snap.get("retail") or {}).get("items") or {}).keys()),
+        "wholesale_date": (snap.get("wholesale") or {}).get("date"),
+        "wholesale_items": list(((snap.get("wholesale") or {}).get("items") or {}).keys()),
+    }
