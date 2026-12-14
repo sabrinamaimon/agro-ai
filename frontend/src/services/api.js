@@ -138,8 +138,3 @@ export const generateCropPassport = async (payload) => {
   const response = await api.post('/api/generate-passport', payload);
   return response.data;
 };
-
-export const generateCropPassport = async (payload) => {
-  const response = await api.post('/api/generate-passport', payload);
-  return response.data;
-};
