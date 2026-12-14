@@ -23,7 +23,6 @@ import { formatLocationDisplay } from '../data/bangladeshDistricts';
 
 // Persists stable client-side passport IDs & issue dates per unique record fingerprint across renders/tabs/languages
 const PASSPORT_RECORD_CACHE = new Map();
-
 function toBnDigits(value) {
   if (value === null || value === undefined) return '';
   const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -106,7 +105,6 @@ export default function CropPassport({
 
   // Audio briefing state
   const [audioStatus, setAudioStatus] = useState('idle'); // 'idle' | 'generating' | 'playing'
-
   // PDF, server sync, share & inline status notices
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isRegisteringServer, setIsRegisteringServer] = useState(false);

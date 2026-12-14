@@ -1,6 +1,8 @@
-import { Sprout, MapPin, Mail, Compass, ArrowUpRight, PhoneCall } from 'lucide-react';
+import { Sprout, Compass, ArrowUpRight, PhoneCall, Info } from 'lucide-react';
 
 export default function Footer({ language = 'bn', activeTab = 'home', setActiveTab }) {
+  const isBn = language === 'bn';
+
   const scrollToHomeSection = (sectionId) => {
     const doScroll = () => {
       const el = document.getElementById(sectionId);
@@ -77,11 +79,9 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
   return (
     <footer id="footer-section" className="app-main-footer">
       <div className="footer-inner-container">
-
         {/* Top Grid: Balanced Two-Column Editorial Layout */}
         <div className="footer-columns-grid">
-
-          {/* Left Column: Organization Identity, Description, Address & Official Contact */}
+          {/* Left Column: Organization Identity, Mission & Honest Platform Note */}
           <div className="footer-col-identity">
             <div className="footer-brand-header">
               <div className="footer-brand-logo-icon" aria-hidden="true">
@@ -89,7 +89,7 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
               </div>
               <div>
                 <h3 className="footer-brand-title font-serif-bn">
-                  {language === 'bn' ? 'অঙ্কুর (Onkur Agro AI)' : 'Onkur Agro AI'}
+                  {isBn ? 'অঙ্কুর (Onkur Agro AI)' : 'Onkur Agro AI'}
                 </h3>
                 <p className="footer-brand-tagline font-cinzel">
                   SOVEREIGN AGRI-INTELLIGENCE
@@ -98,29 +98,18 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
             </div>
 
             <p className="footer-about-text font-serif-bn">
-              {language === 'bn'
-                ? 'বাংলাদেশের ক্ষুদ্র ও প্রান্তিক কৃষকদের জন্য ডেডিকেটেড কৃত্রিম বুদ্ধিমত্তা চালিত শস্য স্বাস্থ্য সুরক্ষা ও সিদ্ধান্ত সহায়তাকারী প্ল্যাটফর্ম।'
-                : 'Sovereign precision agri-intelligence platform dedicated to smallholder growers across Bangladesh.'}
+              {isBn
+                ? 'বাংলাদেশের ক্ষুদ্র ও প্রান্তিক কৃষকদের জন্য এআই-সহায়তাপ্রাপ্ত ফসল স্বাস্থ্য সুরক্ষা, আবহাওয়া-ভিত্তিক স্প্রে পরামর্শ এবং রেফারেন্স বাজার দর সহায়তা প্ল্যাটফর্ম।'
+                : 'An AI-assisted agricultural advisory platform supporting Bangladeshi smallholder farmers with crop diagnostics, spray weather guidance, and reference market rates.'}
             </p>
 
-            <div className="footer-contact-details font-serif-bn">
-              <div className="footer-contact-row">
-                <MapPin size={16} className="contact-icon-svg" aria-hidden="true" />
-                <span>
-                  {language === 'bn'
-                    ? 'কৃষি গবেষণা ও সম্প্রসারণ কেন্দ্র, খামারবাড়ি, ফার্মগেট, ঢাকা-১২১৫'
-                    : 'Agri Research & Extension Center, Khamarbari, Farmgate, Dhaka-1215'}
-                </span>
-              </div>
-              <div className="footer-contact-row">
-                <Mail size={16} className="contact-icon-svg" aria-hidden="true" />
-                <a
-                  href="mailto:support@onkur.ag"
-                  className="footer-email-link font-mono"
-                >
-                  support@onkur.ag
-                </a>
-              </div>
+            <div className="footer-scope-note font-serif-bn">
+              <Info size={15} className="footer-scope-icon" aria-hidden="true" />
+              <span>
+                {isBn
+                  ? 'তথ্য নোট: এটি একটি এআই-সহায়ক সিদ্ধান্ত সহায়তা প্ল্যাটফর্ম। জটিল বা জরুরি মাঠ সমস্যার ক্ষেত্রে নিকটস্থ উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                  : 'Advisory Note: Provides preliminary AI-assisted agronomic support. Consult local agricultural extension officers for critical field decisions.'}
+              </span>
             </div>
           </div>
 
@@ -128,7 +117,7 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
           <div className="footer-col-links">
             <h4 className="footer-section-title font-serif-bn">
               <Compass size={16} className="footer-section-icon" aria-hidden="true" />
-              <span>{language === 'bn' ? 'প্রয়োজনীয় কৃষি সেবা ও লিংক' : 'Agricultural Services & Links'}</span>
+              <span>{isBn ? 'প্রয়োজনীয় কৃষি সেবা ও লিংক' : 'Agricultural Services & Links'}</span>
             </h4>
 
             <ul className="footer-links-list footer-links-two-col font-serif-bn">
@@ -139,45 +128,48 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
                     onClick={item.action}
                     className="footer-nav-link"
                   >
-                    <span>{language === 'bn' ? item.labelBn : item.labelEn}</span>
+                    <span>{isBn ? item.labelBn : item.labelEn}</span>
                     <ArrowUpRight size={14} className="link-arrow" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
           </div>
-
         </div>
 
-        {/* Bottom Section: Verified Farmer Helpline Strip + Copyright + Bangladesh Statement */}
+        {/* Bottom Section: Bangladesh Public National Helplines + Copyright */}
         <div className="footer-bottom-section">
           <div className="footer-helpline-card">
             <div className="helpline-card-left">
               <div className="helpline-card-header">
                 <span className="helpline-title-inline font-serif-bn">
                   <PhoneCall size={14} aria-hidden="true" />
-                  <span>{language === 'bn' ? 'সরকারি কৃষি ও জরুরি সহায়তা লাইন:' : 'Verified Farmer & Emergency Helplines:'}</span>
+                  <span>
+                    {isBn
+                      ? 'বাংলাদেশের সরকারি কৃষি ও জরুরি তথ্যসেবা:'
+                      : 'Bangladesh Public Agriculture & Emergency Helplines:'}
+                  </span>
                 </span>
                 <span className="badge-toll-free font-serif-bn">
-                  {language === 'bn' ? 'টোল-ফ্রি' : 'Toll-Free'}
+                  {isBn ? 'জাতীয় হেল্পলাইন' : 'Public Shortcodes'}
                 </span>
               </div>
               <span className="helpline-timings font-serif-bn">
-                {language === 'bn'
-                  ? 'সার্বক্ষণিক এআই সমাধান ও কৃষি কল সেন্টার: সকাল ৯টা - বিকাল ৫টা'
-                  : '24/7 AI diagnosis & Call Center: 9:00 AM - 5:00 PM'}
+                {isBn
+                  ? 'সরকারি জাতীয় হেল্পলাইন শর্টকোডসমূহ (অঙ্কুরের নিজস্ব কল সেন্টার বা অফিস ঠিকানা নেই)'
+                  : 'Official Bangladesh public helpline shortcodes (Onkur does not operate an office or call center)'}
               </span>
             </div>
 
             <div className="helpline-numbers-row font-mono">
               <a href="tel:16123" className="helpline-pill">
-                {language === 'bn' ? '16123 (কৃষি)' : '16123 (Agri)'}
+                {isBn ? '16123 (কৃষি)' : '16123 (Agri)'}
               </a>
               <a href="tel:1090" className="helpline-pill">
-                {language === 'bn' ? '1090 (দুর্যোগ)' : '1090 (Disaster)'}
+                {isBn ? '1090 (দুর্যোগ)' : '1090 (Disaster)'}
               </a>
               <a href="tel:333" className="helpline-pill">
-                {language === 'bn' ? '333 (নাগরিক সেবা)' : '333 (Citizen)'}
+                {isBn ? '333 (নাগরিক সেবা)' : '333 (Citizen)'}
               </a>
             </div>
           </div>
@@ -186,18 +178,17 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
             <p>
               &copy; {new Date().getFullYear()} অঙ্কুর (Onkur Agro AI).{' '}
               <span className="text-muted-sub">
-                {language === 'bn'
+                {isBn
                   ? 'সার্বভৌম নির্ভুল কৃষি বুদ্ধিমত্তা — সর্বস্বত্ব সংরক্ষিত।'
                   : 'Sovereign precision agri-intelligence — All rights reserved.'}
               </span>
             </p>
             <p className="footer-country-tag">
               <span className="bd-emblem-dot" aria-hidden="true" />
-              <span>{language === 'bn' ? 'বাংলাদেশের কৃষকদের জন্য নিবেদিত' : 'Dedicated to Bangladesh Agriculture'}</span>
+              <span>{isBn ? 'বাংলাদেশের কৃষকদের জন্য নিবেদিত' : 'Dedicated to Bangladesh Agriculture'}</span>
             </p>
           </div>
         </div>
-
       </div>
     </footer>
   );

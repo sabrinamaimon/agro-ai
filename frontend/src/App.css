@@ -8579,6 +8579,11 @@ body:has(.app-container-home) {
   flex-shrink: 0;
 }
 
+.footer-section-icon {
+  color: #C5A880;
+  flex-shrink: 0;
+}
+
 .footer-links-list {
   list-style: none;
   padding: 0;

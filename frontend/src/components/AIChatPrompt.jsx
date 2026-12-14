@@ -203,7 +203,6 @@ function AssistantResponseContent({ text }) {
 
 export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete, onOpenScanner }) {
   const isBn = language === 'bn';
-
   const [messages, setMessages] = useState([]);
   const [inputPrompt, setInputPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1034,7 +1033,6 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete, 
                                 : isBn ? 'শুনুন' : 'Listen'}
                           </span>
                         </button>
-
                         <button
                           type="button"
                           className="bubble-action-btn"

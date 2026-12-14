@@ -1,593 +1,1163 @@
-import React, { useState, useEffect } from 'react';
-import { TrendingDown, TrendingUp, AlertTriangle, ShieldCheck, DollarSign, Calendar, RefreshCw, ShoppingBag, PlusCircle, Phone, MapPin, Tag } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  TrendingUp,
+  TrendingDown,
+  AlertTriangle,
+  ShieldCheck,
+  Calendar,
+  RefreshCw,
+  ShoppingBag,
+  PlusCircle,
+  MapPin,
+  Tag,
+  Info,
+  X,
+  BarChart3,
+  Store
+} from 'lucide-react';
 import { checkMarketAnomaly, fetchMarketBenchmarks } from '../services/api';
 
+const EXAMPLE_DEMO_LISTINGS = [
+  {
+    id: 'demo-1',
+    titleBn: 'নমুনা: ডায়মন্ড আলু (পাইকারি প্রদর্শনী)',
+    titleEn: 'Sample: Diamond Potato (Wholesale Example)',
+    category: 'vegetable',
+    quantityBn: '৫০ মণ (নমুনা)',
+    quantityEn: '50 Maund (Sample)',
+    priceBn: '৳২২ / কেজি',
+    priceEn: '৳22 / kg',
+    locationBn: 'গাবতলী, বগুড়া',
+    locationEn: 'Gabtoli, Bogura',
+    sellerBn: 'নমুনা বিক্রেতা (ডেমো)',
+    sellerEn: 'Demo Seller Preview',
+    isExample: true,
+    isLocalDraft: false
+  },
+  {
+    id: 'demo-2',
+    titleBn: 'নমুনা: ব্রি ধান-২৮ বীজ (প্রদর্শনী)',
+    titleEn: 'Sample: BRRI Dhan-28 Seed (Example)',
+    category: 'seed',
+    quantityBn: '২৫ বস্তা (নমুনা)',
+    quantityEn: '25 Bags (Sample)',
+    priceBn: '৳৫৫০ / বস্তা',
+    priceEn: '৳550 / Bag',
+    locationBn: 'রংপুর সদর',
+    locationEn: 'Rangpur Sadar',
+    sellerBn: 'নমুনা বীজ ঘর (ডেমো)',
+    sellerEn: 'Demo Seed Store',
+    isExample: true,
+    isLocalDraft: false
+  },
+  {
+    id: 'demo-3',
+    titleBn: 'নমুনা: হিমসাগর আম (মৌসুমি প্রদর্শনী)',
+    titleEn: 'Sample: Himsagar Mango (Seasonal Example)',
+    category: 'fruit',
+    quantityBn: '১০০ মণ (নমুনা)',
+    quantityEn: '100 Maund (Sample)',
+    priceBn: '৳৮৫ / কেজি',
+    priceEn: '৳85 / kg',
+    locationBn: 'শিবগঞ্জ, চাঁপাইনবাবগঞ্জ',
+    locationEn: 'Shibganj, Chapainawabganj',
+    sellerBn: 'নমুনা বাগান মালিক (ডেমো)',
+    sellerEn: 'Demo Orchard Preview',
+    isExample: true,
+    isLocalDraft: false
+  }
+];
+
+function toBengaliDigits(val) {
+  if (val === null || val === undefined) return '';
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(val).replace(/\d/g, (d) => bn[parseInt(d, 10)]);
+}
+
+function localizeUnit(unit, isBn) {
+  const raw = String(unit || '').trim();
+  if (!raw) return isBn ? 'কেজি' : 'kg';
+  if (isBn) {
+    return raw.replace(/BDT\/kg/gi, 'কেজি').replace(/\bkg\b/gi, 'কেজি');
+  }
+  return raw.replace(/কেজি/g, 'kg').replace(/BDT\//gi, '');
+}
+
+const RETAIL_SOURCE_EN_MAP = new Map(
+  [
+    ['আধুনিক সুপারশপ ও খুচরা বাজার', 'Modern Supermarkets & Retail Markets'],
+    ['আধুনিক সুপারশপ ও কাঁচাবাজার', 'Modern Supermarkets & Kitchen Markets'],
+    ['খুচরা সুপারশপ (মিনিকেট চাল)', 'Retail Supermarkets (Miniket Rice)'],
+    ['খুচরা সুপারশপ (প্যাকেট আটা)', 'Retail Supermarkets (Packaged Flour)'],
+    ['কৃষি বিপণন অধিদপ্তর ও পাইকারি আড়ত', 'Department of Agricultural Marketing (DAM) & Wholesale Markets'],
+    ['খুচরা সুপারশপ (প্যাকেটজাত)', 'Retail Supermarkets (Packaged)']
+  ].map(([bn, en]) => [bn.trim().normalize('NFC'), en])
+);
+
+function localizeRetailSource(source, isBn) {
+  const raw = String(source || '').trim();
+  if (!raw) {
+    return isBn ? 'উল্লেখ নেই' : 'Not provided';
+  }
+  if (isBn) {
+    return raw;
+  }
+  const normalized = raw.normalize('NFC');
+  if (RETAIL_SOURCE_EN_MAP.has(normalized)) {
+    return RETAIL_SOURCE_EN_MAP.get(normalized);
+  }
+  return raw;
+}
+
+function getCategoryLabel(category, isBn) {
+  if (category === 'vegetable') return isBn ? 'তাজা সবজি' : 'Fresh Vegetables';
+  if (category === 'fruit') return isBn ? 'মৌসুমি ফল' : 'Seasonal Fruits';
+  return isBn ? 'বীজ ও চারা' : 'Seeds & Seedlings';
+}
+
 export default function PriceChecker({ language, cropType, onPriceCheckComplete }) {
+  const isBn = language === 'bn';
+  const fmtNum = (val) => (isBn ? toBengaliDigits(val) : String(val));
+
   const [activeMarketView, setActiveMarketView] = useState('checker'); // 'checker' | 'marketplace'
+  const [benchmarks, setBenchmarks] = useState([]);
+  const [benchmarksLoading, setBenchmarksLoading] = useState(true);
+  const [benchmarksError, setBenchmarksError] = useState(null);
+
+  const [selectedCropId, setSelectedCropId] = useState('');
+  const [offeredPrice, setOfferedPrice] = useState('');
+  const [formValidationError, setFormValidationError] = useState(null);
+  const [checkingPrice, setCheckingPrice] = useState(false);
+  const [analysisError, setAnalysisError] = useState(null);
+  const [priceAnalysis, setPriceAnalysis] = useState(null);
+
+  // FarmMarket state (explicitly separated into Session Drafts & Optional Demo Examples; zero fake phone/verified claims)
   const [marketFilter, setMarketFilter] = useState('all');
+  const [showSampleListings, setShowSampleListings] = useState(false);
+  const [localListings, setLocalListings] = useState([]);
   const [showAddListing, setShowAddListing] = useState(false);
+  const [listingFormError, setListingFormError] = useState(null);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('vegetable');
   const [newQty, setNewQty] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [newLoc, setNewLoc] = useState('');
+  const [newSeller, setNewSeller] = useState('');
   const [newPhone, setNewPhone] = useState('');
+  const draftCounterRef = useRef(0);
 
-  const [produceListings, setProduceListings] = useState([
-    {
-      id: 1,
-      titleBn: 'তাজা ডায়মন্ড আলু (মাঠ থেকে সরাসরি পাইকারি)',
-      titleEn: 'Fresh Diamond Potato (Direct Farm Wholesale)',
-      category: 'vegetable',
-      categoryBn: 'তাজা সবজি',
-      quantity: '৫০ মণ',
-      price: '৳২২ / কেজি',
-      location: 'গাবতলী, বগুড়া',
-      seller: 'মো: রফিকুল ইসলাম',
-      phone: '01712-345678',
-      verified: true
-    },
-    {
-      id: 2,
-      titleBn: 'বিএডিসি অনুমোদিত ব্রি ধান ২৮ খাঁটি বীজ',
-      titleEn: 'BADC Certified BRRI Dhan-28 High-Yield Seeds',
-      category: 'seed',
-      categoryBn: 'প্রত্যয়িত বীজ',
-      quantity: '২৫ বস্তা (১০ কেজি ব্যাগ)',
-      price: '৳৫৫০ / বস্তা',
-      location: 'রংপুর সদর',
-      seller: 'কৃষক বন্ধু বীজ বিতান',
-      phone: '01823-456789',
-      verified: true
-    },
-    {
-      id: 3,
-      titleBn: 'সুস্বাদু হিমসাগর আম (গাছপাকা প্রি-অর্ডার)',
-      titleEn: 'Direct Harvest Himsagar Mango',
-      category: 'fruit',
-      categoryBn: 'মৌসুমি ফল',
-      quantity: '১৫০ মণ',
-      price: '৳৮৫ / কেজি',
-      location: 'শিবগঞ্জ, চাঁপাইনবাবগঞ্জ',
-      seller: 'আমজাদ হোসেন',
-      phone: '01911-223344',
-      verified: true
-    },
-    {
-      id: 4,
-      titleBn: 'বারি টমেটো-৮ হাইব্রিড বীজ ও চারা',
-      titleEn: 'BARI Tomato-8 Certified Seed Packets',
-      category: 'seed',
-      categoryBn: 'প্রত্যয়িত বীজ',
-      quantity: '৪০ প্যাকেট (১০ গ্রাম)',
-      price: '৳১৮০ / প্যাকেট',
-      location: 'যশোর সদর',
-      seller: 'মাটি ও মানুষ কৃষি কেন্দ্র',
-      phone: '01755-667788',
-      verified: true
+  const applyBenchmarkResponse = (data) => {
+    if (!Array.isArray(data) || data.length === 0) {
+      setBenchmarks([]);
+      setBenchmarksError(
+        isBn
+          ? 'বাজার বেঞ্চমার্ক তালিকা এই মুহূর্তে খালি রয়েছে।'
+          : 'Market benchmark catalog is currently empty.'
+      );
+      return;
     }
-  ]);
-
-  const [benchmarks, setBenchmarks] = useState([]);
-  const [selectedCrop, setSelectedCrop] = useState(cropType || 'Potato (আলু)');
-  
-  const toBengaliDigits = (num) => {
-    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-    return String(num).replace(/[0-9]/g, (d) => bn[d]);
-  };
-  const fmtNum = (val) => (language === 'bn' ? toBengaliDigits(val) : String(val));
-  const formatRetail = (b) => {
-    if (!b) return '';
-    if (b.retailMin != null && b.retailMax != null) {
-      return b.retailMin === b.retailMax
-        ? fmtNum(b.retailMin)
-        : `${fmtNum(b.retailMin)}–${fmtNum(b.retailMax)}`;
-    }
-    return fmtNum(b.retailPrice ?? b.averagePrice);
-  };
-  const [offeredPrice, setOfferedPrice] = useState('20');
-  const [loading, setLoading] = useState(false);
-  const [loadingBenchmarks, setLoadingBenchmarks] = useState(true);
-  const [benchmarkError, setBenchmarkError] = useState(false);
-  const [benchmarkReload, setBenchmarkReload] = useState(0);
-  const [priceAnalysis, setPriceAnalysis] = useState(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    // The free server sleeps when idle and takes up to a minute to wake: keep trying until it answers.
-    let retryTimer = null;
-    let attempt = 0;
-    const loadBenchmarks = async () => {
-      try {
-        setLoadingBenchmarks(true);
-        setBenchmarkError(false);
-        const data = await fetchMarketBenchmarks(language);
-        if (isMounted && Array.isArray(data) && data.length > 0) {
-          setBenchmarks(data);
-          // If cropType was passed, try to match it
-          if (cropType) {
-            const found = data.find(b => b.crop.toLowerCase().includes(cropType.toLowerCase()) || cropType.toLowerCase().includes(b.id));
-            if (found) setSelectedCrop(found.crop);
-          } else if (!selectedCrop || !data.some(b => b.crop === selectedCrop)) {
-            setSelectedCrop(data[0].crop);
-          }
-        }
-        if (isMounted) setLoadingBenchmarks(false);
-      } catch (err) {
-        console.error('Error fetching market benchmarks:', err);
-        if (!isMounted) return;
-        attempt += 1;
-        if (attempt < 12) {
-          retryTimer = setTimeout(loadBenchmarks, 5000);
-        } else {
-          setLoadingBenchmarks(false);
-          setBenchmarkError(true);
-        }
+    setBenchmarks(data);
+    setSelectedCropId((prevId) => {
+      if (prevId && data.some((b) => b.id === prevId)) {
+        return prevId;
       }
+      if (cropType) {
+        const lower = cropType.toLowerCase();
+        const matched = data.find(
+          (b) =>
+            b.crop.toLowerCase().includes(lower) ||
+            lower.includes(b.id.toLowerCase()) ||
+            (b.name_en && lower.includes(b.name_en.toLowerCase())) ||
+            (b.name_bn && cropType.includes(b.name_bn))
+        );
+        if (matched) return matched.id;
+      }
+      return data[0].id;
+    });
+  };
+
+  const loadBenchmarks = async () => {
+    setBenchmarksLoading(true);
+    setBenchmarksError(null);
+    try {
+      const data = await fetchMarketBenchmarks(language);
+      applyBenchmarkResponse(data);
+    } catch (err) {
+      console.error('Failed to fetch market benchmarks:', err);
+      setBenchmarksError(
+        isBn
+          ? 'বাজার বেঞ্চমার্ক তথ্য লোড করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
+          : 'Could not load market benchmark data. Check your connection and retry.'
+      );
+    } finally {
+      setBenchmarksLoading(false);
+    }
+  };
+  useEffect(() => {
+    let active = true;
+    fetchMarketBenchmarks(language)
+      .then((data) => {
+        if (!active) return;
+        setBenchmarksError(null);
+        if (!Array.isArray(data) || data.length === 0) {
+          setBenchmarks([]);
+          setBenchmarksError(
+            isBn
+              ? 'বাজার বেঞ্চমার্ক তালিকা এই মুহূর্তে খালি রয়েছে।'
+              : 'Market benchmark catalog is currently empty.'
+          );
+        } else {
+          setBenchmarks(data);
+          setSelectedCropId((prevId) => {
+            if (prevId && data.some((b) => b.id === prevId)) return prevId;
+            if (cropType) {
+              const lower = cropType.toLowerCase();
+              const matched = data.find(
+                (b) =>
+                  b.crop.toLowerCase().includes(lower) ||
+                  lower.includes(b.id.toLowerCase()) ||
+                  (b.name_en && lower.includes(b.name_en.toLowerCase())) ||
+                  (b.name_bn && cropType.includes(b.name_bn))
+              );
+              if (matched) return matched.id;
+            }
+            return data[0].id;
+          });
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Failed to fetch market benchmarks:', err);
+        setBenchmarksError(
+          isBn
+            ? 'বাজার বেঞ্চমার্ক তথ্য লোড করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
+            : 'Could not load market benchmark data. Check your connection and retry.'
+        );
+      })
+      .finally(() => {
+        if (active) setBenchmarksLoading(false);
+      });
+    return () => {
+      active = false;
     };
-    loadBenchmarks();
-    return () => { isMounted = false; clearTimeout(retryTimer); };
-  }, [cropType, language, benchmarkReload]);
+  }, [language, cropType, isBn]);
+
+  const activeBenchmark = useMemo(() => {
+    if (!benchmarks.length) return null;
+    return benchmarks.find((b) => b.id === selectedCropId) || benchmarks[0];
+  }, [benchmarks, selectedCropId]);
+
+  const handleSelectCrop = (cropId) => {
+    if (cropId === selectedCropId) return;
+    setSelectedCropId(cropId);
+    setPriceAnalysis(null);
+    setAnalysisError(null);
+    setFormValidationError(null);
+  };
 
   const formatVolatility = (vol) => {
-    if (!vol) return '';
-    if (language !== 'bn') {
-      if (vol.includes('উচ্চ') || vol.toLowerCase().includes('high')) return 'High';
-      if (vol.includes('মাঝারি') || vol.toLowerCase().includes('medium')) return 'Medium';
-      if (vol.includes('স্বাভাবিক') || vol.toLowerCase().includes('low')) return 'Low';
+    if (!vol) return isBn ? 'উল্লেখ নেই' : 'Unavailable';
+    const lower = vol.toLowerCase();
+    if (isBn) {
+      if (vol.includes('উচ্চ') || lower.includes('high')) return 'উচ্চ (বেশি ওঠানামা)';
+      if (vol.includes('মাঝারি') || lower.includes('medium')) return 'মাঝারি (মাঝারি ওঠানামা)';
+      if (vol.includes('স্বাভাবিক') || lower.includes('low')) return 'স্বাভাবিক / স্থিতিশীল';
       return vol;
     }
-    const lower = vol.toLowerCase();
-    if (vol.includes('উচ্চ') || lower.includes('high')) return 'উচ্চ (High)';
-    if (vol.includes('মাঝারি') || lower.includes('medium')) return 'মাঝারি (Medium)';
-    if (vol.includes('স্বাভাবিক') || lower.includes('low')) return 'স্বাভাবিক / কম (Low)';
+    if (vol.includes('উচ্চ') || lower.includes('high')) return 'High Variance';
+    if (vol.includes('মাঝারি') || lower.includes('medium')) return 'Moderate Variance';
+    if (vol.includes('স্বাভাবিক') || lower.includes('low')) return 'Low / Stable';
     return vol;
   };
 
   const formatSellingWindow = (win) => {
-    if (!win) return '';
-    if (language !== 'bn') {
-      if (win.includes('৪ থেকে ৬') || win.toLowerCase().includes('wait 4 to 6')) {
-        return 'Wait 4 to 6 days for local wholesale mandi rate recovery';
+    if (!win) return isBn ? 'তথ্য অনুপলব্ধ' : 'Unavailable';
+    const lower = win.toLowerCase();
+    if (isBn) {
+      if (win.includes('৪ থেকে ৬') || lower.includes('wait 4 to 6')) {
+        return 'স্থানীয় পাইকারি আড়তে দর স্বাভাবিক হতে ৪ থেকে ৬ দিন অপেক্ষা করুন';
       }
-      if (win.includes('২ থেকে ৩') || win.toLowerCase().includes('wait 2 to 3')) {
-        return 'Wait 2 to 3 days for fair market rate';
+      if (win.includes('২ থেকে ৩') || lower.includes('wait 2 to 3')) {
+        return 'ন্যায্য বাজার মূল্যের জন্য ২ থেকে ৩ দিন অপেক্ষা করার পরামর্শ';
       }
-      if (win.includes('এখনই') || win.toLowerCase().includes('sell now')) {
-        return 'Optimal selling window: Sell now or within next 48 hours';
+      if (win.includes('এখনই') || lower.includes('sell now')) {
+        return 'বর্তমান তুলনায় ন্যায্য দর: এখনই অথবা আগামী ৪৮ ঘণ্টার মধ্যে বিক্রির উপযোগী সময়';
       }
       return win;
     }
-    if (win.includes('৪ থেকে ৬') || win.toLowerCase().includes('wait 4 to 6')) {
-      return 'স্থানীয় পাইকারি আড়তে দর স্বাভাবিক হতে ৪ থেকে ৬ দিন অপেক্ষা করুন';
+    if (win.includes('৪ থেকে ৬') || lower.includes('wait 4 to 6')) {
+      return 'Wait 4 to 6 days for local wholesale mandi rate recovery';
     }
-    if (win.includes('২ থেকে ৩') || win.toLowerCase().includes('wait 2 to 3')) {
-      return 'ন্যায্য বাজার মূল্যের জন্য ২ থেকে ৩ দিন অপেক্ষা করার পরামর্শ';
+    if (win.includes('২ থেকে ৩') || lower.includes('wait 2 to 3')) {
+      return 'Wait 2 to 3 days for fair market rate recovery';
     }
-    if (win.includes('এখনই') || win.toLowerCase().includes('sell now')) {
-      return 'সর্বোত্তম বিক্রির সময়: এখনই অথবা আগামী ৪৮ ঘণ্টার মধ্যে বিক্রি করুন';
+    if (win.includes('এখনই') || lower.includes('sell now')) {
+      return 'Competitive offer vs benchmark: Sell now or within 48 hours';
     }
     return win;
   };
 
   const handleCheckAnomaly = async (e) => {
     e.preventDefault();
-    if (!offeredPrice) return;
-    setLoading(true);
+    if (!activeBenchmark || checkingPrice) return;
+
+    const numericOffer = Number(offeredPrice);
+    if (!offeredPrice.trim() || Number.isNaN(numericOffer) || numericOffer <= 0) {
+      setFormValidationError(
+        isBn
+          ? 'অনুগ্রহ করে শূন্যের চেয়ে বড় একটি সঠিক প্রস্তাবিত দাম (৳) লিখুন।'
+          : 'Please enter a valid positive offered price greater than 0.'
+      );
+      return;
+    }
+
+    if (numericOffer > 100000) {
+      setFormValidationError(
+        isBn
+          ? 'প্রস্তাবিত কেজি প্রতি দাম অস্বাভাবিকভাবে বেশি মনে হচ্ছে। অনুগ্রহ করে সংখ্যাটি যাচাই করুন।'
+          : 'Entered price per kg appears unusually high. Please verify your input.'
+      );
+      return;
+    }
+
+    setFormValidationError(null);
+    setAnalysisError(null);
+    setCheckingPrice(true);
+
     try {
-      const result = await checkMarketAnomaly(selectedCrop, parseFloat(offeredPrice), language);
-      setPriceAnalysis(result);
+      const result = await checkMarketAnomaly(activeBenchmark.crop, numericOffer, language);
+      setPriceAnalysis({
+        ...result,
+        cropId: activeBenchmark.id,
+        unit: activeBenchmark.unit,
+        minPrice: activeBenchmark.minPrice,
+        maxPrice: activeBenchmark.maxPrice,
+        checkedAt: new Date().toLocaleTimeString(isBn ? 'bn-BD' : 'en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      });
       if (onPriceCheckComplete) onPriceCheckComplete(result);
     } catch (err) {
       console.error('Market anomaly check failed:', err);
-      alert(language === 'bn' ? 'বাজার দর যাচাই করতে সমস্যা হয়েছে।' : 'Failed to analyze market rate.');
+      setAnalysisError(
+        isBn
+          ? 'বাজার দর বিশ্লেষণ সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+          : 'Failed to analyze offered price against the market server. Please retry.'
+      );
     } finally {
-      setLoading(false);
+      setCheckingPrice(false);
     }
   };
 
   const handleAddListingSubmit = (e) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newPrice.trim()) return;
+    const cleanTitle = newTitle.trim();
+    const cleanPrice = newPrice.trim();
+    if (!cleanTitle || !cleanPrice) {
+      setListingFormError(
+        isBn
+          ? 'অনুগ্রহ করে পণ্যের নাম এবং দর লিখুন।'
+          : 'Please provide both listing title and price.'
+      );
+      return;
+    }
 
+    draftCounterRef.current += 1;
     const newEntry = {
-      id: Date.now(),
-      titleBn: newTitle,
-      titleEn: newTitle,
+      id: `draft-${draftCounterRef.current}`,
+      titleBn: cleanTitle,
+      titleEn: cleanTitle,
       category: newCategory,
-      categoryBn: newCategory === 'vegetable' ? 'তাজা সবজি' : newCategory === 'fruit' ? 'মৌসুমি ফল' : 'প্রত্যয়িত বীজ',
-      quantity: newQty || 'পর্যাপ্ত',
-      price: newPrice,
-      location: newLoc || 'স্থানীয় আড়ত',
-      seller: 'কৃষক ভাই',
-      phone: newPhone || '01700-000000',
-      verified: true
+      quantityBn: newQty.trim() || 'উল্লেখ নেই',
+      quantityEn: newQty.trim() || 'Not specified',
+      priceBn: cleanPrice,
+      priceEn: cleanPrice,
+      locationBn: newLoc.trim() || 'উল্লেখ নেই',
+      locationEn: newLoc.trim() || 'Not specified',
+      sellerBn: newSeller.trim() || 'উল্লেখ নেই',
+      sellerEn: newSeller.trim() || 'Not specified',
+      phone: newPhone.trim() || null,
+      isExample: false,
+      isLocalDraft: true
     };
 
-    setProduceListings([newEntry, ...produceListings]);
+    setLocalListings((prev) => [newEntry, ...prev]);
+    setListingFormError(null);
     setNewTitle('');
     setNewQty('');
     setNewPrice('');
     setNewLoc('');
+    setNewSeller('');
     setNewPhone('');
     setShowAddListing(false);
   };
 
-  const filteredListings = marketFilter === 'all' 
-    ? produceListings 
-    : produceListings.filter(p => p.category === marketFilter);
+  // Compute honest range gauge percentages from active benchmark bounds + optional offeredPrice
+  const rangeGauge = useMemo(() => {
+    if (!activeBenchmark) return null;
+    const min = Number(activeBenchmark.minPrice);
+    const avg = Number(activeBenchmark.averagePrice);
+    const max = Number(activeBenchmark.maxPrice);
+    if (!Number.isFinite(min) || !Number.isFinite(avg) || !Number.isFinite(max) || max <= 0) {
+      return null;
+    }
+    const offerVal = priceAnalysis && priceAnalysis.cropId === activeBenchmark.id
+      ? Number(priceAnalysis.offeredPrice)
+      : null;
 
-  const activeBenchmark = benchmarks.find(b => b.crop === selectedCrop);
-  // Where the prices come from: TCB (updated daily by the server) or our hand-checked list
-  const liveBench = benchmarks.find(b => b.live && b.retailDate);
-  const manualBench = benchmarks.filter(b => !b.live);
+    const spanLow = Math.min(min, offerVal ?? min) * 0.9;
+    const spanHigh = Math.max(max, offerVal ?? max) * 1.1;
+    const totalSpan = Math.max(spanHigh - spanLow, 1);
+
+    const clampPct = (v) => Math.max(2, Math.min(98, ((v - spanLow) / totalSpan) * 100));
+
+    return {
+      min,
+      avg,
+      max,
+      bandLeftPct: clampPct(min),
+      bandWidthPct: Math.max(4, clampPct(max) - clampPct(min)),
+      avgPct: clampPct(avg),
+      offerVal,
+      offerPct: offerVal !== null ? clampPct(offerVal) : null
+    };
+  }, [activeBenchmark, priceAnalysis]);
+
+  const combinedListings = useMemo(() => {
+    const base = showSampleListings ? [...localListings, ...EXAMPLE_DEMO_LISTINGS] : [...localListings];
+    if (marketFilter === 'all') return base;
+    return base.filter((item) => item.category === marketFilter);
+  }, [localListings, showSampleListings, marketFilter]);
+
+  const activeUnitLabel = localizeUnit(activeBenchmark?.unit, isBn);
+  const benchmarkUpdatedAt =
+    activeBenchmark?.updatedAt ||
+    activeBenchmark?.updated_at ||
+    activeBenchmark?.updatedDate ||
+    activeBenchmark?.updated_date ||
+    activeBenchmark?.lastUpdated ||
+    activeBenchmark?.retailDate ||
+    activeBenchmark?.manualDate ||
+    null;
+  const benchmarkUpdateFreq =
+    activeBenchmark?.updateFrequency ||
+    activeBenchmark?.update_frequency ||
+    null;
+  const spotlightRetailSource = localizeRetailSource(activeBenchmark?.retailSource, isBn);
+  const analysisRetailSourceRaw = priceAnalysis?.retailSource || activeBenchmark?.retailSource;
+  const analysisRetailSource = analysisRetailSourceRaw
+    ? localizeRetailSource(analysisRetailSourceRaw, isBn)
+    : null;
 
   return (
-    <div className="card task-card">
-      {/* Sub-Navigation Switcher */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--onkur-border)', paddingBottom: '0.75rem' }}>
+    <section
+      className="card task-card market-page-shell animate-fade-in"
+      aria-label={isBn ? 'কৃষি বাজার দর ও বিশ্লেষণ' : 'Agricultural Market Intelligence'}
+    >
+      {/* Top Sub-Navigation */}
+      <div className="market-subnav" role="tablist" aria-label={isBn ? 'বাজার বিভাগ' : 'Market sections'}>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeMarketView === 'checker'}
+          className={`market-tab-btn ${activeMarketView === 'checker' ? 'is-active' : ''}`}
           onClick={() => setActiveMarketView('checker')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '8px',
-            border: activeMarketView === 'checker' ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
-            background: activeMarketView === 'checker' ? 'var(--onkur-sage)' : 'var(--onkur-surface)',
-            color: activeMarketView === 'checker' ? 'var(--onkur-forest)' : 'var(--onkur-text-secondary)',
-            fontWeight: 600,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem'
-          }}
         >
-          <TrendingUp size={16} />
-          <span>{language === 'bn' ? 'পাইকারি দর যাচাই' : 'Check Fair Price'}</span>
+          <BarChart3 size={16} aria-hidden="true" />
+          <span>{isBn ? 'বাজার দর ও ন্যায্যতা যাচাই' : 'Benchmark Rates & Price Check'}</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeMarketView === 'marketplace'}
+          className={`market-tab-btn ${activeMarketView === 'marketplace' ? 'is-active' : ''}`}
           onClick={() => setActiveMarketView('marketplace')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '8px',
-            border: activeMarketView === 'marketplace' ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
-            background: activeMarketView === 'marketplace' ? 'var(--onkur-sage)' : 'var(--onkur-surface)',
-            color: activeMarketView === 'marketplace' ? 'var(--onkur-forest)' : 'var(--onkur-text-secondary)',
-            fontWeight: 600,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem'
-          }}
         >
-          <ShoppingBag size={16} />
-          <span>{language === 'bn' ? 'ফার্মমার্কেট (ফসল ও বীজ বেচাকেনা)' : 'FarmMarket (Produce & Seeds)'}</span>
+          <ShoppingBag size={16} aria-hidden="true" />
+          <span>{isBn ? 'কৃষক হাট (খসড়া প্রদর্শনী)' : 'FarmMarket (Session Preview)'}</span>
         </button>
       </div>
 
       {activeMarketView === 'checker' ? (
-        <>
-          <div className="card-header">
-            <h2>{language === 'bn' ? 'সঠিক পাইকারি দাম যাচাই করুন' : 'Check the fair price'}</h2>
-          </div>
-
-          <p className="card-desc">
-            {language === 'bn'
-              ? 'সরকারি বাজারদরের সাথে আপনার পাওয়া দাম মিলিয়ে দেখুন। কেউ যদি আপনাকে কম দাম দিতে চায়, আমরা সাথে সাথে আপনাকে জানিয়ে দেব।'
-              : 'Check the price you were offered against the official market rate. If anyone tries to give you a lower price, we will let you know right away.'}
-          </p>
-
-          {/* Live Market Rates Strip */}
-          <div className="dam-strip mb-4">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
-              <span className="text-xs text-muted font-bold">
-                {language === 'bn' ? 'পাইকারি আড়ত ও আধুনিক সুপারশপ বেঞ্চমার্ক দর :' : 'Wholesale Mandi & Superstore Retail Rates :'}
-              </span>
-              <span className="text-xs" style={{ color: 'var(--onkur-forest)', background: 'var(--onkur-sage)', padding: '0.2rem 0.55rem', borderRadius: '6px', fontWeight: 600, border: '1px solid var(--onkur-success-border)' }}>
-                {liveBench
-                  ? (language === 'bn' ? `সর্বশেষ হালনাগাদ: ${liveBench.retailDate} (টিসিবি)` : `Last updated: ${liveBench.retailDate} (TCB)`)
-                  : (benchmarks[0]?.manualDate
-                    ? (language === 'bn' ? `সর্বশেষ হালনাগাদ: ${benchmarks[0].manualDate}` : `Last updated: ${benchmarks[0].manualDate}`)
-                    : (language === 'bn' ? 'টিসিবি ও বাজার দর' : 'TCB & Market Rates'))}
-              </span>
-            </div>
-            {benchmarks.length === 0 && (
-              <p className="text-xs text-muted mt-1" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {benchmarkError
-                  ? <>
-                      {language === 'bn' ? 'সার্ভারে পৌঁছানো যাচ্ছে না।' : 'Cannot reach the server.'}
-                      <button type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}
-                        onClick={() => setBenchmarkReload(n => n + 1)}>
-                        {language === 'bn' ? 'আবার চেষ্টা করুন' : 'Try again'}
-                      </button>
-                    </>
-                  : (language === 'bn'
-                    ? 'বাজার দর আনা হচ্ছে… সার্ভার ঘুমিয়ে থাকলে চালু হতে এক মিনিট পর্যন্ত লাগতে পারে।'
-                    : 'Loading market prices… if the server was asleep this can take up to a minute.')}
-              </p>
-            )}
-            <div className="dam-badge-row mt-1">
-              {benchmarks.map(b => (
-                <span
-                  key={b.id}
-                  className={`badge-crop ${selectedCrop === b.crop ? 'active' : ''}`}
-                  onClick={() => setSelectedCrop(b.crop)}
-                  style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                >
-                  <span>{b.crop}:</span>
-                  <strong>৳{fmtNum(b.averagePrice)}{b.wholesaleEstimated ? '*' : ''}</strong>
-                  {(b.retailPrice || b.retailMin != null) && (
-                    <span style={{ fontSize: '0.75rem', opacity: 0.9, color: selectedCrop === b.crop ? '#FEF08A' : '#0369A1' }}>
-                      ({language === 'bn' ? 'খুচরা' : 'Retail'} ৳{formatRetail(b)})
-                    </span>
-                  )}
-                </span>
-              ))}
-            </div>
-            {benchmarks.length > 0 && (
-              <p className="text-xs text-muted mt-2" style={{ lineHeight: 1.6 }}>
-                {liveBench && (language === 'bn'
-                  ? <>খুচরা দর: <a href={liveBench.retailUrl || 'https://tcb.gov.bd/pages/daily-rmps'} target="_blank" rel="noopener noreferrer">টিসিবি</a> (ঢাকা মহানগর), {liveBench.retailDate}; সার্ভার প্রতিদিন নিজে থেকে টিসিবির সর্বশেষ দর দেখে নেয়। </>
-                  : <>Retail: <a href={liveBench.retailUrl || 'https://tcb.gov.bd/pages/daily-rmps'} target="_blank" rel="noopener noreferrer">TCB</a> (Dhaka), {liveBench.retailDate}; the server checks TCB's latest prices every day. </>)}
-                {benchmarks.some(b => b.wholesaleEstimated) && (language === 'bn'
-                  ? '* চিহ্নিত পাইকারি দর টিসিবির খুচরা দর থেকে আনুমানিক। '
-                  : '* Wholesale estimated from the TCB retail price. ')}
-                {manualBench.length > 0 && (language === 'bn'
-                  ? `${manualBench.map(b => b.name_bn).join(', ')}: টিসিবির তালিকায় নেই, হাতে যাচাই করা দর (${manualBench[0].manualDate})।`
-                  : `${manualBench.map(b => b.name_en).join(', ')}: not in TCB's list; hand-checked prices (${manualBench[0].manualDate}).`)}
-              </p>
-            )}
-          </div>
-
-          <form onSubmit={handleCheckAnomaly} className="price-form">
-            <div className="form-group">
-              <label className="input-label">{language === 'bn' ? 'ফসলের নাম' : 'Select Crop'}</label>
-              <select
-                className="input-field"
-                value={selectedCrop}
-                onChange={(e) => setSelectedCrop(e.target.value)}
-                disabled={loadingBenchmarks}
-              >
-                {benchmarks.map((b) => (
-                  <option key={b.id} value={b.crop}>
-                    {language === 'bn'
-                      ? `${b.crop} (পাইকারি: ৳${fmtNum(b.averagePrice)}${b.wholesaleEstimated ? '*' : ''} | খুচরা: ৳${formatRetail(b)}/কেজি)`
-                      : `${b.crop} (wholesale: ৳${b.averagePrice}${b.wholesaleEstimated ? '*' : ''} | retail: ৳${formatRetail(b)}/kg)`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="input-label">{language === 'bn' ? 'আড়তদার/ফড়িয়ার অফার দাম (৳/কেজি)' : 'Middleman Offered Price (৳/kg)'}</label>
-              <div className="price-input-row">
-                <input
-                  type="number"
-                  step="0.5"
-                  className="input-field"
-                  value={offeredPrice}
-                  onChange={(e) => setOfferedPrice(e.target.value)}
-                  placeholder="e.g. 20"
-                  required
-                />
-                <button type="submit" className="btn btn-primary" disabled={loading || benchmarks.length === 0}>
-                  <TrendingUp size={18} />
-                  <span>{loading ? (language === 'bn' ? 'বিশ্লেষণ চলছে...' : 'Analyzing...') : (language === 'bn' ? 'যাচাই করুন' : 'Analyze Rate')}</span>
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {priceAnalysis && (
-            <div className="result-box mt-4">
-              <div className="result-header">
-                {priceAnalysis.isUndercut ? (
-                  <AlertTriangle color="#EF4444" size={22} />
-                ) : (
-                  <ShieldCheck color="#10B981" size={22} />
-                )}
-                <h4>
-                  {priceAnalysis.isUndercut
-                    ? (language === 'bn' ? 'কম দামের ঝুঁকি শনাক্ত (Price Undercut Detected!)' : 'Predatory Pricing Undercut Alert!')
-                    : (language === 'bn' ? 'ন্যায্য বাজার মূল্য (Fair Market Offer)' : 'Fair Market Offer')}
-                </h4>
-              </div>
-
-              <div className="grid-2 mt-3">
-                <div className="data-item">
-                  <span className="data-label">{language === 'bn' ? 'আড়তদারের অফার' : 'Offered Rate'}</span>
-                  <span className={`data-value ${priceAnalysis.isUndercut ? 'danger' : 'success'}`}>
-                    ৳{language === 'bn' ? toBengaliDigits(priceAnalysis.offeredPrice) : priceAnalysis.offeredPrice} / {language === 'bn' ? 'কেজি' : 'kg'}
-                  </span>
-                </div>
-
-                <div className="data-item">
-                  <span className="data-label">{language === 'bn' ? 'পাইকারি বেঞ্চমার্ক গাণিতিক গড়' : 'Wholesale Benchmark Rate'}</span>
-                  <span className="data-value highlight">
-                    ৳{language === 'bn' ? toBengaliDigits(priceAnalysis.benchmarkPrice) : priceAnalysis.benchmarkPrice} / {language === 'bn' ? 'কেজি' : 'kg'}
-                  </span>
-                </div>
-
-                {(priceAnalysis.retailPrice || activeBenchmark?.retailPrice) && (
-                  <div className="data-item">
-                    <span className="data-label">
-                      {language === 'bn' ? 'খুচরা বাজার দর' : 'Retail price'}
-                      {(priceAnalysis.retailSource || activeBenchmark?.retailSource) ? ` (${priceAnalysis.retailSource || activeBenchmark.retailSource}${activeBenchmark?.retailDate ? `, ${activeBenchmark.retailDate}` : ''})` : ''}
-                    </span>
-                    <span className="data-value" style={{ color: '#0284C7' }}>
-                      ৳{activeBenchmark?.retailMin != null && activeBenchmark?.retailMax != null
-                        ? formatRetail(activeBenchmark)
-                        : fmtNum(priceAnalysis.retailPrice || activeBenchmark.retailPrice)} / {language === 'bn' ? 'কেজি' : 'kg'}
-                    </span>
-                  </div>
-                )}
-
-                {priceAnalysis.isUndercut && (
-                  <div className="data-item">
-                    <span className="data-label">{language === 'bn' ? 'মূল্য বৈষম্যের হার' : 'Undercut Percentage'}</span>
-                    <span className="data-value danger">
-                      {language === 'bn' 
-                        ? `${toBengaliDigits(priceAnalysis.undercutPercentage)}% কম দাম` 
-                        : `${priceAnalysis.undercutPercentage}% lower`}
-                    </span>
-                  </div>
-                )}
-
-                <div className="data-item">
-                  <span className="data-label">{language === 'bn' ? 'বাজারের অস্থিরতা' : 'Market Volatility'}</span>
-                  <span className="data-value">
-                    {formatVolatility(priceAnalysis.volatility)}
-                  </span>
-                </div>
-
-                <div className="data-item full-width">
-                  <span className="data-label">{language === 'bn' ? 'সর্বোত্তম বিক্রি উইন্ডো (Optimal 7-Day Window)' : 'Optimal 7-Day Selling Window'}</span>
-                  <div className="window-pill">
-                    <Calendar size={16} />
-                    <span>{formatSellingWindow(priceAnalysis.optimalSellingWindow)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </>
-      ) : (
-        /* FarmMarket Hub: Direct Produce & Certified Seeds */
-        <div className="farm-market-section animate-fade-in">
-          <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className="market-checker-body">
+          {/* Page Header */}
+          <header className="market-section-header">
             <div>
-              <h2>{language === 'bn' ? 'কৃষক হাট ও প্রত্যয়িত বীজ বাজার' : 'FarmMarket: Direct Produce & Seeds'}</h2>
-              <p className="card-desc mt-1">
-                {language === 'bn'
-                  ? 'মধ্যস্বত্বভোগী ছাড়া সরাসরি কৃষকের মাঠের তাজা শাকসবজি, ফলমূল এবং অনুমোদিত বীজ ক্রয়-বিক্রয়ের উন্মুক্ত হাট।'
-                  : 'Direct farmer-to-buyer exchange for fresh vegetables, seasonal fruits, and certified seeds.'}
+              <h2>{isBn ? 'ফসলের বাজার দর ও ন্যায্য মূল্য বিশ্লেষণ' : 'Crop Market Intelligence & Fair Price Check'}</h2>
+              <p className="card-desc">
+                {isBn
+                  ? 'সরকারি কৃষি বিপণন অধিদপ্তরের (DAM) রেফারেন্স পাইকারি দর ও খুচরা তথ্যের সাথে আপনার প্রাপ্ত অফার মিলিয়ে দেখুন। এগুলো তুলনামূলক রেফারেন্স বেঞ্চমার্ক—লাইভ বাজার টিকার বা নিশ্চিত লেনদেন মূল্য নয়।'
+                  : 'Compare middleman offers against Department of Agricultural Marketing (DAM) wholesale reference rates and retail references. These are reference benchmarks—not a live market ticker or guaranteed transaction prices.'}
               </p>
             </div>
-            <button 
-              type="button" 
-              className="btn btn-primary btn-sm"
-              onClick={() => setShowAddListing(!showAddListing)}
-            >
-              <PlusCircle size={16} />
-              <span>{language === 'bn' ? 'বিজ্ঞাপন দিন' : 'Post Listing'}</span>
-            </button>
+            <span className="market-source-pill">
+              <Info size={14} aria-hidden="true" />
+              <span>{isBn ? 'DAM রেফারেন্স বেঞ্চমার্ক (লাইভ টিকার নয়)' : 'DAM Reference Benchmarks (Not Live Ticker)'}</span>
+            </span>
+          </header>
+
+          {/* Benchmark Loading / Failure / Empty Handling */}
+          {benchmarksLoading ? (
+            <div className="market-loading-panel" role="status">
+              <RefreshCw size={18} className="spin" aria-hidden="true" />
+              <span>
+                {isBn ? 'বাজার বেঞ্চমার্ক তথ্য লোড হচ্ছে...' : 'Loading reference market benchmarks...'}
+              </span>
+            </div>
+          ) : benchmarksError ? (
+            <div className="alert-strip danger market-error-strip" role="alert">
+              <AlertTriangle size={18} aria-hidden="true" />
+              <span>{benchmarksError}</span>
+              <button type="button" className="btn btn-retry btn-sm" onClick={loadBenchmarks}>
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Accessible Crop Quick Selector Strip */}
+              <div className="dam-strip market-benchmark-strip">
+                <div className="market-strip-header">
+                  <span className="market-strip-label">
+                    {isBn ? 'ফসল নির্বাচন করুন (DAM রেফারেন্স গড় পাইকারি দর):' : 'Select Crop (DAM Reference Wholesale Average):'}
+                  </span>
+                  <span className="market-count-hint">
+                    {isBn ? `মোট ${fmtNum(benchmarks.length)}টি শস্য` : `${benchmarks.length} reference crops`}
+                  </span>
+                </div>
+
+                <div className="dam-badge-row" role="group" aria-label={isBn ? 'ফসল তালিকা' : 'Crop list'}>
+                  {benchmarks.map((b) => {
+                    const isSelected = activeBenchmark?.id === b.id;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={`badge-crop market-crop-chip ${isSelected ? 'active' : ''}`}
+                        aria-pressed={isSelected}
+                        onClick={() => handleSelectCrop(b.id)}
+                      >
+                        <span className="chip-crop-name">{b.crop}</span>
+                        <strong className="chip-crop-price">
+                          ৳{fmtNum(b.averagePrice)}/{localizeUnit(b.unit, isBn)}
+                        </strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Primary Visual Focus: Selected Crop Reference Spotlight */}
+              {activeBenchmark && (
+                <section
+                  className="market-spotlight-card"
+                  aria-label={isBn ? 'নির্বাচিত ফসলের বাজার দর সংক্ষেপ' : 'Selected crop market summary'}
+                >
+                  <div className="spotlight-top-row">
+                    <div>
+                      <span className="spotlight-kicker">
+                        {isBn ? 'নির্বাচিত ফসলের রেফারেন্স মূল্য' : 'SELECTED CROP REFERENCE RATE'}
+                      </span>
+                      <h3 className="spotlight-crop-title">{activeBenchmark.crop}</h3>
+                    </div>
+
+                    <div className="spotlight-primary-price">
+                      <span className="primary-price-label">
+                        {isBn ? 'পাইকারি রেফারেন্স গড়' : 'Wholesale Reference Avg'}
+                      </span>
+                      <div className="primary-price-figure">
+                        ৳{fmtNum(activeBenchmark.averagePrice)}
+                        <span className="primary-price-unit"> / {activeUnitLabel}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Real Backend Metrics: Min, Max, Average, Retail & RetailSource */}
+                  <div className="spotlight-metrics-row">
+                    <div className="spotlight-stat-cell">
+                      <span className="stat-label">{isBn ? 'পাইকারি সর্বনিম্ন (রেফারেন্স)' : 'Wholesale Ref. Min'}</span>
+                      <strong className="stat-value">
+                        {activeBenchmark.minPrice !== undefined && activeBenchmark.minPrice !== null
+                          ? `৳${fmtNum(activeBenchmark.minPrice)} / ${activeUnitLabel}`
+                          : (isBn ? 'উল্লেখ নেই' : 'Unavailable')}
+                      </strong>
+                    </div>
+
+                    <div className="spotlight-stat-cell">
+                      <span className="stat-label">{isBn ? 'পাইকারি সর্বোচ্চ (রেফারেন্স)' : 'Wholesale Ref. Max'}</span>
+                      <strong className="stat-value">
+                        {activeBenchmark.maxPrice !== undefined && activeBenchmark.maxPrice !== null
+                          ? `৳${fmtNum(activeBenchmark.maxPrice)} / ${activeUnitLabel}`
+                          : (isBn ? 'উল্লেখ নেই' : 'Unavailable')}
+                      </strong>
+                    </div>
+
+                    <div className="spotlight-stat-cell">
+                      <span className="stat-label">{isBn ? 'খুচরা রেফারেন্স দর' : 'Consumer Retail Ref.'}</span>
+                      <strong className="stat-value is-retail">
+                        {activeBenchmark.retailMin != null && activeBenchmark.retailMax != null
+                          ? activeBenchmark.retailMin === activeBenchmark.retailMax
+                            ? `৳${fmtNum(activeBenchmark.retailMin)} / ${activeUnitLabel}`
+                            : `৳${fmtNum(activeBenchmark.retailMin)}–${fmtNum(activeBenchmark.retailMax)} / ${activeUnitLabel}`
+                          : activeBenchmark.retailPrice
+                            ? `৳${fmtNum(activeBenchmark.retailPrice)} / ${activeUnitLabel}`
+                            : (isBn ? 'তথ্য নেই' : 'Unavailable')}
+                      </strong>
+                      <span className="stat-subsource">
+                        {isBn ? 'উৎস: ' : 'Source: '}
+                        {spotlightRetailSource}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Benchmark Freshness & Reference-Rate Distinction Notice */}
+                  <div className="spotlight-freshness-note" role="note">
+                    <Info size={15} aria-hidden="true" />
+                    <span>
+                      {benchmarkUpdatedAt
+                        ? isBn
+                          ? `তথ্যের ধরন: DAM রেফারেন্স বেঞ্চমার্ক (লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়)। সর্বশেষ হালনাগাদ: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}।`
+                          : `Reference Basis: DAM benchmark rates (not live market quotes or guaranteed transaction prices). Last updated: ${benchmarkUpdatedAt}${benchmarkUpdateFreq ? ` (${benchmarkUpdateFreq})` : ''}.`
+                        : isBn
+                          ? 'তথ্যের ধরন ও সময়: এগুলো DAM-ভিত্তিক রেফারেন্স বেঞ্চমার্ক—তাৎক্ষণিক লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়। এপিআই থেকে এই ডেটার সর্বশেষ হালনাগাদের সময় বা আপডেট ফ্রিকোয়েন্সি পাওয়া যায়নি।'
+                          : 'Reference Basis & Freshness: These are DAM reference benchmarks—not live market ticker quotes or guaranteed transaction prices. The latest update timestamp and refresh frequency are not available from the API.'}
+                    </span>
+                  </div>
+
+                  {/* Honest Range Gauge built solely from backend minPrice, averagePrice, maxPrice & optional offeredPrice */}
+                  {rangeGauge && (
+                    <div className="spotlight-range-viz">
+                      <div className="range-viz-header">
+                        <span>
+                          {isBn
+                            ? `পাইকারি দর সীমা (৳${fmtNum(rangeGauge.min)} – ৳${fmtNum(rangeGauge.max)} / ${activeUnitLabel})`
+                            : `Wholesale Benchmark Band (৳${rangeGauge.min} – ৳${rangeGauge.max} / ${activeUnitLabel})`}
+                        </span>
+                        {rangeGauge.offerVal !== null && (
+                          <span className={`range-offer-tag ${priceAnalysis?.isUndercut ? 'is-low' : 'is-fair'}`}>
+                            {isBn
+                              ? `আপনার অফার: ৳${fmtNum(rangeGauge.offerVal)}`
+                              : `Your Offer: ৳${rangeGauge.offerVal}`}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="range-track" aria-hidden="true">
+                        <div
+                          className="range-band"
+                          style={{
+                            left: `${rangeGauge.bandLeftPct}%`,
+                            width: `${rangeGauge.bandWidthPct}%`
+                          }}
+                        />
+                        <div
+                          className="range-marker-avg"
+                          style={{ left: `${rangeGauge.avgPct}%` }}
+                          title={`${isBn ? 'বেঞ্চমার্ক গড়' : 'Benchmark Avg'}: ৳${rangeGauge.avg}`}
+                        />
+                        {rangeGauge.offerPct !== null && (
+                          <div
+                            className={`range-marker-offer ${priceAnalysis?.isUndercut ? 'is-low' : 'is-fair'}`}
+                            style={{ left: `${rangeGauge.offerPct}%` }}
+                            title={`${isBn ? 'প্রস্তাবিত দর' : 'Offered'}: ৳${rangeGauge.offerVal}`}
+                          />
+                        )}
+                      </div>
+
+                      <div className="range-legend-row">
+                        <span className="legend-item">
+                          <span className="legend-swatch is-band" />
+                          <span>{isBn ? 'স্বাভাবিক পাইকারি সীমা' : 'Wholesale Min–Max Band'}</span>
+                        </span>
+                        <span className="legend-item">
+                          <span className="legend-swatch is-avg" />
+                          <span>{isBn ? `গড় (৳${fmtNum(rangeGauge.avg)})` : `Avg (৳${rangeGauge.avg})`}</span>
+                        </span>
+                        {rangeGauge.offerVal !== null && (
+                          <span className="legend-item">
+                            <span className={`legend-swatch ${priceAnalysis?.isUndercut ? 'is-low' : 'is-fair'}`} />
+                            <span>
+                              {isBn ? `প্রাপ্ত অফার (৳${fmtNum(rangeGauge.offerVal)})` : `Offered (৳${rangeGauge.offerVal})`}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Offer Anomaly Check Form */}
+              <form onSubmit={handleCheckAnomaly} className="price-form market-check-form" noValidate>
+                <div className="market-form-grid">
+                  <div className="form-group">
+                    <label className="input-label" htmlFor="market-crop-select">
+                      {isBn ? 'ফসলের নাম নির্বাচন করুন' : 'Select Crop'}
+                    </label>
+                    <select
+                      id="market-crop-select"
+                      className="input-field ws-select"
+                      value={activeBenchmark?.id || ''}
+                      onChange={(e) => handleSelectCrop(e.target.value)}
+                      disabled={benchmarksLoading || checkingPrice}
+                    >
+                      {benchmarks.map((b) => {
+                        const unitTxt = localizeUnit(b.unit, isBn);
+                        const optionMeta = isBn
+                          ? `পাইকারি গড়: ৳${toBengaliDigits(b.averagePrice)}/${unitTxt} (সীমা ৳${toBengaliDigits(b.minPrice ?? b.averagePrice)}–${toBengaliDigits(b.maxPrice ?? b.averagePrice)})`
+                          : `Wholesale Avg: ৳${b.averagePrice}/${unitTxt} (Range ৳${b.minPrice ?? b.averagePrice}–${b.maxPrice ?? b.averagePrice})`;
+                        return (
+                          <option key={b.id} value={b.id}>
+                            {b.crop} — {optionMeta}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="input-label" htmlFor="market-offered-price">
+                      {isBn
+                        ? `আড়তদার/ফড়িয়ার অফার দাম (৳ / ${activeUnitLabel})`
+                        : `Middleman Offered Price (৳ / ${activeUnitLabel})`}
+                    </label>
+                    <div className="price-input-row">
+                      <input
+                        id="market-offered-price"
+                        type="number"
+                        min="0.5"
+                        step="0.5"
+                        inputMode="decimal"
+                        className={`input-field ws-input ${formValidationError ? 'is-invalid' : ''}`}
+                        value={offeredPrice}
+                        onChange={(e) => {
+                          setOfferedPrice(e.target.value);
+                          if (formValidationError) setFormValidationError(null);
+                        }}
+                        placeholder={
+                          activeBenchmark
+                            ? isBn
+                              ? `যেমন: ${toBengaliDigits(Math.max(1, Math.round(activeBenchmark.averagePrice * 0.9)))}`
+                              : `e.g. ${Math.max(1, Math.round(activeBenchmark.averagePrice * 0.9))}`
+                            : isBn
+                              ? 'যেমন: ২৫'
+                              : 'e.g. 25'
+                        }
+                        aria-invalid={!!formValidationError}
+                        disabled={checkingPrice}
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={checkingPrice || !activeBenchmark}
+                      >
+                        {checkingPrice ? (
+                          <RefreshCw size={17} className="spin" aria-hidden="true" />
+                        ) : (
+                          <TrendingUp size={17} aria-hidden="true" />
+                        )}
+                        <span>
+                          {checkingPrice
+                            ? isBn ? 'বিশ্লেষণ চলছে...' : 'Analyzing...'
+                            : isBn ? 'দাম যাচাই করুন' : 'Analyze Rate'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {formValidationError && (
+                  <div className="alert-strip warning" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>{formValidationError}</span>
+                  </div>
+                )}
+
+                {analysisError && (
+                  <div className="alert-strip danger market-error-strip" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>{analysisError}</span>
+                    <button type="submit" className="btn btn-retry btn-sm">
+                      <RefreshCw size={14} aria-hidden="true" />
+                      <span>{isBn ? 'আবার চেষ্টা করুন' : 'Retry'}</span>
+                    </button>
+                  </div>
+                )}
+              </form>
+
+              {/* Price Anomaly Analysis Result Card */}
+              {priceAnalysis && (
+                <article
+                  className={`result-box market-analysis-card animate-fade-in ${
+                    priceAnalysis.isUndercut ? 'verdict-undercut' : 'verdict-fair'
+                  }`}
+                  aria-labelledby="market-verdict-heading"
+                >
+                  <header className="market-verdict-banner">
+                    <div className="verdict-title-row">
+                      {priceAnalysis.isUndercut ? (
+                        <TrendingDown size={22} className="verdict-icon is-danger" aria-hidden="true" />
+                      ) : (
+                        <ShieldCheck size={22} className="verdict-icon is-success" aria-hidden="true" />
+                      )}
+                      <div>
+                        <span className="verdict-kicker">
+                          {isBn ? 'এআই / পরিসংখ্যানগত বাজার যাচাই ফলাফল' : 'STATISTICAL BENCHMARK EVALUATION'}
+                        </span>
+                        <h4 id="market-verdict-heading">
+                          {priceAnalysis.isUndercut
+                            ? isBn
+                              ? 'কম দামের ঝুঁকি শনাক্ত (বেঞ্চমার্কের নিচে অফার)'
+                              : 'Below-Benchmark Undercut Detected'
+                            : isBn
+                              ? 'ন্যায্য বাজার মূল্যের কাছাকাছি / সন্তোষজনক অফার'
+                              : 'Fair Market Offer vs Benchmark'}
+                        </h4>
+                      </div>
+                    </div>
+
+                    <span className={`market-verdict-pill ${priceAnalysis.isUndercut ? 'is-danger' : 'is-success'}`}>
+                      {priceAnalysis.isUndercut
+                        ? isBn
+                          ? `${fmtNum(priceAnalysis.undercutPercentage)}% কম`
+                          : `${priceAnalysis.undercutPercentage}% Below Avg`
+                        : priceAnalysis.offeredPrice > priceAnalysis.benchmarkPrice && priceAnalysis.benchmarkPrice > 0
+                          ? isBn
+                            ? `+${fmtNum((((priceAnalysis.offeredPrice - priceAnalysis.benchmarkPrice) / priceAnalysis.benchmarkPrice) * 100).toFixed(1))}% বেশি`
+                            : `+${(((priceAnalysis.offeredPrice - priceAnalysis.benchmarkPrice) / priceAnalysis.benchmarkPrice) * 100).toFixed(1)}% Above Avg`
+                          : isBn ? 'গড়ের সমান' : 'At Benchmark Avg'}
+                    </span>
+                  </header>
+
+                  <dl className="market-result-ledger">
+                    <div className="ledger-item">
+                      <dt>{isBn ? 'আড়তদারের প্রস্তাবিত দর' : 'Middleman Offer'}</dt>
+                      <dd className={priceAnalysis.isUndercut ? 'val-danger' : 'val-success'}>
+                        ৳{fmtNum(priceAnalysis.offeredPrice)} / {activeUnitLabel}
+                      </dd>
+                    </div>
+
+                    <div className="ledger-item">
+                      <dt>{isBn ? 'DAM পাইকারি রেফারেন্স গড়' : 'DAM Wholesale Reference Avg'}</dt>
+                      <dd>৳{fmtNum(priceAnalysis.benchmarkPrice)} / {activeUnitLabel}</dd>
+                    </div>
+
+                    <div className="ledger-item">
+                      <dt>{isBn ? 'খুচরা বাজার রেফারেন্স' : 'Consumer Retail Reference'}</dt>
+                      <dd>
+                        {priceAnalysis.retailPrice
+                          ? `৳${fmtNum(priceAnalysis.retailPrice)} / ${activeUnitLabel}`
+                          : (isBn ? 'উপলব্ধ নয়' : 'Unavailable')}
+                      </dd>
+                      {analysisRetailSource && (
+                        <span className="ledger-note">
+                          {analysisRetailSource}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="ledger-item">
+                      <dt>{isBn ? 'ঐতিহাসিক দরের ওঠানামা (DAM নমুনা)' : 'Reference Price Volatility'}</dt>
+                      <dd>{formatVolatility(priceAnalysis.volatility)}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="market-window-callout">
+                    <span className="window-callout-label">
+                      {isBn ? 'বিক্রয়ের কৌশলগত পরামর্শ (মডেল ভিত্তিক):' : 'Estimated Selling Window Guidance:'}
+                    </span>
+                    <div className="window-pill">
+                      <Calendar size={16} aria-hidden="true" />
+                      <span>{formatSellingWindow(priceAnalysis.optimalSellingWindow)}</span>
+                    </div>
+                  </div>
+
+                  <p className="market-honesty-footnote">
+                    <Info size={14} aria-hidden="true" />
+                    <span>
+                      {isBn
+                        ? `রেফারেন্স সতর্কতা (যাচাইয়ের সময়: ${priceAnalysis.checkedAt}): ফলাফলটি DAM রেফারেন্স নমুনা ও Isolation Forest অনুমান থেকে তৈরি—এটি লাইভ বাজার দর বা নিশ্চিত লেনদেন মূল্য নয়। ডেটার সর্বশেষ হালনাগাদের সময় এপিআইয়ে উপলব্ধ নয়; ফসলের মান ও স্থানীয় সরবরাহ অনুযায়ী আসল দর ভিন্ন হতে পারে।`
+                        : `Reference Notice (checked at ${priceAnalysis.checkedAt}): Evaluated from DAM reference samples and statistical anomaly modeling—not live market prices or guaranteed transaction rates. Dataset update timestamps are unavailable from the API; actual settlement depends on produce quality and local supply.`}
+                    </span>
+                  </p>
+                </article>
+              )}
+
+              {/* Honest Data-Availability Note when backend omits time-series history or timestamps */}
+              <div className="market-limitation-note">
+                <Store size={15} aria-hidden="true" />
+                <span>
+                  {isBn
+                    ? 'তথ্য স্বচ্ছতা: এই পাতায় কেবল DAM-ভিত্তিক রেফারেন্স পাইকারি সীমা (সর্বনিম্ন–গড়–সর্বোচ্চ) এবং খুচরা রেফারেন্স দর দেখানো হচ্ছে—লাইভ বাজার টিকার নয়। সর্বশেষ হালনাগাদের সময়, দৈনিক মূল্য গ্রাফ এবং জেলাভিত্তিক লাইভ আড়ত তুলনা বর্তমানে এপিআইয়ে যুক্ত নেই।'
+                    : 'Data Transparency: Displays DAM wholesale reference ranges (min–avg–max) and retail reference prices rather than live market feeds. Update timestamps, historical daily charts, and multi-district live mandi comparisons are not currently provided by the API.'}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        /* FarmMarket Hub — Honest Local Session Preview (Zero Fake Verified Badges or Fake Phone Numbers) */
+        <div className="farm-market-section animate-fade-in">
+          <header className="market-section-header">
+            <div>
+              <h2>{isBn ? 'কৃষক হাট ও বীজ বাজার (সেশন প্রদর্শনী)' : 'FarmMarket Produce & Seed Board (Preview)'}</h2>
+              <p className="card-desc">
+                {isBn
+                  ? 'ফসল বা বীজের প্রস্তাবিত তালিকা খসড়া আকারে যুক্ত করে দেখুন। স্থানীয় ব্রাউজার সেশন ছাড়া অনলাইন সংরক্ষণ বা যাচাই এখনো সক্রিয় নয়।'
+                  : 'Create session-only produce or seed listing drafts for preview. Server persistence and buyer/seller verification are not yet connected.'}
+              </p>
+            </div>
+
+            <div className="marketplace-header-actions">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setShowSampleListings((v) => !v)}
+              >
+                <span>
+                  {showSampleListings
+                    ? isBn ? 'নমুনা তালিকা লুকান' : 'Hide Sample Examples'
+                    : isBn ? 'নমুনা উদাহরণ দেখুন' : 'View Sample Examples'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setShowAddListing((v) => !v)}
+              >
+                {showAddListing ? <X size={15} aria-hidden="true" /> : <PlusCircle size={15} aria-hidden="true" />}
+                <span>{showAddListing ? (isBn ? 'বন্ধ করুন' : 'Close Form') : (isBn ? 'খসড়া বিজ্ঞাপন যোগ করুন' : 'Add Draft Listing')}</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="alert-strip info market-transparency-banner" role="note">
+            <Info size={16} aria-hidden="true" />
+            <span>
+              {isBn
+                ? 'গুরুত্বপূর্ণ তথ্য: এখানে প্রদর্শিত নমুনা ও খসড়া তালিকাগুলো যাচাইকৃত কৃষক অ্যাকাউন্ট নয় এবং সার্ভারে সংরক্ষিত থাকে না।'
+                : 'Transparency Notice: Listings shown here are unverified local session drafts or labeled demo examples—no live online marketplace backend is attached yet.'}
+            </span>
           </div>
 
-          {/* Add Listing Form Modal / Accordion */}
           {showAddListing && (
-            <form onSubmit={handleAddListingSubmit} style={{ background: 'var(--onkur-surface-soft)', padding: '1rem', borderRadius: '10px', border: '1px solid var(--onkur-border-strong)', marginTop: '1rem', marginBottom: '1rem' }}>
-              <h4 style={{ marginBottom: '0.75rem', fontSize: '1rem', color: 'var(--onkur-forest)' }}>
-                {language === 'bn' ? 'নতুন পণ্য বা বীজের তথ্য দিন' : 'Add New Produce/Seed Listing'}
-              </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-                <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'পণ্যের নাম' : 'Title'}</label>
-                  <input className="input-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. তাজা বাঁধাকপি বা ব্রি ধান ২৮" required />
+            <form onSubmit={handleAddListingSubmit} className="market-draft-form" noValidate>
+              <h4>{isBn ? 'নতুন ফসল বা বীজের খসড়া তথ্য' : 'Create Local Produce / Seed Draft'}</h4>
+
+              {listingFormError && (
+                <div className="alert-strip warning" role="alert">
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>{listingFormError}</span>
                 </div>
+              )}
+
+              <div className="market-draft-grid">
                 <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'ধরন' : 'Category'}</label>
-                  <select className="input-field" value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
-                    <option value="vegetable">{language === 'bn' ? 'তাজা শাকসবজি' : 'Fresh Vegetables'}</option>
-                    <option value="fruit">{language === 'bn' ? 'ফলমূল' : 'Fruits'}</option>
-                    <option value="seed">{language === 'bn' ? 'প্রত্যয়িত বীজ' : 'Certified Seeds'}</option>
+                  <label className="input-label" htmlFor="fm-title">
+                    {isBn ? 'পণ্যের নাম *' : 'Item Title *'}
+                  </label>
+                  <input
+                    id="fm-title"
+                    className="input-field ws-input"
+                    value={newTitle}
+                    onChange={(e) => {
+                      setNewTitle(e.target.value);
+                      if (listingFormError) setListingFormError(null);
+                    }}
+                    placeholder={isBn ? 'যেমন: তাজা ডায়মন্ড আলু' : 'e.g. Fresh Diamond Potato'}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="input-label" htmlFor="fm-category">
+                    {isBn ? 'ধরন' : 'Category'}
+                  </label>
+                  <select
+                    id="fm-category"
+                    className="input-field ws-select"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                  >
+                    <option value="vegetable">{isBn ? 'তাজা সবজি' : 'Fresh Vegetables'}</option>
+                    <option value="fruit">{isBn ? 'মৌসুমি ফল' : 'Seasonal Fruits'}</option>
+                    <option value="seed">{isBn ? 'বীজ ও চারা' : 'Seeds & Seedlings'}</option>
                   </select>
                 </div>
+
                 <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'পরিমাণ' : 'Quantity'}</label>
-                  <input className="input-field" value={newQty} onChange={(e) => setNewQty(e.target.value)} placeholder="e.g. ৫০ মণ বা ২০ বস্তা" />
+                  <label className="input-label" htmlFor="fm-price">
+                    {isBn ? 'প্রস্তাবিত দর *' : 'Asking Price *'}
+                  </label>
+                  <input
+                    id="fm-price"
+                    className="input-field ws-input"
+                    value={newPrice}
+                    onChange={(e) => {
+                      setNewPrice(e.target.value);
+                      if (listingFormError) setListingFormError(null);
+                    }}
+                    placeholder={isBn ? 'যেমন: ৳২৫ / কেজি' : 'e.g. ৳25 / kg'}
+                    required
+                  />
                 </div>
+
                 <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'দাম' : 'Price'}</label>
-                  <input className="input-field" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder="e.g. ৳২৫/কেজি" required />
+                  <label className="input-label" htmlFor="fm-qty">
+                    {isBn ? 'পরিমাণ (ঐচ্ছিক)' : 'Quantity (Optional)'}
+                  </label>
+                  <input
+                    id="fm-qty"
+                    className="input-field ws-input"
+                    value={newQty}
+                    onChange={(e) => setNewQty(e.target.value)}
+                    placeholder={isBn ? 'যেমন: ২০ মণ' : 'e.g. 20 Maund'}
+                  />
                 </div>
+
                 <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'এলাকা/উপজেলা' : 'Location'}</label>
-                  <input className="input-field" value={newLoc} onChange={(e) => setNewLoc(e.target.value)} placeholder="e.g. শিবগঞ্জ, বগুড়া" />
+                  <label className="input-label" htmlFor="fm-loc">
+                    {isBn ? 'এলাকা (ঐচ্ছিক)' : 'Location (Optional)'}
+                  </label>
+                  <input
+                    id="fm-loc"
+                    className="input-field ws-input"
+                    value={newLoc}
+                    onChange={(e) => setNewLoc(e.target.value)}
+                    placeholder={isBn ? 'যেমন: শিবগঞ্জ, বগুড়া' : 'e.g. Shibganj, Bogura'}
+                  />
                 </div>
+
                 <div>
-                  <label className="text-xs text-muted block mb-1">{language === 'bn' ? 'মোবাইল নম্বর' : 'Phone'}</label>
-                  <input className="input-field" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="e.g. 01712-XXXXXX" />
+                  <label className="input-label" htmlFor="fm-seller">
+                    {isBn ? 'বিক্রেতার নাম (ঐচ্ছিক)' : 'Seller Name (Optional)'}
+                  </label>
+                  <input
+                    id="fm-seller"
+                    className="input-field ws-input"
+                    value={newSeller}
+                    onChange={(e) => setNewSeller(e.target.value)}
+                    placeholder={isBn ? 'যেমন: মোঃ রফিকুল ইসলাম' : 'e.g. Md. Rafiqul Islam'}
+                  />
+                </div>
+
+                <div>
+                  <label className="input-label" htmlFor="fm-phone">
+                    {isBn ? 'যোগাযোগ নম্বর (ঐচ্ছিক)' : 'Contact Number (Optional)'}
+                  </label>
+                  <input
+                    id="fm-phone"
+                    className="input-field ws-input"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder={isBn ? 'নিজস্ব নম্বর লিখুন (যদি চান)' : 'Enter phone (optional)'}
+                  />
                 </div>
               </div>
-              <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem' }}>
-                <button type="submit" className="btn btn-primary btn-sm">{language === 'bn' ? 'বিজ্ঞাপন প্রকাশ করুন' : 'Submit Listing'}</button>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowAddListing(false)}>{language === 'bn' ? 'বাতিল' : 'Cancel'}</button>
+
+              <div className="market-draft-actions">
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <span>{isBn ? 'খসড়া যোগ করুন' : 'Add Session Draft'}</span>
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowAddListing(false)}>
+                  <span>{isBn ? 'বাতিল' : 'Cancel'}</span>
+                </button>
               </div>
             </form>
           )}
 
-          {/* Filter Pills */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+          {/* Category Filter Buttons */}
+          <div className="market-filter-pills" role="group" aria-label={isBn ? 'পণ্য ফিল্টার' : 'Category filter'}>
             {[
-              { id: 'all', labelBn: 'সকল পণ্য ও বীজ', labelEn: 'All Items' },
-              { id: 'vegetable', labelBn: '🥦 তাজা সবজি', labelEn: 'Vegetables' },
-              { id: 'fruit', labelBn: '🥭 ফলমূল', labelEn: 'Fruits' },
-              { id: 'seed', labelBn: '🌱 প্রত্যয়িত বীজ', labelEn: 'Certified Seeds' }
-            ].map(f => (
+              { id: 'all', bn: 'সকল তালিকা', en: 'All' },
+              { id: 'vegetable', bn: 'সবজি', en: 'Vegetables' },
+              { id: 'fruit', bn: 'ফলমূল', en: 'Fruits' },
+              { id: 'seed', bn: 'বীজ ও চারা', en: 'Seeds' }
+            ].map((f) => (
               <button
                 key={f.id}
                 type="button"
+                className={`market-filter-btn ${marketFilter === f.id ? 'is-active' : ''}`}
+                aria-pressed={marketFilter === f.id}
                 onClick={() => setMarketFilter(f.id)}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '20px',
-                  border: marketFilter === f.id ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
-                  background: marketFilter === f.id ? 'var(--onkur-forest)' : 'var(--onkur-surface)',
-                  color: marketFilter === f.id ? '#FFFFFF' : 'var(--onkur-text-secondary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 500,
-                  cursor: 'pointer'
-                }}
               >
-                {language === 'bn' ? f.labelBn : f.labelEn}
+                {isBn ? f.bn : f.en}
               </button>
             ))}
           </div>
 
-          {/* Product Listings Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
-            {filteredListings.map(item => (
-              <div key={item.id} style={{ border: '1px solid var(--onkur-border)', borderRadius: '10px', padding: '1rem', background: 'var(--onkur-surface)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                    <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'var(--onkur-sage)', color: 'var(--onkur-forest)', fontWeight: 600 }}>
-                      {item.categoryBn}
-                    </span>
-                    <strong style={{ color: 'var(--onkur-forest)', fontSize: '1rem' }}>{item.price}</strong>
-                  </div>
-                  <h4 style={{ fontSize: '0.95rem', color: 'var(--onkur-text)', marginBottom: '0.35rem', lineHeight: '1.4' }}>
-                    {language === 'bn' ? item.titleBn : item.titleEn}
-                  </h4>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--onkur-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
-                    <Tag size={13} />
-                    <span>{language === 'bn' ? `মজুদ: ${item.quantity}` : `Stock: ${item.quantity}`}</span>
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--onkur-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <MapPin size={13} />
-                    <span>{item.location}</span>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--onkur-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--onkur-text)', fontWeight: 500 }}>{item.seller}</span>
-                  <a 
-                    href={`tel:${item.phone}`} 
-                    className="btn btn-outline btn-sm"
-                    style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', display: 'flex', alignItems: 'center', gap: '0.3rem', borderColor: 'var(--onkur-brand)', color: 'var(--onkur-forest)' }}
-                  >
-                    <Phone size={13} />
-                    <span>{language === 'bn' ? 'সরাসরি কল' : 'Call Seller'}</span>
-                  </a>
-                </div>
+          {combinedListings.length === 0 ? (
+            <div className="market-empty-board">
+              <ShoppingBag size={28} aria-hidden="true" />
+              <h4>
+                {isBn ? 'এই মুহূর্তে কোনো সক্রিয় বাজার তালিকা নেই' : 'No Market Listings in Current Session'}
+              </h4>
+              <p>
+                {isBn
+                  ? 'অনলাইন মার্কেটপ্লেস ডেটাবেস যুক্ত না থাকায় শুরুতে কোনো ভুয়া বিক্রেতা তালিকা দেখানো হচ্ছে না। চাইলে নতুন খসড়া যোগ করুন অথবা নমুনা প্রদর্শনী দেখুন।'
+                  : 'No fabricated farmer listings are displayed by default because live marketplace persistence is not connected. Add a session draft or preview labeled examples below.'}
+              </p>
+              <div className="market-empty-actions">
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowAddListing(true)}>
+                  <PlusCircle size={15} aria-hidden="true" />
+                  <span>{isBn ? 'খসড়া বিজ্ঞাপন দিন' : 'Create Session Draft'}</span>
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowSampleListings(true)}>
+                  <span>{isBn ? 'নমুনা উদাহরণ দেখুন' : 'Load Demo Examples'}</span>
+                </button>
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="market-listings-grid">
+              {combinedListings.map((item) => (
+                <article key={item.id} className="market-listing-card">
+                  <div className="listing-card-top">
+                    <span className="listing-category-tag">
+                      {getCategoryLabel(item.category, isBn)}
+                    </span>
+                    <span className={`listing-trust-tag ${item.isExample ? 'is-example' : 'is-draft'}`}>
+                      {item.isExample
+                        ? isBn ? 'নমুনা উদাহরণ (ডেমো)' : 'Sample Example'
+                        : isBn ? 'স্থানীয় খসড়া (অযাচাইকৃত)' : 'Local Draft (Unverified)'}
+                    </span>
+                  </div>
+
+                  <div className="listing-card-main">
+                    <h4>{isBn ? item.titleBn : item.titleEn}</h4>
+                    <div className="listing-price-display">{isBn ? item.priceBn : item.priceEn}</div>
+                    <div className="listing-meta-row">
+                      <Tag size={13} aria-hidden="true" />
+                      <span>
+                        {isBn ? 'পরিমাণ:' : 'Qty:'} {isBn ? item.quantityBn : item.quantityEn}
+                      </span>
+                    </div>
+                    <div className="listing-meta-row">
+                      <MapPin size={13} aria-hidden="true" />
+                      <span>{isBn ? item.locationBn : item.locationEn}</span>
+                    </div>
+                  </div>
+
+                  <div className="listing-card-footer">
+                    <span className="listing-seller-name">
+                      {isBn ? 'প্রস্তাবক:' : 'Listed by:'} {isBn ? item.sellerBn : item.sellerEn}
+                    </span>
+                    <span className="listing-contact-status">
+                      {item.isExample
+                        ? isBn ? 'ডেমো — যোগাযোগ নিষ্ক্রিয়' : 'Demo — No live contact'
+                        : item.phone
+                          ? item.phone
+                          : (isBn ? 'ফোন উল্লেখ নেই' : 'No phone provided')}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -354,7 +354,6 @@ export default function LeafScanner({
       : language;
     const uploadSource = selectedImage || diagnosisResult?.image;
     if (!uploadSource || loading) return;
-
     const matchedFromExisting = !selectedCropFormatted && diagnosisResult?.cropType
       ? matchBangladeshCrop(diagnosisResult.cropType)
       : null;
@@ -623,7 +622,6 @@ export default function LeafScanner({
 
       {/* Diagnostic Workflow Checklist Summary */}
       <div className="scanner-workflow-flow">
-
         {/* STEP 1: Required Photo Upload */}
         <section className="workflow-step-box" aria-labelledby="scanner-step-1-heading">
           <div className="step-header">
@@ -765,7 +763,6 @@ export default function LeafScanner({
                 </div>
               </div>
             )}
-
             {/* Photo guidance for single-leaf closeups used by ONKUR's vision models */}
             <ul className="photo-tips mt-2">
               {(language === 'bn'
@@ -876,24 +873,6 @@ export default function LeafScanner({
                 </button>
               </div>
             )}
-
-            {/* Photo guidance for single-leaf closeups used by ONKUR's vision models */}
-            <ul className="photo-tips mt-2">
-              {(language === 'bn'
-                ? [
-                    'একটা আক্রান্ত পাতা বা অংশ কাছ থেকে তুলুন, যেন ছবির বেশিরভাগ জুড়ে থাকে',
-                    'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
-                    'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়'
-                  ]
-                : [
-                    'Photograph one infected leaf or plant part up close so it fills most of the frame',
-                    'Use natural daylight; avoid deep shade and camera flash',
-                    'Keep spots or lesions in sharp focus'
-                  ]
-              ).map((tip) => (
-                <li key={tip}>{tip}</li>
-              ))}
-            </ul>
           </div>
         </section>
 
@@ -1166,8 +1145,8 @@ export default function LeafScanner({
                 <CheckCircle2 size={16} aria-hidden="true" />
                 <span>
                   {language === 'bn'
-                    ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · নিশ্চয়তা ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
-                    : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · confidence ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
+                    ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · মডেলের মিলের স্কোর ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
+                    : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · model score ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
                 </span>
               </div>
             )}
@@ -1412,7 +1391,6 @@ export default function LeafScanner({
                     <p className="ws-result-paragraph">{diagnosisResult.root_cause}</p>
                   </div>
                 )}
-
                 {diagnosisResult.gbifOccurrence && (
                   <div className="data-item full-width">
                     <span className="data-label">
@@ -1556,22 +1534,22 @@ export default function LeafScanner({
                                     {rawDosage || (language === 'bn' ? 'উল্লেখ নেই — প্যাকেটের লেবেল দেখুন' : 'Not listed — verify label')}
                                   </span>
                                 </div>
-                                  {hasPrice && (
-                                    <div className="medicine-price-pill">
-                                      {language === 'bn'
-                                        ? `আনুমানিক মূল্য: ৳${formatNumber(med.approx_price_bdt)}`
-                                        : `Approx. Retail: ৳${med.approx_price_bdt}`}
-                                      {med.pack_size ? ` (${med.pack_size})` : ''}
-                                    </div>
-                                  )}
-                                </div>
-                                {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
-                                  <MedicinePriceReport med={med} language={language} district={intakeUnion} />
+                                {hasPrice && (
+                                  <div className="medicine-price-pill">
+                                    {language === 'bn'
+                                      ? `আনুমানিক মূল্য: ৳${formatNumber(med.approx_price_bdt)}`
+                                      : `Approx. Retail: ৳${med.approx_price_bdt}`}
+                                    {med.pack_size ? ` (${med.pack_size})` : ''}
+                                  </div>
                                 )}
                               </div>
-                            );
-                          })}
-                        </div>
+                              {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
+                                <MedicinePriceReport med={med} language={language} district={intakeUnion} />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <ul className="remedy-bullet-list">
                         {chemicalPoints.map((pt, idx) => (
