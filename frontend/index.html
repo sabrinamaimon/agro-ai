@@ -15,6 +15,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      window.__onkurDeferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__onkurDeferredInstallPrompt = e;
+        window.dispatchEvent(new Event('onkur-install-available'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__onkurDeferredInstallPrompt = null;
+        window.dispatchEvent(new Event('onkur-app-installed'));
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
