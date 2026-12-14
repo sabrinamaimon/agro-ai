@@ -29,10 +29,10 @@ export default function CropPassport({ language, intake, diagnosis, price, gpsLo
             <button 
               type="button" 
               className="btn btn-outline" 
-              style={{ borderColor: '#059669', color: '#059669', background: '#ECFDF5', fontWeight: 600 }}
+              style={{ borderColor: 'var(--onkur-brand)', color: 'var(--onkur-forest)', background: 'var(--onkur-sage)', fontWeight: 600 }}
               onClick={() => onLoadDemo('rice')}
             >
-              <ShieldCheck size={16} color="#059669" />
+              <ShieldCheck size={16} color="var(--onkur-brand)" />
               <span>{language === 'bn' ? '📋 স্যাম্পল ভেরিফাইড পাসপোর্ট দেখুন' : 'View Sample Verified Passport'}</span>
             </button>
           )}

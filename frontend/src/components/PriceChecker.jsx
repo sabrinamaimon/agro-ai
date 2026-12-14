@@ -199,16 +199,16 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
   return (
     <div className="card task-card">
       {/* Sub-Navigation Switcher */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--onkur-border)', paddingBottom: '0.75rem' }}>
         <button
           type="button"
           onClick={() => setActiveMarketView('checker')}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: activeMarketView === 'checker' ? '1.5px solid #059669' : '1px solid #CBD5E1',
-            background: activeMarketView === 'checker' ? '#ECFDF5' : '#FFFFFF',
-            color: activeMarketView === 'checker' ? '#065F46' : '#475569',
+            borderRadius: '8px',
+            border: activeMarketView === 'checker' ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
+            background: activeMarketView === 'checker' ? 'var(--onkur-sage)' : 'var(--onkur-surface)',
+            color: activeMarketView === 'checker' ? 'var(--onkur-forest)' : 'var(--onkur-text-secondary)',
             fontWeight: 600,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -226,10 +226,10 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
           onClick={() => setActiveMarketView('marketplace')}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: activeMarketView === 'marketplace' ? '1.5px solid #059669' : '1px solid #CBD5E1',
-            background: activeMarketView === 'marketplace' ? '#ECFDF5' : '#FFFFFF',
-            color: activeMarketView === 'marketplace' ? '#065F46' : '#475569',
+            borderRadius: '8px',
+            border: activeMarketView === 'marketplace' ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
+            background: activeMarketView === 'marketplace' ? 'var(--onkur-sage)' : 'var(--onkur-surface)',
+            color: activeMarketView === 'marketplace' ? 'var(--onkur-forest)' : 'var(--onkur-text-secondary)',
             fontWeight: 600,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -261,7 +261,7 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
               <span className="text-xs text-muted font-bold">
                 {language === 'bn' ? 'পাইকারি আড়ত ও আধুনিক সুপারশপ বেঞ্চমার্ক দর :' : 'Wholesale Mandi & Superstore Retail Rates :'}
               </span>
-              <span className="text-xs" style={{ color: '#059669', background: '#ECFDF5', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
+              <span className="text-xs" style={{ color: 'var(--onkur-forest)', background: 'var(--onkur-sage)', padding: '0.2rem 0.55rem', borderRadius: '6px', fontWeight: 600, border: '1px solid var(--onkur-success-border)' }}>
                 {language === 'bn' ? 'সুপারশপ ও কাঁচাবাজারের লাইভ দর' : 'Superstore & Fresh Market Live'}
               </span>
             </div>
@@ -416,8 +416,8 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
 
           {/* Add Listing Form Modal / Accordion */}
           {showAddListing && (
-            <form onSubmit={handleAddListingSubmit} style={{ background: '#F8FAFC', padding: '1rem', borderRadius: '8px', border: '1px solid #CBD5E1', marginTop: '1rem', marginBottom: '1rem' }}>
-              <h4 style={{ marginBottom: '0.75rem', fontSize: '1rem', color: '#0F172A' }}>
+            <form onSubmit={handleAddListingSubmit} style={{ background: 'var(--onkur-surface-soft)', padding: '1rem', borderRadius: '10px', border: '1px solid var(--onkur-border-strong)', marginTop: '1rem', marginBottom: '1rem' }}>
+              <h4 style={{ marginBottom: '0.75rem', fontSize: '1rem', color: 'var(--onkur-forest)' }}>
                 {language === 'bn' ? 'নতুন পণ্য বা বীজের তথ্য দিন' : 'Add New Produce/Seed Listing'}
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
@@ -472,9 +472,9 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                 style={{
                   padding: '0.35rem 0.75rem',
                   borderRadius: '20px',
-                  border: marketFilter === f.id ? '1.5px solid #059669' : '1px solid #CBD5E1',
-                  background: marketFilter === f.id ? '#059669' : '#FFFFFF',
-                  color: marketFilter === f.id ? '#FFFFFF' : '#334155',
+                  border: marketFilter === f.id ? '1.5px solid var(--onkur-forest)' : '1px solid var(--onkur-border-strong)',
+                  background: marketFilter === f.id ? 'var(--onkur-forest)' : 'var(--onkur-surface)',
+                  color: marketFilter === f.id ? '#FFFFFF' : 'var(--onkur-text-secondary)',
                   fontSize: '0.85rem',
                   fontWeight: 500,
                   cursor: 'pointer'
@@ -488,33 +488,33 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
           {/* Product Listings Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
             {filteredListings.map(item => (
-              <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '1rem', background: '#FFFFFF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div key={item.id} style={{ border: '1px solid var(--onkur-border)', borderRadius: '10px', padding: '1rem', background: 'var(--onkur-surface)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                    <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px', background: '#ECFDF5', color: '#065F46', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'var(--onkur-sage)', color: 'var(--onkur-forest)', fontWeight: 600 }}>
                       {item.categoryBn}
                     </span>
-                    <strong style={{ color: '#059669', fontSize: '1rem' }}>{item.price}</strong>
+                    <strong style={{ color: 'var(--onkur-forest)', fontSize: '1rem' }}>{item.price}</strong>
                   </div>
-                  <h4 style={{ fontSize: '0.95rem', color: '#0F172A', marginBottom: '0.35rem', lineHeight: '1.4' }}>
+                  <h4 style={{ fontSize: '0.95rem', color: 'var(--onkur-text)', marginBottom: '0.35rem', lineHeight: '1.4' }}>
                     {language === 'bn' ? item.titleBn : item.titleEn}
                   </h4>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--onkur-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
                     <Tag size={13} />
                     <span>{language === 'bn' ? `মজুদ: ${item.quantity}` : `Stock: ${item.quantity}`}</span>
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--onkur-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <MapPin size={13} />
                     <span>{item.location}</span>
                   </div>
                 </div>
 
-                <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#334155', fontWeight: 500 }}>{item.seller}</span>
+                <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--onkur-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--onkur-text)', fontWeight: 500 }}>{item.seller}</span>
                   <a 
                     href={`tel:${item.phone}`} 
                     className="btn btn-outline btn-sm"
-                    style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', display: 'flex', alignItems: 'center', gap: '0.3rem', borderColor: '#059669', color: '#059669' }}
+                    style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', display: 'flex', alignItems: 'center', gap: '0.3rem', borderColor: 'var(--onkur-brand)', color: 'var(--onkur-forest)' }}
                   >
                     <Phone size={13} />
                     <span>{language === 'bn' ? 'সরাসরি কল' : 'Call Seller'}</span>

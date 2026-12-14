@@ -377,7 +377,9 @@ export default function App() {
             language={language} 
             intakeCrop={intakeData?.crop_type}
             intakeUnion={gpsLocation?.areaName || intakeData?.geographic_union}
+            initialDiagnosis={diagnosisData}
             onDiagnosisComplete={(data) => setDiagnosisData(data)} 
+            setActiveTab={setActiveTab}
           />
         )}
 

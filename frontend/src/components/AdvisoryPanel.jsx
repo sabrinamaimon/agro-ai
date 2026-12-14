@@ -601,10 +601,10 @@ export default function AdvisoryPanel({
                           {f.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
                         </span>
                       </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{f.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '🚨 সতর্কতামূলক পদক্ষেপ:' : '🚨 Immediate Action:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{f.action}</p>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--onkur-text-secondary)', marginBottom: '0.5rem', lineHeight: '1.45' }}>{f.desc}</p>
+                      <div style={{ fontSize: '0.8rem', background: 'var(--onkur-surface)', padding: '0.5rem 0.65rem', borderRadius: '6px', border: '1px solid var(--onkur-border)' }}>
+                        <strong style={{ color: 'var(--onkur-forest)' }}>{language === 'bn' ? '🚨 সতর্কতামূলক পদক্ষেপ:' : '🚨 Immediate Action:'}</strong>
+                        <p style={{ margin: '0.25rem 0 0', color: 'var(--onkur-text-secondary)' }}>{f.action}</p>
                       </div>
                     </div>
                   );
@@ -628,10 +628,10 @@ export default function AdvisoryPanel({
                           {d.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
                         </span>
                       </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{d.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '💧 খরা ব্যবস্থাপনা:' : '💧 Drought Mitigation:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{d.action}</p>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--onkur-text-secondary)', marginBottom: '0.5rem', lineHeight: '1.45' }}>{d.desc}</p>
+                      <div style={{ fontSize: '0.8rem', background: 'var(--onkur-surface)', padding: '0.5rem 0.65rem', borderRadius: '6px', border: '1px solid var(--onkur-border)' }}>
+                        <strong style={{ color: 'var(--onkur-forest)' }}>{language === 'bn' ? '💧 খরা ব্যবস্থাপনা:' : '💧 Drought Mitigation:'}</strong>
+                        <p style={{ margin: '0.25rem 0 0', color: 'var(--onkur-text-secondary)' }}>{d.action}</p>
                       </div>
                     </div>
                   );
@@ -655,10 +655,10 @@ export default function AdvisoryPanel({
                           {c.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
                         </span>
                       </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{c.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '🌪️ ঝড় সুরক্ষা পরামর্শ:' : '🌪️ Storm Precaution:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{c.action}</p>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--onkur-text-secondary)', marginBottom: '0.5rem', lineHeight: '1.45' }}>{c.desc}</p>
+                      <div style={{ fontSize: '0.8rem', background: 'var(--onkur-surface)', padding: '0.5rem 0.65rem', borderRadius: '6px', border: '1px solid var(--onkur-border)' }}>
+                        <strong style={{ color: 'var(--onkur-forest)' }}>{language === 'bn' ? '🌪️ ঝড় সুরক্ষা পরামর্শ:' : '🌪️ Storm Precaution:'}</strong>
+                        <p style={{ margin: '0.25rem 0 0', color: 'var(--onkur-text-secondary)' }}>{c.action}</p>
                       </div>
                     </div>
                   );
