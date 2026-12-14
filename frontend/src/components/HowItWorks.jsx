@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CloudSun, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
+import { CloudSun, ChevronLeft, ChevronRight } from 'lucide-react';
 import howItWorksBg from '../assets/how-it-works-bg.png';
 
 export default function HowItWorks({ language = 'bn', setActiveTab }) {
   const totalSteps = 6;
   const [currentStep, setCurrentStep] = useState(0);
-  const [isAutoSlideActive, setIsAutoSlideActive] = useState(true);
   const touchStartX = useRef(0);
   const autoSlideTimerRef = useRef(null);
   const SLIDE_DURATION = 3800; // 3.8s per card ultra-smooth transition
@@ -77,31 +76,15 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
   };
 
   const resetAutoSlideTimer = () => {
-    if (isAutoSlideActive) {
-      stopAutoSlide();
-      startAutoSlide();
-    }
-  };
-
-  const toggleAutoSlide = () => {
-    setIsAutoSlideActive((prev) => {
-      const nextState = !prev;
-      if (nextState) {
-        startAutoSlide();
-      } else {
-        stopAutoSlide();
-      }
-      return nextState;
-    });
+    stopAutoSlide();
+    startAutoSlide();
   };
 
   // Auto-Slide Lifecycle
   useEffect(() => {
-    if (isAutoSlideActive) {
-      startAutoSlide();
-    }
+    startAutoSlide();
     return () => stopAutoSlide();
-  }, [isAutoSlideActive]);
+  }, []);
 
   // Touch Swipe Handlers
   const handleTouchStart = (e) => {
@@ -203,7 +186,7 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onMouseEnter={stopAutoSlide}
-            onMouseLeave={() => { if (isAutoSlideActive) startAutoSlide(); }}
+            onMouseLeave={startAutoSlide}
           >
             
             {/* ================= CARD 1: Voice & AI Prompt ================= */}
@@ -305,7 +288,7 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   />
                   <div className="mock-scanner-header font-mono">
                     <span>SCANNER LIVE</span>
-                    <span className="mock-badge-accuracy">98% Accuracy</span>
+                    <span className="mock-badge-accuracy">90.5% Test Accuracy</span>
                   </div>
                   <div className="mock-reticle">
                     <span className="font-serif-bn">
@@ -655,20 +638,6 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             title={language === 'bn' ? 'পরবর্তী ফিচার' : 'Next Feature'}
           >
             <ChevronRight size={18} />
-          </button>
-
-          <button 
-            type="button" 
-            className="btn-hiw-auto-toggle font-mono"
-            onClick={toggleAutoSlide}
-            title={isAutoSlideActive ? (language === 'bn' ? 'স্লাইড থামান' : 'Pause Slide') : (language === 'bn' ? 'স্লাইড চালু করুন' : 'Auto Play')}
-          >
-            {isAutoSlideActive ? <Pause size={13} /> : <Play size={13} />}
-            <span className="font-serif-bn text-xs">
-              {isAutoSlideActive 
-                ? (language === 'bn' ? 'স্বয়ংক্রিয়' : 'Auto') 
-                : (language === 'bn' ? 'স্থির' : 'Paused')}
-            </span>
           </button>
         </div>
 

@@ -1,843 +1,1089 @@
-import React, { useState, useEffect } from 'react';
-import DiseaseAlert from './DiseaseAlert';
-import { 
-  CloudRain, 
-  Thermometer, 
-  Droplets, 
-  Wind, 
-  Leaf, 
-  FlaskConical, 
-  Clock, 
-  AlertTriangle, 
-  CheckCircle, 
-  MapPin, 
-  RefreshCw, 
-  ShieldAlert, 
-  Sun, 
-  Sparkles, 
-  ChevronRight, 
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  CloudRain,
+  Droplets,
+  Wind,
+  Leaf,
+  FlaskConical,
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  MapPin,
+  RefreshCw,
+  ShieldAlert,
+  Sun,
+  ChevronRight,
   Camera,
   Calendar,
   Waves,
-  Navigation
+  Navigation,
+  Info,
+  HelpCircle
 } from 'lucide-react';
 import { fetchWeatherAdvisory } from '../services/api';
-import { findNearestDistrict } from '../data/bangladeshDistricts';
+import { formatLocationDisplay } from '../data/bangladeshDistricts';
+import DiseaseAlert from './DiseaseAlert';
 
-export default function AdvisoryPanel({ 
-  language, 
-  diagnosis, 
-  gpsLocation, 
-  onOpenGpsModal, 
-  setActiveTab 
+function toBnDigits(value) {
+  if (value === null || value === undefined) return '';
+  const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(value).replace(/\d/g, (d) => digits[parseInt(d, 10)]);
+}
+
+function hasNumber(v) {
+  return typeof v === 'number' && !Number.isNaN(v);
+}
+
+function cleanDiagnosisName(rawName) {
+  if (!rawName || typeof rawName !== 'string') return '';
+  let text = rawName.trim().replace(/\s+/g, ' ');
+  const nestedMatch = text.match(/^(.+?)\s*\(([^()]*\([^()]+\)[^()]*)\)$/);
+  if (nestedMatch) {
+    text = `${nestedMatch[1].trim()} — ${nestedMatch[2].trim()}`;
+  }
+  return text;
+}
+
+/**
+ * Evaluates spray suitability conservatively from live backend weather fields and documented rules:
+ * Threshold Provenance (all general advisory indicators, NOT product-specific legal limits):
+ *  - Rain within <= 6 hours OR hourly rain probability >= 40% OR precipitation >= 0.2 mm -> backend weather_service.py (lines 313-328, spray_status="danger").
+ *  - Wind speed > 15 km/h -> backend weather_service.py (line 329, spray_status="warning", general drift indicator).
+ *  - Temperature >= 35°C -> backend weather_service.py (line 401, heat/evaporation stress indicator).
+ *  - Returns 'insufficient' if any core metric (temp, humidity, wind, hourly forecast, or sprayStatus) is missing.
+ */
+function evaluateSprayDecision(weatherData, language) {
+  const isBn = language === 'bn';
+  const hourlyList = Array.isArray(weatherData?.hourlyForecast) ? weatherData.hourlyForecast : [];
+  const backendSprayStatus = weatherData?.advisories?.spray?.status || weatherData?.sprayStatus;
+  const hasCompleteCoreMetrics = Boolean(
+    weatherData &&
+    hasNumber(weatherData.windSpeed) &&
+    hasNumber(weatherData.temperature) &&
+    hasNumber(weatherData.humidity) &&
+    hourlyList.length > 0 &&
+    ['safe', 'warning', 'danger'].includes(backendSprayStatus)
+  );
+
+  if (!hasCompleteCoreMetrics) {
+    return {
+      verdict: 'insufficient',
+      badgeLabel: isBn ? 'পর্যাপ্ত তথ্য নেই' : 'Insufficient Information',
+      title: isBn ? 'পর্যাপ্ত আবহাওয়ার তথ্য পাওয়া যায়নি' : 'Insufficient Weather Data Available',
+      reason: isBn
+        ? 'নিরাপদ স্প্রে উপযোগিতা যাচাই করার জন্য প্রয়োজনীয় তাপমাত্রা, আর্দ্রতা, বাতাসের গতি বা ঘণ্টাভিত্তিক বৃষ্টির পূর্বাভাস সম্পূর্ণ পাওয়া যায়নি।'
+        : 'Complete temperature, humidity, wind speed, and hourly rainfall forecast inputs are required before confirming favorable conditions.',
+      guidance: isBn
+        ? 'তথ্য রিফ্রেশ করুন অথবা মাঠের বাস্তব আবহাওয়া দেখে ও বালাইনাশকের প্যাকেটের নির্দেশনা মেনে সিদ্ধান্ত নিন।'
+        : 'Refresh weather or inspect field conditions directly and follow the registered pesticide label.',
+      factors: []
+    };
+  }
+
+  const wind = Number(weatherData.windSpeed);
+  const next1h = hourlyList[0];
+  const next6hProbs = hourlyList.slice(0, 6).map((h) => Number(h.rainProb)).filter((n) => !Number.isNaN(n));
+  const peakNext6hProb = next6hProbs.length > 0 ? Math.max(...next6hProbs) : null;
+  const rainInHours = hasNumber(weatherData.rainInHours) ? weatherData.rainInHours : null;
+  const currentPrecip = hasNumber(weatherData.currentPrecip) ? weatherData.currentPrecip : 0;
+  const temp = Number(weatherData.temperature);
+  const hum = Number(weatherData.humidity);
+
+  const formatNum = (val) => (isBn ? toBnDigits(val) : String(val));
+  const factors = [
+    {
+      label: isBn ? 'বাতাসের গতি (সাধারণ নির্দেশক)' : 'Wind Speed (Advisory Indicator)',
+      value: `${formatNum(wind)} ${isBn ? 'কিমি/ঘণ্টা' : 'km/h'}`
+    },
+    ...(peakNext6hProb !== null
+      ? [{
+          label: isBn ? 'আগামী ৬ ঘণ্টায় বৃষ্টির সম্ভাবনা' : 'Rain Probability (Next 6h Peak)',
+          value: `${formatNum(peakNext6hProb)}%`
+        }]
+      : []),
+    {
+      label: isBn ? 'তাপমাত্রা' : 'Temperature',
+      value: `${formatNum(temp)}°C`
+    },
+    {
+      label: isBn ? 'আর্দ্রতা' : 'Humidity',
+      value: `${formatNum(hum)}%`
+    }
+  ];
+
+  // 1. Avoid Spraying — grounded strictly in backend weather_service.py rain/precip checks (rainInHours <= 6, prob >= 40%)
+  const next1hHighRain = next1h && hasNumber(next1h.rainProb) && next1h.rainProb >= 40;
+  const rainSoon = rainInHours !== null && rainInHours > 0 && rainInHours <= 6;
+  if (currentPrecip > 0 || next1hHighRain || rainSoon || backendSprayStatus === 'danger') {
+    let reason;
+    if (currentPrecip > 0) {
+      reason = isBn
+        ? 'বর্তমানে বৃষ্টিপাত হচ্ছে—এই অবস্থায় স্প্রে করলে ওষুধ ধুয়ে যাবে এবং কার্যকারিতা নষ্ট হতে পারে।'
+        : 'Active rainfall is recorded; foliar spray applied now risks immediate wash-off.';
+    } else if (next1hHighRain) {
+      reason = isBn
+        ? `আগামী এক ঘণ্টায় বৃষ্টির সম্ভাবনা (${formatNum(next1h.rainProb)}%) বেশি থাকায় স্প্রে স্থগিত রাখার পরামর্শ দেওয়া হচ্ছে।`
+        : `Next-hour rain probability (${next1h.rainProb}%) meets the >= 40% rain-risk advisory threshold; postpone spraying.`;
+    } else if (rainSoon) {
+      reason = isBn
+        ? `আগামী ${formatNum(rainInHours)} ঘণ্টার মধ্যে বৃষ্টির পূর্বাভাস${peakNext6hProb !== null ? ` (সর্বোচ্চ ${formatNum(peakNext6hProb)}%)` : ''} থাকায় স্প্রে স্থগিত রাখার পরামর্শ দেওয়া হচ্ছে।`
+        : `Rain is forecast within ${rainInHours} hours (<= 6h rain-watch window); delay foliar spraying.`;
+    } else {
+      reason = weatherData.spraySafety || (isBn
+        ? 'আগামী কয়েক ঘণ্টায় বৃষ্টির ঝুঁকি থাকায় স্প্রে স্থগিত রাখুন।'
+        : 'Near-term rainfall risk makes spraying unsuitable.');
+    }
+
+    return {
+      verdict: 'avoid',
+      badgeLabel: isBn ? 'স্প্রে এড়িয়ে চলুন' : 'Avoid Spraying',
+      title: isBn ? 'এই মুহূর্তে স্প্রে স্থগিত রাখুন' : 'Hold Off Spraying Right Now',
+      reason,
+      guidance: isBn
+        ? 'বৃষ্টি থেমে পাতা শুকানোর পর ওষুধের প্যাকেটে উল্লিখিত বৃষ্টি-বিরতি সময় (rainfastness) অনুযায়ী স্প্রে করুন।'
+        : 'Wait until foliage dries and follow product-label rainfastness intervals.',
+      factors
+    };
+  }
+
+  // 2. Caution Required — backend wind drift (> 15 km/h) or heat evaporation stress (>= 35°C)
+  const highWind = wind > 15;
+  const highHeat = temp >= 35;
+  if (highWind || backendSprayStatus === 'warning' || highHeat) {
+    const reasons = [];
+    if (highWind) {
+      reasons.push(isBn
+        ? `বাতাসের গতি সাধারণ পরামর্শ সূচক (> ১৫ কিমি/ঘণ্টা) অতিক্রম করে ${formatNum(wind)} কিমি/ঘণ্টা হওয়ায় স্প্রে বাতাসে উড়ে যাওয়ার ঝুঁকি রয়েছে।`
+        : `Wind speed (${wind} km/h) exceeds the > 15 km/h general drift indicator, increasing spray drift risk.`);
+    }
+    if (highHeat) {
+      reasons.push(isBn
+        ? `উচ্চ তাপমাত্রা (${formatNum(temp)}°C ≥ ৩৫°C) হওয়ায় স্প্রে দ্রুত বাষ্পীভূত হতে বা পাতায় তাপজনিত ক্ষতি হতে পারে।`
+        : `Ambient temperature (${temp}°C >= 35°C) poses general evaporation and heat-stress risk.`);
+    }
+    return {
+      verdict: 'caution',
+      badgeLabel: isBn ? 'সতর্কতা প্রয়োজন' : 'Caution Required',
+      title: isBn ? 'বিশেষ সতর্কতা ছাড়া স্প্রে করবেন না' : 'Proceed Only With Caution',
+      reason: reasons.join(' ') || weatherData.spraySafety,
+      guidance: isBn
+        ? 'ভোর বা বিকেলে বাতাস শান্ত থাকলে স্প্রে করুন এবং ব্যবহারের আগে বালাইনাশকের প্যাকেটে দেওয়া আবহাওয়া নির্দেশনা যাচাই করুন।'
+        : 'Prefer calmer morning/late-afternoon hours and verify exact weather limits on the product label.',
+      factors
+    };
+  }
+
+  // 3. Suitable Conditions — requires complete weather metrics + validated safe status
+  return {
+    verdict: 'suitable',
+    badgeLabel: isBn ? 'উপযুক্ত পরিবেশ' : 'Suitable Conditions',
+    title: isBn ? 'স্প্রে করার জন্য সাধারণ আবহাওয়া অনুকূল' : 'General Weather Conditions Appear Favorable',
+    reason: isBn
+      ? `বাতাস (${formatNum(wind)} কিমি/ঘণ্টা) সাধারণ ঝুঁকি সীমার নিচে এবং আগামী ৬ ঘণ্টায় বড় বৃষ্টির পূর্বাভাস (${peakNext6hProb !== null ? `${formatNum(peakNext6hProb)}%` : 'কম'}) নেই।`
+      : `Wind (${wind} km/h <= 15 km/h) and next-6h rain probability (${peakNext6hProb !== null ? `${peakNext6hProb}%` : 'low'} < 40%) sit within general advisory bounds.`,
+    guidance: isBn
+      ? 'অনুমোদিত বালাইনাশকের প্যাকেটের নির্দিষ্ট তাপমাত্রা/বাতাসের সীমা এবং স্থানীয় কৃষি কর্মকর্তার (SAAO) পরামর্শ অনুযায়ী প্রয়োগ করুন।'
+      : 'Check product-specific wind and temperature limits on the registered label and consult your local SAAO when uncertain.',
+    factors
+  };
+}
+
+function getDisasterSeverityMeta(item, language) {
+  const isBn = language === 'bn';
+  const status = item?.status;
+  const prob = hasNumber(item?.probability) ? item.probability : null;
+
+  if (status === 'danger' && prob !== null && prob >= 75) {
+    return { level: 'critical', label: isBn ? 'সর্বোচ্চ সতর্কতা (Critical)' : 'Critical' };
+  }
+  if (status === 'danger') {
+    return { level: 'high', label: isBn ? 'উচ্চ ঝুঁকি (High)' : 'High' };
+  }
+  if (status === 'warning' || status === 'medium') {
+    return { level: 'moderate', label: isBn ? 'মাঝারি ঝুঁকি (Moderate)' : 'Moderate' };
+  }
+  return { level: 'low', label: isBn ? 'নিম্ন ঝুঁকি (Low)' : 'Low' };
+}
+
+export default function AdvisoryPanel({
+  language = 'bn',
+  diagnosis,
+  gpsLocation,
+  onOpenGpsModal,
+  setActiveTab
 }) {
+  const isBn = language === 'bn';
   const [weatherData, setWeatherData] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const DEFAULT_AGRO_HUB = {
+  const formatNum = useCallback(
+    (v) => (isBn ? toBnDigits(v) : String(v)),
+    [isBn]
+  );
+
+  const defaultHub = useMemo(() => ({
     lat: 24.8465,
     lon: 89.3777,
-    areaName: language === 'bn' ? 'বগুড়া কৃষি জোন (ডিফল্ট)' : 'Bogura Agro Hub (Default)'
-  };
+    areaName: isBn ? 'বগুড়া কৃষি জোন (ডিফল্ট কেন্দ্র)' : 'Bogura Agro Hub (Default)'
+  }), [isBn]);
 
-  const activeGps = (gpsLocation?.lat && gpsLocation?.lon) ? gpsLocation : DEFAULT_AGRO_HUB;
+  const hasSavedLocation = Boolean(gpsLocation?.lat && gpsLocation?.lon);
+  const activeCoords = hasSavedLocation ? gpsLocation : defaultHub;
 
-  const loadWeather = async () => {
+  const loadWeather = useCallback(() => {
     setIsLoading(true);
     setFetchError(null);
-    try {
-      const lat = activeGps.lat;
-      const lon = activeGps.lon;
-      const data = await fetchWeatherAdvisory('GPS', language, lat, lon);
-      setWeatherData(data);
-    } catch (err) {
-      console.error('Failed to load weather advisory:', err);
-      setFetchError(language === 'bn' ? 'আবহাওয়া তথ্য লোড করতে সমস্যা হয়েছে।' : 'Failed to load weather data.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    setReloadTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    loadWeather();
-  }, [gpsLocation, language]);
+    let active = true;
+    const runFetch = async () => {
+      try {
+        const data = await fetchWeatherAdvisory('GPS', language, activeCoords.lat, activeCoords.lon);
+        if (!active) return;
+        if (!data || typeof data !== 'object') {
+          throw new Error('Empty weather response');
+        }
+        setWeatherData(data);
+        setFetchError(null);
+      } catch (err) {
+        if (!active) return;
+        console.error('Failed to load weather advisory:', err);
+        setFetchError(
+          isBn
+            ? 'আবহাওয়ার লাইভ তথ্য সংগ্রহ করা যায়নি। নেটওয়ার্ক সংযোগ দেখে পুনরায় চেষ্টা করুন।'
+            : 'Could not retrieve weather updates from the server. Please check your connection and retry.'
+        );
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
 
-  const locationDisplay = (() => {
-    const raw = gpsLocation?.areaName || weatherData?.city;
-    if (raw && !raw.includes('জিপিএস') && !raw.includes('GPS') && !raw.includes('°')) {
-      return raw;
-    }
-    if (gpsLocation?.district && !gpsLocation.district.includes('°')) {
-      return language === 'bn' ? `${gpsLocation.district} অঞ্চল` : `${gpsLocation.district} Hub`;
-    }
-    const lat = gpsLocation?.lat || weatherData?.lat || activeGps.lat;
-    const lon = gpsLocation?.lon || weatherData?.lon || activeGps.lon;
-    if (lat && lon) {
-      const nearest = findNearestDistrict(lat, lon);
-      return language === 'bn' ? `${nearest.nameBn} অঞ্চল` : `${nearest.nameEn} Hub`;
-    }
-    return activeGps.areaName;
-  })();
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setIsLoading(true);
+      setFetchError(null);
+      runFetch();
+    });
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'safe':
-      case 'favorable':
-        return {
-          levelKey: 'safe',
-          level: 1,
-          levelText: language === 'bn' ? 'অনুকূল' : 'Optimal',
-          label: language === 'bn' ? 'অনুকূল ও নিরাপদ' : 'Favorable / Safe',
-          icon: CheckCircle
-        };
-      case 'warning':
-      case 'caution':
-      case 'irrigate':
-      case 'medium':
-        return {
-          levelKey: 'warning',
-          level: 2,
-          levelText: language === 'bn' ? 'সতর্কতা' : 'Caution',
-          label: language === 'bn' ? 'সতর্কতা প্রয়োজন' : 'Caution Advised',
-          icon: AlertTriangle
-        };
-      case 'danger':
-      case 'pause':
-      case 'high':
-        return {
-          levelKey: 'danger',
-          level: 3,
-          levelText: language === 'bn' ? 'উচ্চ ঝুঁকি' : 'High Risk',
-          label: language === 'bn' ? 'উচ্চ ঝুঁকি / স্থগিত রাখুন' : 'High Risk / Hold Off',
-          icon: ShieldAlert
-        };
-      default:
-        return {
-          levelKey: 'safe',
-          level: 1,
-          levelText: language === 'bn' ? 'স্বাভাবিক' : 'Normal',
-          label: language === 'bn' ? 'স্বাভাবিক' : 'Normal',
-          icon: CheckCircle
-        };
+    return () => {
+      active = false;
+    };
+  }, [activeCoords.lat, activeCoords.lon, language, isBn, reloadTick]);
+
+  // Language-consistent location display via shared helper (identical to Navbar)
+  const locationDisplay = useMemo(() => formatLocationDisplay(
+    hasSavedLocation ? gpsLocation : null,
+    language,
+    {
+      weatherData,
+      fallbackBn: 'বগুড়া কৃষি জোন (ডিফল্ট কেন্দ্র)',
+      fallbackEn: 'Bogura Agro Hub (Default)'
     }
-  };
+  ), [hasSavedLocation, gpsLocation, language, weatherData]);
+
+  const hourlyList = useMemo(
+    () => (Array.isArray(weatherData?.hourlyForecast) ? weatherData.hourlyForecast : []),
+    [weatherData]
+  );
+  const dailyList = useMemo(
+    () => (Array.isArray(weatherData?.dailyForecast) ? weatherData.dailyForecast : []),
+    [weatherData]
+  );
+
+  const nextRainProb = useMemo(() => {
+    if (hourlyList.length > 0 && hasNumber(hourlyList[0].rainProb)) {
+      return hourlyList[0].rainProb;
+    }
+    if (dailyList.length > 0 && hasNumber(dailyList[0].rainProb)) {
+      return dailyList[0].rainProb;
+    }
+    return null;
+  }, [hourlyList, dailyList]);
+
+  const next48hPrecipSum = useMemo(() => {
+    const sums = dailyList.slice(0, 2).map((d) => Number(d.precipMm)).filter((n) => !Number.isNaN(n));
+    if (sums.length === 0) return null;
+    return Math.round(sums.reduce((a, b) => a + b, 0) * 10) / 10;
+  }, [dailyList]);
+
+  const sprayDecision = useMemo(
+    () => evaluateSprayDecision(weatherData, language),
+    [weatherData, language]
+  );
+
+  // Build real, condition-relevant agricultural recommendations (no hardcoded dummy labels)
+  const agronomicRecommendations = useMemo(() => {
+    if (!weatherData) return [];
+    const recs = [];
+    const wind = hasNumber(weatherData.windSpeed) ? weatherData.windSpeed : null;
+    const hum = hasNumber(weatherData.humidity) ? weatherData.humidity : null;
+    const temp = hasNumber(weatherData.temperature) ? weatherData.temperature : null;
+
+    // 1. Harvest & Crop Care / Moisture Management (from real backend harvestDrying advisory)
+    if (weatherData.advisories?.harvestDrying) {
+      const hrv = weatherData.advisories.harvestDrying;
+      const isFavorable = hrv.status === 'favorable' || hrv.status === 'safe';
+      recs.push({
+        id: 'harvest',
+        category: isBn ? 'ফসল কর্তন ও পরিচর্যা' : 'Harvesting & Crop Handling',
+        status: isFavorable ? 'safe' : 'warning',
+        statusLabel: isFavorable
+          ? (isBn ? 'অনুকূল' : 'Favorable')
+          : (isBn ? 'সতর্কতা' : 'Protect Grain'),
+        condition: weatherData.condition || (isBn ? 'বর্তমান আকাশ অবস্থা' : 'Current sky condition'),
+        action: hrv.desc,
+        reason: dailyList[0]
+          ? (isBn
+            ? `আজ সর্বোচ্চ তাপমাত্রা ${formatNum(dailyList[0].maxTemp)}°C ও বৃষ্টির সম্ভাবনা ${formatNum(dailyList[0].rainProb)}%।`
+            : `Today's forecast shows high ${dailyList[0].maxTemp}°C with ${dailyList[0].rainProb}% rain probability.`)
+          : hrv.title,
+        timeframe: dailyList[0]?.day || (isBn ? 'আজকের দিন' : 'Today'),
+        icon: Sun
+      });
+    }
+
+    // 2. Fungal & Moisture-Driven Disease Watch (strictly reflecting actual backend status)
+    if (weatherData.advisories?.diseaseRisk) {
+      const dis = weatherData.advisories.diseaseRisk;
+      const riskLevel = dis.status === 'high' ? 'danger' : (dis.status === 'medium' ? 'warning' : 'safe');
+      const statusText = dis.status === 'high'
+        ? (isBn ? 'ঝুঁকি বেশি' : 'Elevated Risk')
+        : dis.status === 'medium'
+          ? (isBn ? 'মাঝারি সতর্কতা' : 'Moderate Watch')
+          : (isBn ? 'স্বাভাবিক' : 'Low Risk');
+
+      recs.push({
+        id: 'diseaseRisk',
+        category: isBn ? 'ফসলের আর্দ্রতা ও রোগ পর্যবেক্ষণ' : 'Humidity & Disease Watch',
+        status: riskLevel,
+        statusLabel: statusText,
+        condition: (hum !== null && temp !== null)
+          ? (isBn ? `আর্দ্রতা ${formatNum(hum)}% • তাপমাত্রা ${formatNum(temp)}°C` : `RH ${hum}% • Temp ${temp}°C`)
+          : (isBn ? 'আর্দ্রতা ও তাপমাত্রাভিত্তিক সূচক' : 'Humidity & temperature signal'),
+        action: dis.desc,
+        reason: dis.status === 'high'
+          ? (isBn
+            ? 'আর্দ্রতা ৮০% বা তার বেশি ও উষ্ণ তাপমাত্রা ছত্রাক রোগ ছড়ানোর অনুকূল পরিবেশ তৈরি করে।'
+            : 'High relative humidity with warm temperature creates favorable conditions for fungal spores.')
+          : (isBn
+            ? 'বর্তমান তাপমাত্রা ও আর্দ্রতা অনুযায়ী মাঠ পর্যায়ের রোগ ছড়ানোর প্রবণতা পরিমাপ করা হয়েছে।'
+            : 'Assessed directly from current field temperature and relative humidity.'),
+        timeframe: isBn ? 'আগামী ২৪ ঘণ্টা' : 'Next 24 hours',
+        icon: ShieldAlert
+      });
+    }
+
+    // 3. Rain Preparedness or High Wind Precaution (only surfaced when forecast/wind signals warrant it)
+    const peak24hRain = hourlyList.length > 0
+      ? Math.max(...hourlyList.map((h) => Number(h.rainProb) || 0))
+      : nextRainProb;
+    if ((peak24hRain !== null && peak24hRain >= 35) || (wind !== null && wind > 15)) {
+      const isWindy = wind !== null && wind > 15;
+      recs.push({
+        id: 'weatherWatch',
+        category: isWindy
+          ? (isBn ? 'দমকা বাতাস ও বালাইনাশক সতর্কতা' : 'Wind & Field Precaution')
+          : (isBn ? 'বৃষ্টির প্রস্তুতি ও পানি নিষ্কাশন' : 'Rainfall Preparedness'),
+        status: (peak24hRain >= 60 || (wind !== null && wind >= 25)) ? 'danger' : 'warning',
+        statusLabel: (peak24hRain >= 60 || (wind !== null && wind >= 25))
+          ? (isBn ? 'উচ্চ সতর্কতা' : 'High Alert')
+          : (isBn ? 'নজর রাখুন' : 'Monitor'),
+        condition: isWindy
+          ? (isBn ? `বাতাসের গতি ${formatNum(wind)} কিমি/ঘণ্টা` : `Wind ${wind} km/h`)
+          : (isBn ? `আগামী ২৪ ঘণ্টায় বৃষ্টির সর্বোচ্চ সম্ভাবনা ${formatNum(peak24hRain)}%` : `Peak 24h rain chance ${peak24hRain}%`),
+        action: isWindy
+          ? (isBn
+            ? 'সবজির মাচা ও কলা বাগানের খুঁটি পরীক্ষা করুন; বাতাস না কমা পর্যন্ত স্প্রে বন্ধ রাখুন।'
+            : 'Check trellises and plant stakes; delay foliar spraying until winds calm down.')
+          : (isBn
+            ? 'জমির অতিরিক্ত পানি বের হওয়ার নালা পরিষ্কার রাখুন এবং ফসলের স্তূপ ঢেকে রাখুন।'
+            : 'Keep field drainage channels clear and cover any harvested produce.'),
+        reason: weatherData.rainForecast || (isBn ? 'আবহাওয়া পূর্বাভাস সংকেতের ওপর ভিত্তি করে' : 'Based on near-term forecast'),
+        timeframe: isBn ? 'আগামী ৬–২৪ ঘণ্টা' : 'Next 6–24 hours',
+        icon: CloudRain
+      });
+    }
+
+    return recs;
+  }, [weatherData, dailyList, hourlyList, nextRainProb, formatNum, isBn]);
+
+  const irrigationInsight = useMemo(() => {
+    const irr = weatherData?.advisories?.irrigation;
+    if (!weatherData || !irr) return null;
+
+    const statusMap = {
+      pause: {
+        tone: 'warning',
+        label: isBn ? 'সেচ স্থগিত (বৃষ্টির সম্ভাবনা)' : 'Pause Irrigation (Rain Expected)'
+      },
+      irrigate: {
+        tone: 'caution',
+        label: isBn ? 'পরিমিত সেচ প্রয়োজন' : 'Moderate Irrigation Advised'
+      },
+      normal: {
+        tone: 'safe',
+        label: isBn ? 'স্বাভাবিক পর্যবেক্ষণ' : 'Routine Field Check'
+      }
+    };
+    const meta = statusMap[irr.status] || statusMap.normal;
+
+    const reasonText = next48hPrecipSum !== null
+      ? (isBn
+        ? `আগামী ৪৮ ঘণ্টায় আনুমানিক ${formatNum(next48hPrecipSum)} মিমি বৃষ্টিপাত এবং বর্তমান ${formatNum(weatherData.temperature)}°C তাপমাত্রা ও ${formatNum(weatherData.humidity)}% আর্দ্রতার ভিত্তিতে এই অনুমান করা হয়েছে।`
+        : `Estimated from a 48h forecast precipitation sum of ${next48hPrecipSum} mm, current ${weatherData.temperature}°C temperature, and ${weatherData.humidity}% humidity.`)
+      : (isBn
+        ? 'বর্তমান তাপমাত্রা ও আর্দ্রতা সূচকের ভিত্তিতে এই আবহাওয়াভিত্তিক পরামর্শ দেওয়া হয়েছে।'
+        : 'Derived from current weather temperature and humidity data.');
+
+    return {
+      tone: meta.tone,
+      statusLabel: meta.label,
+      action: irr.desc,
+      reason: reasonText
+    };
+  }, [weatherData, next48hPrecipSum, formatNum, isBn]);
+
+  const disasterItems = useMemo(() => {
+    if (!weatherData?.disasterRisk) return [];
+    const specs = [
+      {
+        key: 'flood',
+        icon: Waves,
+        affectedBn: 'বোরো/আমন ধান কাটা, নিচু জমির সবজি ও পানি নিষ্কাশন কার্যক্রম',
+        affectedEn: 'Lowland rice harvesting, drainage, and root vegetable plots'
+      },
+      {
+        key: 'drought',
+        icon: Sun,
+        affectedBn: 'চারা রোপণ, ফল ধারণ, সবজি ক্ষেত ও সেচ সময়সূচি',
+        affectedEn: 'Seedling establishment, flowering stage, and irrigation frequency'
+      },
+      {
+        key: 'cyclone',
+        icon: Wind,
+        affectedBn: 'বালাইনাশক স্প্রে, কলা/ফল বাগান, সবজির মাচা ও কাটা ফসল সংরক্ষণ',
+        affectedEn: 'Foliar spraying, tall crops, vegetable trellises, and grain drying'
+      }
+    ];
+
+    return specs
+      .filter((s) => weatherData.disasterRisk[s.key])
+      .map((s) => {
+        const raw = weatherData.disasterRisk[s.key];
+        const sev = getDisasterSeverityMeta(raw, language);
+        return {
+          ...s,
+          raw,
+          severity: sev,
+          affected: isBn ? s.affectedBn : s.affectedEn
+        };
+      });
+  }, [weatherData, language, isBn]);
+
+  const hasPartialForecast = Boolean(weatherData && (hourlyList.length === 0 || dailyList.length === 0));
 
   return (
     <div className="card task-card weather-panel-container animate-fade-in">
-      {/* Top Header with GPS Calibrate and Refresh */}
-      <div className="weather-panel-header">
+      {/* Page Header & Coherent Location Control */}
+      <header className="weather-panel-header">
         <div className="header-title-block">
-          <h2>
-            {language === 'bn' 
-              ? 'মাঠের কৃষি আবহাওয়া ও পূর্বাভাস' 
-              : 'Field Agro Weather & Advisory'}
-          </h2>
+          <h2>{isBn ? 'মাঠের কৃষি আবহাওয়া ও পূর্বাভাস' : 'Field Agro Weather & Forecast'}</h2>
           <p className="header-desc">
-            {language === 'bn' 
-              ? 'আপনার ফসলের মাঠের তাৎক্ষণিক আবহাওয়া ও সঠিক কৃষি পরামর্শ' 
-              : 'Real-time field weather forecasts and crop care advisory'}
+            {isBn
+              ? 'মাঠের বর্তমান আবহাওয়া, স্প্রে উপযোগিতা যাচাই এবং পূর্বাভাসভিত্তিক কৃষি সিদ্ধান্ত সহায়তা'
+              : 'Weather-calibrated agricultural spray decisions, irrigation estimates, and local forecasts'}
           </p>
         </div>
 
         <div className="header-actions-block">
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="location-selector-btn"
             onClick={onOpenGpsModal}
-            title={language === 'bn' ? 'বর্তমান অবস্থান পরিবর্তন করুন' : 'Change Location'}
+            title={isBn ? 'জেলা বা জিপিএস অবস্থান পরিবর্তন করুন' : 'Change GPS or manual agricultural hub'}
           >
-            <Navigation size={16} className="text-emerald" />
+            <Navigation size={15} aria-hidden="true" />
             <span className="location-btn-text">{locationDisplay}</span>
             <span className="location-change-tag">
-              {gpsLocation ? (language === 'bn' ? 'জিপিএস পরিবর্তন' : 'GPS') : (language === 'bn' ? 'জিপিএস চালু করুন' : 'Enable GPS')}
+              {isBn ? 'পরিবর্তন' : 'Change'}
             </span>
           </button>
 
-          {gpsLocation && (
-            <button 
-              type="button" 
-              className="refresh-btn" 
-              onClick={loadWeather} 
-              disabled={isLoading}
-              title={language === 'bn' ? 'রিফ্রেশ করুন' : 'Refresh Weather'}
-            >
-              <RefreshCw size={16} className={isLoading ? 'spin' : ''} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="refresh-btn"
+            onClick={loadWeather}
+            disabled={isLoading}
+            aria-label={isBn ? 'আবহাওয়া তথ্য রিফ্রেশ করুন' : 'Refresh weather data'}
+            title={isBn ? 'রিফ্রেশ করুন' : 'Refresh Weather'}
+          >
+            <RefreshCw size={16} className={isLoading ? 'spin' : ''} aria-hidden="true" />
+          </button>
         </div>
+      </header>
+
+      {/* Coherent Location Banner (No contradictory dual GPS-gate + dashboard stacking) */}
+      <div className="weather-location-bar" role="status">
+        <div className="weather-location-meta">
+          <MapPin size={16} className="text-emerald" aria-hidden="true" />
+          <span>
+            {hasSavedLocation
+              ? (isBn ? `নির্বাচিত এলাকার আবহাওয়া: ${locationDisplay}` : `Showing forecast for: ${locationDisplay}`)
+              : (isBn
+                ? 'ডিফল্ট কেন্দ্র (বগুড়া কৃষি জোন) দেখানো হচ্ছে — আপনার এলাকার সঠিক তথ্যের জন্য জেলা বেছে নিন বা জিপিএস ব্যবহার করুন (ঐচ্ছিক)।'
+                : 'Showing Bogura Agro Hub (default) — pick your district or enable GPS (optional) for local conditions.')}
+          </span>
+        </div>
+        {!hasSavedLocation && onOpenGpsModal && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={onOpenGpsModal}
+          >
+            {isBn ? 'এলাকা / জিপিএস ঠিক করুন' : 'Set District / GPS'}
+          </button>
+        )}
       </div>
 
       {/* Disease early warning for the field, from the forecast */}
-      {gpsLocation && <DiseaseAlert language={language} gpsLocation={gpsLocation} />}
+      {hasSavedLocation && <DiseaseAlert language={language} gpsLocation={gpsLocation} />}
 
-      {/* When GPS is not enabled: Show clear, friendly GPS gate card */}
-      {!gpsLocation && (
-        <div className="weather-gps-gate-card mt-4 animate-scale-up">
-          <div className="gate-icon-circle animate-pulse">
-            <Navigation size={36} />
-          </div>
-          <h3>
-            {language === 'bn' 
-              ? 'আবহাওয়া ও পূর্বাভাস পেতে জিপিএস চালু করুন' 
-              : 'Turn on GPS to view field weather updates'}
-          </h3>
-          <p>
-            {language === 'bn' 
-              ? 'আপনার ফসলের মাঠের সঠিক তাপমাত্রা, বৃষ্টিপাতের সম্ভাবনা ও জরুরি স্প্রে পরামর্শ জানতে ডিভাইসের জিপিএস চালু করুন।' 
-              : 'To view accurate field temperature, rainfall forecasts, and safe spraying advisory, please enable your device GPS.'}
-          </p>
-
-          <button 
-            type="button" 
-            className="btn-gps-primary gate-cta-btn" 
-            onClick={onOpenGpsModal}
-          >
-            <Navigation size={18} />
-            <span>{language === 'bn' ? 'জিপিএস চালু করুন' : 'Enable GPS'}</span>
-          </button>
-
-          <div className="gate-features-grid mt-4">
-            <div className="gate-feature-item">
-              <CloudRain size={18} className="text-blue" />
-              <span>{language === 'bn' ? 'মাঠের বৃষ্টিপাত পূর্বাভাস' : 'Field-level rain forecast'}</span>
-            </div>
-            <div className="gate-feature-item">
-              <FlaskConical size={18} className="text-emerald" />
-              <span>{language === 'bn' ? 'বালাইনাশক স্প্রে করার নিরাপদ সময়' : 'Safe spraying window'}</span>
-            </div>
-            <div className="gate-feature-item">
-              <Waves size={18} className="text-cyan" />
-              <span>{language === 'bn' ? 'মাটিতে সেচ প্রয়োগের পরামর্শ' : 'Soil irrigation advisory'}</span>
-            </div>
-            <div className="gate-feature-item">
-              <Sun size={18} className="text-amber" />
-              <span>{language === 'bn' ? 'ফসল কর্তন ও রোদে শুকানোর সুবিধা' : 'Harvesting & drying window'}</span>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Initial Loading State (Includes Cold-Start Context) */}
       {isLoading && !weatherData && (
-        <div className="weather-loading-skeleton mt-3">
-          <div className="skeleton-loader-text">
-            <RefreshCw size={24} className="spin text-emerald" />
-            <span>{language === 'bn' ? 'আবহাওয়া তথ্য লোড হচ্ছে...' : 'Loading weather data...'}</span>
+        <div className="weather-loading-skeleton mt-4" role="status" aria-live="polite">
+          <RefreshCw size={22} className="spin text-emerald" aria-hidden="true" />
+          <div>
+            <strong>{isBn ? 'মাঠের আবহাওয়ার তথ্য আনা হচ্ছে...' : 'Fetching field weather data...'}</strong>
+            <p className="weather-loading-sub">
+              {isBn
+                ? 'সার্ভার চালু হতে প্রথমবার কয়েক সেকেন্ড সময় লাগতে পারে।'
+                : 'Initial connection or server wakeup may take a few seconds.'}
+            </p>
           </div>
         </div>
       )}
 
-      {fetchError && !weatherData && (
-        <div className="alert-strip warning mt-3">
-          <AlertTriangle size={18} />
-          <span>{fetchError}</span>
-          <button type="button" className="btn-retry" onClick={loadWeather}>
-            {language === 'bn' ? 'পুনরায় চেষ্টা করুন' : 'Retry'}
+      {/* Refreshing Strip When Previous Data Is Already Visible */}
+      {isLoading && weatherData && (
+        <div className="weather-refresh-strip" role="status" aria-live="polite">
+          <RefreshCw size={15} className="spin" aria-hidden="true" />
+          <span>
+            {isBn ? `${locationDisplay}-এর সর্বশেষ আবহাওয়া হালনাগাদ হচ্ছে...` : `Updating weather for ${locationDisplay}...`}
+          </span>
+        </div>
+      )}
+
+      {/* API Error Panel (Non-Blocking With Retry) */}
+      {fetchError && (
+        <div className="scanner-error-panel mt-3" role="alert">
+          <div className="scanner-error-body">
+            <AlertTriangle size={20} className="text-danger flex-shrink-0" aria-hidden="true" />
+            <div>
+              <strong>{isBn ? 'আবহাওয়া তথ্য লোড করা যায়নি' : 'Weather Service Unavailable'}</strong>
+              <p>{fetchError}</p>
+            </div>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={loadWeather} disabled={isLoading}>
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>{isBn ? 'পুনরায় চেষ্টা করুন' : 'Retry'}</span>
           </button>
         </div>
       )}
 
       {weatherData && (
-        <>
-          {/* Location Badge */}
-          <div className="microclimate-field-badge mt-3">
-            <div className="badge-left">
-              <MapPin size={16} className="text-emerald" />
-              <span className="badge-title">
-                {language === 'bn' ? 'বর্তমান অবস্থান:' : 'Current Location:'}
-              </span>
-              <strong className="badge-coords">
-                {locationDisplay}
-              </strong>
-            </div>
-            <span className="badge-subtext">
-              {language === 'bn' 
-                ? 'আপনার এলাকার তাৎক্ষণিক আবহাওয়ার সরাসরি আপডেট' 
-                : 'Direct real-time weather updates for your area'}
-            </span>
-          </div>
+        <div className="weather-sections-stack">
 
-          {/* Main Weather Hero Card */}
-          <div className="weather-hero-card mt-2">
+          {/* 1. Primary Weather Overview (Hierarchy: Temp & Condition First, Supporting Metrics Balanced) */}
+          <section
+            className="weather-hero-card"
+            aria-label={isBn ? 'বর্তমান আবহাওয়া সংক্ষিপ্তসার' : 'Current Weather Overview'}
+          >
             <div className="hero-left">
-              <div className="weather-icon-large">
+              <div className="weather-icon-large" aria-hidden="true">
                 <span className="emoji-icon">{weatherData.conditionIcon || '⛅'}</span>
               </div>
               <div className="weather-main-details">
                 <div className="temp-row">
-                  <span className="current-temp">{weatherData.temperature}°C</span>
-                  <span className="feels-like">
-                    {language === 'bn' 
-                      ? `অনুভূত হচ্ছে: ${weatherData.feelsLike}°C` 
-                      : `Feels like: ${weatherData.feelsLike}°C`}
+                  <span className="current-temp">
+                    {hasNumber(weatherData.temperature)
+                      ? `${formatNum(weatherData.temperature)}°C`
+                      : (isBn ? 'তথ্য নেই' : 'N/A')}
                   </span>
+                  {hasNumber(weatherData.feelsLike) && (
+                    <span className="feels-like">
+                      {isBn
+                        ? `অনুভূত তাপমাত্রা: ${formatNum(weatherData.feelsLike)}°C`
+                        : `Feels like ${weatherData.feelsLike}°C`}
+                    </span>
+                  )}
                 </div>
-                <h4 className="weather-condition-title">{weatherData.condition}</h4>
-                <p className="weather-rain-forecast">
-                  <CloudRain size={15} />
-                  <span>{weatherData.rainForecast}</span>
-                </p>
+                <h4 className="weather-condition-title">
+                  {weatherData.condition || (isBn ? 'আবহাওয়ার অবস্থা পাওয়া যায়নি' : 'Condition unavailable')}
+                </h4>
+                {weatherData.rainForecast && (
+                  <p className="weather-rain-forecast">
+                    <CloudRain size={15} aria-hidden="true" />
+                    <span>{weatherData.rainForecast}</span>
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="hero-right-stats">
               <div className="stat-box">
-                <div className="stat-label">
-                  <Droplets size={16} className="text-blue" />
-                  <span>{language === 'bn' ? 'আর্দ্রতা' : 'Humidity'}</span>
-                </div>
-                <strong className="stat-value">{weatherData.humidity}%</strong>
-                <span className="stat-sub">{weatherData.humidity >= 80 ? (language === 'bn' ? 'উচ্চ' : 'High') : (language === 'bn' ? 'স্বাভাবিক' : 'Normal')}</span>
+                <span className="stat-label">
+                  <Droplets size={14} aria-hidden="true" />
+                  <span>{isBn ? 'আর্দ্রতা' : 'Humidity'}</span>
+                </span>
+                <strong className="stat-value">
+                  {hasNumber(weatherData.humidity) ? `${formatNum(weatherData.humidity)}%` : (isBn ? 'নেই' : 'N/A')}
+                </strong>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">
-                  <Wind size={16} className="text-teal" />
-                  <span>{language === 'bn' ? 'বাতাসের গতি' : 'Wind Speed'}</span>
-                </div>
-                <strong className="stat-value">{weatherData.windSpeed} <small>{language === 'bn' ? 'কিমি/ঘণ্টা' : 'km/h'}</small></strong>
-                <span className="stat-sub">{weatherData.windSpeed > 15 ? (language === 'bn' ? 'দমকা' : 'Gusty') : (language === 'bn' ? 'শান্ত' : 'Calm')}</span>
+                <span className="stat-label">
+                  <Wind size={14} aria-hidden="true" />
+                  <span>{isBn ? 'বাতাসের গতি' : 'Wind'}</span>
+                </span>
+                <strong className="stat-value">
+                  {hasNumber(weatherData.windSpeed)
+                    ? `${formatNum(weatherData.windSpeed)} ${isBn ? 'কিমি/ঘণ্টা' : 'km/h'}`
+                    : (isBn ? 'নেই' : 'N/A')}
+                </strong>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">
-                  <Clock size={16} className="text-purple" />
-                  <span>{language === 'bn' ? 'আপডেট সময়' : 'Updated'}</span>
-                </div>
-                <strong className="stat-value">{weatherData.updatedAt || (language === 'bn' ? 'এখন' : 'Just now')}</strong>
-                <span className="stat-sub">{language === 'bn' ? 'লাইভ ডাটা' : 'Live Data'}</span>
+                <span className="stat-label">
+                  <CloudRain size={14} aria-hidden="true" />
+                  <span>{isBn ? 'বৃষ্টির সম্ভাবনা' : 'Rain Prob.'}</span>
+                </span>
+                <strong className="stat-value">
+                  {nextRainProb !== null ? `${formatNum(nextRainProb)}%` : (isBn ? 'পাওয়া যায়নি' : 'Unavailable')}
+                </strong>
+              </div>
+
+              <div className="stat-box">
+                <span className="stat-label">
+                  <Clock size={14} aria-hidden="true" />
+                  <span>{isBn ? 'আপডেট সময়' : 'Updated'}</span>
+                </span>
+                <strong className="stat-value">
+                  {weatherData.updatedAt || (isBn ? 'পাওয়া যায়নি' : 'Unavailable')}
+                </strong>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* 4 Agricultural Intelligence Advisories */}
-          <div className="agro-advisories-section mt-4">
-            <div className="section-header-advisory mb-3">
-              <h3 className="section-title">
-                <Leaf size={20} className="text-emerald" />
-                <span>{language === 'bn' ? 'জরুরি মাঠ পর্যায়ের কৃষি নির্দেশনা' : 'Critical Field Agronomic Advisories'}</span>
-              </h3>
-              <span className="section-advisory-count">
-                {language === 'bn' ? '৪টি গুরুত্বপূর্ণ সূচক' : '4 Critical Indicators'}
+          {/* 2. Central Priority Feature: Agricultural Spray Decision */}
+          <section
+            className={`spray-decision-card verdict-${sprayDecision.verdict}`}
+            aria-labelledby="spray-verdict-heading"
+          >
+            <div className="spray-decision-top">
+              <div className="spray-decision-title-wrap">
+                <span className="spray-decision-kicker">
+                  <FlaskConical size={15} aria-hidden="true" />
+                  <span>{isBn ? 'প্রধান সিদ্ধান্ত সহায়তা: বালাইনাশক স্প্রে পরামর্শ' : 'Primary Decision Support: Spray Advisory'}</span>
+                </span>
+                <h3 id="spray-verdict-heading" className="spray-decision-heading">
+                  {sprayDecision.title}
+                </h3>
+              </div>
+
+              <span className={`spray-verdict-pill verdict-${sprayDecision.verdict}`}>
+                {sprayDecision.verdict === 'suitable' && <CheckCircle2 size={15} aria-hidden="true" />}
+                {sprayDecision.verdict === 'caution' && <AlertTriangle size={15} aria-hidden="true" />}
+                {sprayDecision.verdict === 'avoid' && <ShieldAlert size={15} aria-hidden="true" />}
+                {sprayDecision.verdict === 'insufficient' && <HelpCircle size={15} aria-hidden="true" />}
+                <span>{sprayDecision.badgeLabel}</span>
               </span>
             </div>
 
-            <div className="agro-cards-stack">
-              {/* 1. Spray Safety Advisory */}
-              {weatherData.advisories?.spray && (() => {
-                const spray = weatherData.advisories.spray;
-                const badge = getStatusBadge(spray.status);
-                const BadgeIcon = badge.icon;
-                return (
-                  <div key="spray" className={`advisory-card-premium status-${badge.levelKey}`}>
-                    <div className="advisory-card-body">
-                      <div className={`advisory-icon-squircle theme-spray status-${badge.levelKey}`}>
-                        <FlaskConical size={22} />
-                      </div>
-                      <div className="advisory-content-wrap">
-                        <div className="advisory-header-row">
-                          <div className="advisory-title-box">
-                            <span className="advisory-category-label">
-                              {language === 'bn' ? 'কীটনাশক ও স্প্রে ব্যবস্থাপনা' : 'Crop Protection & Spraying'}
-                            </span>
-                            <h4 className="advisory-title">{spray.title}</h4>
-                          </div>
+            <p className="spray-decision-reason">{sprayDecision.reason}</p>
+            <p className="spray-decision-guidance">
+              <strong>{isBn ? 'করণীয়: ' : 'Action: '}</strong>
+              <span>{sprayDecision.guidance}</span>
+            </p>
 
-                          <div className="status-indicator-cluster">
-                            <div 
-                              className={`status-micro-meter level-${badge.levelKey}`} 
-                              title={`${language === 'bn' ? 'ঝুঁকি মাত্রা' : 'Risk Level'}: ${badge.levelText}`}
-                            >
-                              <span className={`meter-bar bar-1 ${badge.level >= 1 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-2 ${badge.level >= 2 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-3 ${badge.level >= 3 ? 'filled' : ''}`} />
-                            </div>
-
-                            <span className={`status-pill-studio status-${badge.levelKey}`}>
-                              <span className="status-beacon">
-                                <span className="beacon-ping" />
-                                <span className="beacon-core" />
-                              </span>
-                              <BadgeIcon size={14} className="status-badge-icon" />
-                              <span className="status-badge-label">{badge.label}</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="advisory-desc-premium">{spray.desc}</p>
-
-                        <div className="advisory-metrics-row">
-                          <span className="metric-chip">
-                            <Wind size={14} className="metric-icon-wind" />
-                            <span className="metric-label">{language === 'bn' ? 'বাতাস:' : 'Wind:'}</span>
-                            <strong className="metric-val">{weatherData.windSpeed} {language === 'bn' ? 'কিমি/ঘণ্টা' : 'km/h'}</strong>
-                          </span>
-                          <span className="metric-chip">
-                            <CloudRain size={14} className="metric-icon-rain" />
-                            <span className="metric-label">{language === 'bn' ? 'বৃষ্টির ঝুঁকি:' : 'Rain Risk:'}</span>
-                            <strong className="metric-val">
-                              {weatherData.rainInHours > 0 && weatherData.rainInHours <= 6 
-                                ? (language === 'bn' ? `${weatherData.rainInHours} ঘণ্টার মধ্যে` : `In ${weatherData.rainInHours} hrs`)
-                                : (language === 'bn' ? 'নেই' : 'Low')}
-                            </strong>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+            {sprayDecision.factors.length > 0 && (
+              <div className="spray-factors-grid">
+                {sprayDecision.factors.map((f, idx) => (
+                  <div key={idx} className="spray-factor-chip">
+                    <span className="factor-label">{f.label}</span>
+                    <strong className="factor-val">{f.value}</strong>
                   </div>
-                );
-              })()}
+                ))}
+              </div>
+            )}
 
-              {/* 2. Irrigation Advisory */}
-              {weatherData.advisories?.irrigation && (() => {
-                const irr = weatherData.advisories.irrigation;
-                const badge = getStatusBadge(irr.status);
-                const BadgeIcon = badge.icon;
-                return (
-                  <div key="irrigation" className={`advisory-card-premium status-${badge.levelKey}`}>
-                    <div className="advisory-card-body">
-                      <div className={`advisory-icon-squircle theme-irrigation status-${badge.levelKey}`}>
-                        <Droplets size={22} />
-                      </div>
-                      <div className="advisory-content-wrap">
-                        <div className="advisory-header-row">
-                          <div className="advisory-title-box">
-                            <span className="advisory-category-label">
-                              {language === 'bn' ? 'মাটির আর্দ্রতা ও সেচ ব্যবস্থাপনা' : 'Soil Moisture & Irrigation'}
-                            </span>
-                            <h4 className="advisory-title">{irr.title}</h4>
-                          </div>
-
-                          <div className="status-indicator-cluster">
-                            <div 
-                              className={`status-micro-meter level-${badge.levelKey}`} 
-                              title={`${language === 'bn' ? 'ঝুঁকি মাত্রা' : 'Risk Level'}: ${badge.levelText}`}
-                            >
-                              <span className={`meter-bar bar-1 ${badge.level >= 1 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-2 ${badge.level >= 2 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-3 ${badge.level >= 3 ? 'filled' : ''}`} />
-                            </div>
-
-                            <span className={`status-pill-studio status-${badge.levelKey}`}>
-                              <span className="status-beacon">
-                                <span className="beacon-ping" />
-                                <span className="beacon-core" />
-                              </span>
-                              <BadgeIcon size={14} className="status-badge-icon" />
-                              <span className="status-badge-label">{badge.label}</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="advisory-desc-premium">{irr.desc}</p>
-
-                        <div className="advisory-metrics-row">
-                          <span className="metric-chip">
-                            <Droplets size={14} className="metric-icon-moist" />
-                            <span className="metric-label">{language === 'bn' ? 'মাটির আর্দ্রতা:' : 'Moisture:'}</span>
-                            <strong className="metric-val">{language === 'bn' ? 'চাহিদা পর্যবেক্ষণ' : 'Check Demand'}</strong>
-                          </span>
-                          <span className="metric-chip">
-                            <Waves size={14} className="metric-icon-radar" />
-                            <span className="metric-label">{language === 'bn' ? 'বৃষ্টিপাত রাডার:' : 'Rain Radar:'}</span>
-                            <strong className="metric-val">{language === 'bn' ? '৪৮ ঘণ্টা নজরদারি' : '48h Watch'}</strong>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* 3. Harvesting & Drying Advisory */}
-              {weatherData.advisories?.harvestDrying && (() => {
-                const hrv = weatherData.advisories.harvestDrying;
-                const badge = getStatusBadge(hrv.status);
-                const BadgeIcon = badge.icon;
-                return (
-                  <div key="harvest" className={`advisory-card-premium status-${badge.levelKey}`}>
-                    <div className="advisory-card-body">
-                      <div className={`advisory-icon-squircle theme-harvest status-${badge.levelKey}`}>
-                        <Sun size={22} />
-                      </div>
-                      <div className="advisory-content-wrap">
-                        <div className="advisory-header-row">
-                          <div className="advisory-title-box">
-                            <span className="advisory-category-label">
-                              {language === 'bn' ? 'ফসল কর্তন ও মাড়াই সূচী' : 'Harvesting & Post-Harvest'}
-                            </span>
-                            <h4 className="advisory-title">{hrv.title}</h4>
-                          </div>
-
-                          <div className="status-indicator-cluster">
-                            <div 
-                              className={`status-micro-meter level-${badge.levelKey}`} 
-                              title={`${language === 'bn' ? 'ঝুঁকি মাত্রা' : 'Risk Level'}: ${badge.levelText}`}
-                            >
-                              <span className={`meter-bar bar-1 ${badge.level >= 1 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-2 ${badge.level >= 2 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-3 ${badge.level >= 3 ? 'filled' : ''}`} />
-                            </div>
-
-                            <span className={`status-pill-studio status-${badge.levelKey}`}>
-                              <span className="status-beacon">
-                                <span className="beacon-ping" />
-                                <span className="beacon-core" />
-                              </span>
-                              <BadgeIcon size={14} className="status-badge-icon" />
-                              <span className="status-badge-label">{badge.label}</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="advisory-desc-premium">{hrv.desc}</p>
-
-                        <div className="advisory-metrics-row">
-                          <span className="metric-chip">
-                            <Sun size={14} className="metric-icon-sun" />
-                            <span className="metric-label">{language === 'bn' ? 'রোদে শুকানো:' : 'Sun Drying:'}</span>
-                            <strong className="metric-val">{language === 'bn' ? 'সুযোগ ও পরিস্থিতি' : 'Viability'}</strong>
-                          </span>
-                          <span className="metric-chip">
-                            <Leaf size={14} className="metric-icon-leaf" />
-                            <span className="metric-label">{language === 'bn' ? 'মাড়াই ও গুদাম:' : 'Storage:'}</span>
-                            <strong className="metric-val">{language === 'bn' ? 'সুরক্ষিত রাখুন' : 'Keep Protected'}</strong>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* 4. Disease Hazard Index */}
-              {weatherData.advisories?.diseaseRisk && (() => {
-                const dis = weatherData.advisories.diseaseRisk;
-                const badge = getStatusBadge(dis.status);
-                const BadgeIcon = badge.icon;
-                return (
-                  <div key="diseaseRisk" className={`advisory-card-premium status-${badge.levelKey}`}>
-                    <div className="advisory-card-body">
-                      <div className={`advisory-icon-squircle theme-disease status-${badge.levelKey}`}>
-                        <ShieldAlert size={22} />
-                      </div>
-                      <div className="advisory-content-wrap">
-                        <div className="advisory-header-row">
-                          <div className="advisory-title-box">
-                            <span className="advisory-category-label">
-                              {language === 'bn' ? 'ছত্রাক ও রোগবালাই পূর্বাভাস' : 'Fungal & Disease Risk'}
-                            </span>
-                            <h4 className="advisory-title">{dis.title}</h4>
-                          </div>
-
-                          <div className="status-indicator-cluster">
-                            <div 
-                              className={`status-micro-meter level-${badge.levelKey}`} 
-                              title={`${language === 'bn' ? 'ঝুঁকি মাত্রা' : 'Risk Level'}: ${badge.levelText}`}
-                            >
-                              <span className={`meter-bar bar-1 ${badge.level >= 1 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-2 ${badge.level >= 2 ? 'filled' : ''}`} />
-                              <span className={`meter-bar bar-3 ${badge.level >= 3 ? 'filled' : ''}`} />
-                            </div>
-
-                            <span className={`status-pill-studio status-${badge.levelKey}`}>
-                              <span className="status-beacon">
-                                <span className="beacon-ping" />
-                                <span className="beacon-core" />
-                              </span>
-                              <BadgeIcon size={14} className="status-badge-icon" />
-                              <span className="status-badge-label">{badge.levelText}</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="advisory-desc-premium">{dis.desc}</p>
-
-                        <div className="advisory-metrics-row">
-                          <span className="metric-chip">
-                            <Droplets size={14} className="metric-icon-moist" />
-                            <span className="metric-label">{language === 'bn' ? 'আর্দ্রতা:' : 'RH:'}</span>
-                            <strong className="metric-val">{weatherData.humidity}%</strong>
-                          </span>
-                          <span className="metric-chip">
-                            <ShieldAlert size={14} className="metric-icon-spore" />
-                            <span className="metric-label">{language === 'bn' ? 'ছত্রাক বিস্তার:' : 'Fungal Proliferation:'}</span>
-                            <strong className="metric-val">{language === 'bn' ? 'অনুকূল' : 'Favored'}</strong>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
+            <div className="spray-safety-disclaimer">
+              <Info size={15} className="flex-shrink-0" aria-hidden="true" />
+              <span>
+                {isBn
+                  ? 'এখানে ব্যবহৃত বাতাস (> ১৫ কিমি/ঘণ্টা), ৬ ঘণ্টা বৃষ্টির সম্ভাবনা ও তাপমাত্রা (≥ ৩৫°C) সাধারণ কৃষি নির্দেশক—কোনো নির্দিষ্ট বালাইনাশকের নিজস্ব সীমা নয়। এটি শতভাগ স্প্রে নিরাপত্তা নিশ্চিত করে না; প্রয়োগের আগে অনুমোদিত প্যাকেটের লেবেল ও স্থানীয় কৃষি কর্মকর্তার (SAAO) পরামর্শ অনুসরণ করুন।'
+                  : 'Numeric checks above (wind > 15 km/h, rain within 6 hours, temperature >= 35°C) are general advisory indicators only—not product-specific limits. Always verify pesticide label instructions and local agricultural extension guidance.'}
+              </span>
             </div>
-          </div>
+          </section>
 
-          {/* Climate Smart Disaster & Extreme Weather Risk Section (Sadia's Hackathon Track) */}
-          {weatherData.disasterRisk && (
-            <div className="disaster-risk-section mt-4">
-              <div className="section-header-advisory mb-3">
-                <h3 className="section-title">
-                  <ShieldAlert size={20} className="text-emerald" />
-                  <span>{language === 'bn' ? 'জলবায়ু ও দুর্যোগ ঝুঁকি আগাম পূর্বাভাস' : 'Climate & Agro-Disaster Early Warning'}</span>
-                </h3>
-                <span className="section-advisory-count">
-                  {language === 'bn' ? 'বন্যা • খরা • কালবৈশাখী' : 'Flood • Drought • Cyclone'}
+          {/* 3. Connected Crop Disease Diagnosis Context (Only When Arriving With Active Diagnosis) */}
+          {diagnosis && (
+            <section className="diagnosis-treatment-box" aria-labelledby="weather-dx-heading">
+              <div className="diagnosis-box-header">
+                <Leaf size={20} className="text-emerald flex-shrink-0" aria-hidden="true" />
+                <div>
+                  <h4 id="weather-dx-heading">
+                    {diagnosis.isHealthy
+                      ? (isBn
+                        ? `রোগ নির্ণয় প্রেক্ষাপট: ${diagnosis.cropType && diagnosis.cropType !== 'Auto-Detect' ? diagnosis.cropType : 'ফসল'} (রোগের লক্ষণ পাওয়া যায়নি)`
+                        : `Diagnosis Context: ${diagnosis.cropType && diagnosis.cropType !== 'Auto-Detect' ? diagnosis.cropType : 'Crop'} — No disease detected`)
+                      : (() => {
+                        const cleanDxName = cleanDiagnosisName(diagnosis.name);
+                        const hasCrop = diagnosis.cropType && diagnosis.cropType !== 'Auto-Detect';
+                        return isBn
+                          ? `রোগ নির্ণয় প্রেক্ষাপট: ${cleanDxName}${hasCrop ? ` (${diagnosis.cropType})` : ''}`
+                          : `Linked Diagnosis: ${cleanDxName}${hasCrop ? ` (${diagnosis.cropType})` : ''}`;
+                      })()}
+                  </h4>
+                  <p className="subtext">
+                    {diagnosis.isHealthy
+                      ? (isBn ? 'রাসায়নিক স্প্রে প্রয়োজন নেই—আবহাওয়া অনুযায়ী প্রতিরোধমূলক পরিচর্যা বজায় রাখুন।' : 'No pesticide spray required; follow routine preventive field care.')
+                      : sprayDecision.verdict === 'avoid'
+                        ? (isBn
+                          ? 'শনাক্তকৃত রোগের স্প্রে পরামর্শ থাকা সত্ত্বেও বর্তমান বৃষ্টির ঝুঁকির কারণে এই মুহূর্তে স্প্রে স্থগিত রাখুন।'
+                          : 'A foliar treatment is linked to your diagnosis, but current rain conditions require delaying spray until foliage dries.')
+                        : sprayDecision.verdict === 'caution'
+                          ? (isBn
+                            ? 'রোগ প্রতিকারের স্প্রে দেওয়ার আগে বাতাস ও তাপমাত্রার সতর্কতা মেনে শান্ত সময়ে প্রয়োগ করুন।'
+                            : 'Apply treatment from your diagnosis only during calm hours due to current caution factors.')
+                          : (isBn
+                            ? 'শনাক্তকৃত রোগের স্প্রে ও বর্তমান অনুকূল আবহাওয়া অনুযায়ী প্রদত্ত নির্দেশনা নিচে দেখানো হলো।'
+                            : 'Treatment context from your diagnosis alongside today’s favorable spray window.')}
+                  </p>
+                </div>
+              </div>
+
+              {(diagnosis.sprayAdvice || (diagnosis.phiDays > 0 && !diagnosis.isHealthy)) && (
+                <div className="weather-dx-meta">
+                  {diagnosis.sprayAdvice && (
+                    <div className="spray-advice-strip">
+                      <Clock size={16} className="spray-advice-icon" aria-hidden="true" />
+                      <div className="spray-advice-body">
+                        <strong>{isBn ? 'রোগভিত্তিক স্প্রে নির্দেশনা: ' : 'Diagnostic Spray Note: '}</strong>
+                        <span>{diagnosis.sprayAdvice}</span>
+                      </div>
+                    </div>
+                  )}
+                  {diagnosis.phiDays > 0 && !diagnosis.isHealthy && (
+                    <span className="phi-badge">
+                      {isBn
+                        ? `ফসল কাটার নিরাপদ বিরতি (PHI): ${formatNum(diagnosis.phiDays)} দিন`
+                        : `Pre-Harvest Interval (PHI): ${diagnosis.phiDays} Days`}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {(diagnosis.organicRemedy || (diagnosis.chemicalRemedy && !diagnosis.isHealthy)) && (
+                <div className="grid-2 remedy-grid mt-3">
+                  {diagnosis.organicRemedy && (
+                    <div className="remedy-card organic">
+                      <div className="remedy-title">
+                        <Leaf size={17} className="text-emerald" aria-hidden="true" />
+                        <span>{isBn ? 'জৈব ও পরিচর্যা নির্দেশনা' : 'Organic & Cultural Care'}</span>
+                      </div>
+                      <p className="remedy-body-text">{diagnosis.organicRemedy}</p>
+                    </div>
+                  )}
+                  {diagnosis.chemicalRemedy && !diagnosis.isHealthy && (
+                    <div className="remedy-card chemical">
+                      <div className="remedy-title">
+                        <FlaskConical size={17} className="text-blue" aria-hidden="true" />
+                        <span>{isBn ? 'রাসায়নিক প্রতিকার সারসংক্ষেপ' : 'Linked Chemical Summary'}</span>
+                      </div>
+                      <p className="remedy-body-text">{diagnosis.chemicalRemedy}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* 4. Weather-Based Irrigation Section (Honest Weather Estimation Disclaimer) */}
+          {irrigationInsight && (
+            <section className={`irrigation-section-card tone-${irrigationInsight.tone}`} aria-labelledby="irrigation-heading">
+              <div className="irrigation-header">
+                <div>
+                  <span className="irrigation-source-pill">
+                    {isBn
+                      ? 'আবহাওয়াভিত্তিক সেচ অনুমান (মাটির সেন্সর পরিমাপ নয়)'
+                      : 'Weather-Based Irrigation Estimate (Not a Direct Soil Sensor)'}
+                  </span>
+                  <h3 id="irrigation-heading" className="irrigation-title">
+                    {isBn ? 'সেচ ব্যবস্থাপনা ও পানির চাহিদা' : 'Irrigation Management Guidance'}
+                  </h3>
+                </div>
+                <span className={`irrigation-status-badge tone-${irrigationInsight.tone}`}>
+                  {irrigationInsight.statusLabel}
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
-                {/* 1. Flood Card */}
-                {weatherData.disasterRisk.flood && (() => {
-                  const f = weatherData.disasterRisk.flood;
-                  const isDanger = f.status === 'danger';
-                  const isWarning = f.status === 'warning';
-                  const borderColor = isDanger ? '#EF4444' : isWarning ? '#F59E0B' : '#10B981';
-                  const bgColor = isDanger ? '#FEF2F2' : isWarning ? '#FFFBEB' : '#F0FDF4';
-                  return (
-                    <div style={{ padding: '1rem', borderRadius: '10px', border: `1.5px solid ${borderColor}`, background: bgColor }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Waves size={20} color={borderColor} />
-                          <strong style={{ fontSize: '0.95rem' }}>{f.title}</strong>
-                        </div>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: borderColor, color: '#FFFFFF' }}>
-                          {f.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{f.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '🚨 সতর্কতামূলক পদক্ষেপ:' : '🚨 Immediate Action:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{f.action}</p>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* 2. Drought & Heat Card */}
-                {weatherData.disasterRisk.drought && (() => {
-                  const d = weatherData.disasterRisk.drought;
-                  const isDanger = d.status === 'danger';
-                  const isWarning = d.status === 'warning';
-                  const borderColor = isDanger ? '#EF4444' : isWarning ? '#F59E0B' : '#10B981';
-                  const bgColor = isDanger ? '#FEF2F2' : isWarning ? '#FFFBEB' : '#F0FDF4';
-                  return (
-                    <div style={{ padding: '1rem', borderRadius: '10px', border: `1.5px solid ${borderColor}`, background: bgColor }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Sun size={20} color={borderColor} />
-                          <strong style={{ fontSize: '0.95rem' }}>{d.title}</strong>
-                        </div>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: borderColor, color: '#FFFFFF' }}>
-                          {d.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{d.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '💧 খরা ব্যবস্থাপনা:' : '💧 Drought Mitigation:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{d.action}</p>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* 3. Storm / Cyclone Card */}
-                {weatherData.disasterRisk.cyclone && (() => {
-                  const c = weatherData.disasterRisk.cyclone;
-                  const isDanger = c.status === 'danger';
-                  const isWarning = c.status === 'warning';
-                  const borderColor = isDanger ? '#EF4444' : isWarning ? '#F59E0B' : '#10B981';
-                  const bgColor = isDanger ? '#FEF2F2' : isWarning ? '#FFFBEB' : '#F0FDF4';
-                  return (
-                    <div style={{ padding: '1rem', borderRadius: '10px', border: `1.5px solid ${borderColor}`, background: bgColor }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Wind size={20} color={borderColor} />
-                          <strong style={{ fontSize: '0.95rem' }}>{c.title}</strong>
-                        </div>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: borderColor, color: '#FFFFFF' }}>
-                          {c.probability}% {language === 'bn' ? 'ঝুঁকি' : 'Risk'}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem', lineHeight: '1.4' }}>{c.desc}</p>
-                      <div style={{ fontSize: '0.8rem', background: '#FFFFFF', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
-                        <strong style={{ color: '#0F172A' }}>{language === 'bn' ? '🌪️ ঝড় সুরক্ষা পরামর্শ:' : '🌪️ Storm Precaution:'}</strong>
-                        <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>{c.action}</p>
-                      </div>
-                    </div>
-                  );
-                })()}
+              <div className="irrigation-body-grid">
+                <div>
+                  <span className="irrigation-sub-label">{isBn ? 'প্রস্তাবিত পদক্ষেপ' : 'Recommended Action'}</span>
+                  <p className="irrigation-action-text">{irrigationInsight.action}</p>
+                </div>
+                <div>
+                  <span className="irrigation-sub-label">{isBn ? 'আবহাওয়াভিত্তিক কারণ ও ব্যাখ্যা' : 'Weather Basis & Explanation'}</span>
+                  <p className="irrigation-reason-text">{irrigationInsight.reason}</p>
+                </div>
               </div>
+            </section>
+          )}
+
+          {/* 5. Condition-Specific Agronomic Recommendations */}
+          {agronomicRecommendations.length > 0 && (
+            <section className="agro-advisories-section" aria-labelledby="recs-heading">
+              <div className="section-header-advisory mb-3">
+                <h3 id="recs-heading" className="section-title">
+                  <Leaf size={19} className="text-emerald" aria-hidden="true" />
+                  <span>{isBn ? 'আবহাওয়া অনুযায়ী প্রাসঙ্গিক কৃষি পরামর্শ' : 'Condition-Relevant Agricultural Recommendations'}</span>
+                </h3>
+                <span className="section-advisory-count">
+                  {isBn ? `${formatNum(agronomicRecommendations.length)}টি প্রাসঙ্গিক বিষয়` : `${agronomicRecommendations.length} Active Topics`}
+                </span>
+              </div>
+
+              <div className="agro-recommendations-grid">
+                {agronomicRecommendations.map((rec) => {
+                  const IconComp = rec.icon;
+                  return (
+                    <article key={rec.id} className={`advisory-card-premium status-${rec.status}`}>
+                      <div className="advisory-header-row">
+                        <div className="advisory-title-group">
+                          <span className={`advisory-icon-circle status-${rec.status}`}>
+                            <IconComp size={18} aria-hidden="true" />
+                          </span>
+                          <div>
+                            <h4 className="advisory-title">{rec.category}</h4>
+                            <span className="advisory-timeframe">{rec.timeframe}</span>
+                          </div>
+                        </div>
+                        <span className={`advisory-status-pill status-${rec.status}`}>
+                          {rec.statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="advisory-detail-rows">
+                        <div className="advisory-detail-row">
+                          <span className="detail-label">{isBn ? 'আবহাওয়ার অবস্থা:' : 'Weather Condition:'}</span>
+                          <span>{rec.condition}</span>
+                        </div>
+                        <div className="advisory-detail-row">
+                          <span className="detail-label">{isBn ? 'প্রস্তাবিত কাজ:' : 'Recommended Action:'}</span>
+                          <strong>{rec.action}</strong>
+                        </div>
+                        <div className="advisory-detail-row">
+                          <span className="detail-label">{isBn ? 'কারণ:' : 'Why:'}</span>
+                          <span>{rec.reason}</span>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 6. Disaster & Climate Early Alerts (Forecast Warnings, Never Confirmed Disasters) */}
+          {disasterItems.length > 0 && (
+            <section className="disaster-risk-section" aria-labelledby="disaster-heading">
+              <div className="section-header-advisory mb-3">
+                <h3 id="disaster-heading" className="section-title">
+                  <ShieldAlert size={19} className="text-emerald" aria-hidden="true" />
+                  <span>{isBn ? 'দুর্যোগ ও চরম আবহাওয়ার আগাম পূর্বাভাস' : 'Forecast-Based Climate & Extreme Weather Alerts'}</span>
+                </h3>
+                <span className="disaster-forecast-tag">
+                  {isBn ? 'পূর্বাভাসভিত্তিক সতর্কতা (নিশ্চিত দুর্যোগ নয়)' : 'Forecast Warning (Not a Confirmed Disaster)'}
+                </span>
+              </div>
+
+              <div className="disaster-cards-grid">
+                {disasterItems.map((item) => {
+                  const IconComp = item.icon;
+                  return (
+                    <article key={item.key} className={`disaster-alert-card severity-${item.severity.level}`}>
+                      <div className="disaster-card-top">
+                        <div className="disaster-card-title-wrap">
+                          <IconComp size={18} aria-hidden="true" />
+                          <h4>{item.raw.title}</h4>
+                        </div>
+                        <span className={`disaster-severity-pill severity-${item.severity.level}`}>
+                          {item.severity.label}
+                        </span>
+                      </div>
+
+                      <div className="disaster-card-rows">
+                        <div>
+                          <span className="disaster-row-label">{isBn ? '১. কী ঘটতে পারে:' : '1. What is happening:'}</span>
+                          <p>{item.raw.desc}</p>
+                        </div>
+                        <div>
+                          <span className="disaster-row-label">{isBn ? '২. কোন কৃষি কাজে প্রভাব পড়বে:' : '2. Affected farm activities:'}</span>
+                          <p>{item.affected}</p>
+                        </div>
+                        <div className="disaster-action-box">
+                          <span className="disaster-row-label">{isBn ? '৩. করণীয় সতর্কতা:' : '3. Precautions to consider:'}</span>
+                          <p>{item.raw.action}</p>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 7. Hourly & 5-Day Forecasts (Compact, Bilingual, Honest Missing States) */}
+          {hasPartialForecast && (
+            <div className="alert-strip info" role="note">
+              <Info size={17} aria-hidden="true" />
+              <span>
+                {isBn
+                  ? 'আংশিক পূর্বাভাস: এই মুহূর্তে ঘণ্টাভিত্তিক বা ৫-দিনের পূর্ণাঙ্গ পূর্বাভাস পাওয়া যায়নি; কেবল উপলব্ধ তথ্য দেখানো হচ্ছে।'
+                  : 'Partial weather notice: Hourly or 5-day extended forecast arrays were not returned in this response; only available metrics are shown.'}
+              </span>
             </div>
           )}
 
-          {/* 24-Hour Hourly Weather Strip */}
-          {weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0 && (
-            <div className="hourly-forecast-section mt-4">
-              <div className="section-header-sub">
-                <h4>
-                  <Clock size={18} className="text-emerald" />
-                  <span>{language === 'bn' ? 'আগামী ২৪ ঘণ্টার আবহাওয়া পরিক্রমা' : 'Next 24 Hours Agro Timeline'}</span>
-                </h4>
-                <span className="scroll-hint-text">
-                  {language === 'bn' ? 'স্ক্রোল করুন ➔' : 'Scroll ➔'}
-                </span>
-              </div>
+          <section className="hourly-forecast-section" aria-labelledby="hourly-heading">
+            <div className="section-header-sub">
+              <h3 id="hourly-heading" className="forecast-section-title">
+                <Clock size={18} className="text-emerald" aria-hidden="true" />
+                <span>{isBn ? 'আগামী ২৪ ঘণ্টার সংক্ষিপ্ত পূর্বাভাস' : 'Next 24 Hours Forecast'}</span>
+              </h3>
+              {hourlyList.length > 0 && (
+                <span className="scroll-hint-text">{isBn ? 'পাশে স্ক্রোল করুন' : 'Scroll horizontally'}</span>
+              )}
+            </div>
 
+            {hourlyList.length > 0 ? (
               <div className="hourly-strip-scroll">
-                {weatherData.hourlyForecast.map((hour, idx) => (
+                {hourlyList.map((hour, idx) => (
                   <div key={idx} className="hourly-card">
                     <span className="hour-time">{hour.time}</span>
-                    <span className="hour-icon">{hour.icon}</span>
-                    <strong className="hour-temp">{hour.temp}°</strong>
+                    <span className="hour-icon" aria-hidden="true">{hour.icon || '⛅'}</span>
+                    <strong className="hour-temp">
+                      {hasNumber(hour.temp) ? `${formatNum(hour.temp)}°` : '—'}
+                    </strong>
                     <div className="hour-meta">
-                      <span className="hour-rain" title="বৃষ্টির সম্ভাবনা">
-                        <CloudRain size={12} />
-                        {hour.rainProb}%
+                      <span className="hour-rain" title={isBn ? 'বৃষ্টির সম্ভাবনা' : 'Rain probability'}>
+                        <CloudRain size={12} aria-hidden="true" />
+                        {hasNumber(hour.rainProb) ? `${formatNum(hour.rainProb)}%` : '—'}
                       </span>
-                      <span className="hour-hum" title="আর্দ্রতা">
-                        <Droplets size={12} />
-                        {hour.humidity}%
+                      <span className="hour-hum" title={isBn ? 'আর্দ্রতা' : 'Humidity'}>
+                        <Droplets size={12} aria-hidden="true" />
+                        {hasNumber(hour.humidity) ? `${formatNum(hour.humidity)}%` : '—'}
                       </span>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          {/* 5-Day Agro Daily Forecast */}
-          {weatherData.dailyForecast && weatherData.dailyForecast.length > 0 && (
-            <div className="daily-forecast-section mt-4">
-              <div className="section-header-sub">
-                <h4>
-                  <Calendar size={18} className="text-emerald" />
-                  <span>{language === 'bn' ? 'আগামী ৫ দিনের কৃষি আবহাওয়া পূর্বাভাস' : '5-Day Agricultural Weather Forecast'}</span>
-                </h4>
+            ) : (
+              <div className="forecast-unavailable-box">
+                {isBn ? 'আগামী ২৪ ঘণ্টার ঘণ্টাভিত্তিক পূর্বাভাস এই মুহূর্তে পাওয়া যায়নি।' : 'Hourly forecast data is currently unavailable.'}
               </div>
+            )}
+          </section>
 
+          <section className="daily-forecast-section" aria-labelledby="daily-heading">
+            <div className="section-header-sub">
+              <h3 id="daily-heading" className="forecast-section-title">
+                <Calendar size={18} className="text-emerald" aria-hidden="true" />
+                <span>{isBn ? 'আগামী ৫ দিনের কৃষি আবহাওয়া পূর্বাভাস' : '5-Day Agricultural Forecast'}</span>
+              </h3>
+            </div>
+
+            {dailyList.length > 0 ? (
               <div className="daily-grid-cards">
-                {weatherData.dailyForecast.map((day, idx) => (
+                {dailyList.map((day, idx) => (
                   <div key={idx} className={`daily-card ${idx === 0 ? 'today' : ''}`}>
                     <div className="daily-card-header">
                       <strong className="day-name">{day.day}</strong>
-                      <span className="day-date">{day.date.split('-').slice(1).join('/')}</span>
+                      <span className="day-date">
+                        {day.date ? formatNum(day.date.split('-').slice(1).join('/')) : '—'}
+                      </span>
                     </div>
                     <div className="daily-icon-wrap">
-                      <span className="daily-icon">{day.icon}</span>
-                      <span className="daily-condition">{day.condition}</span>
+                      <span className="daily-icon" aria-hidden="true">{day.icon || '⛅'}</span>
+                      <span className="daily-condition">{day.condition || (isBn ? 'তথ্য নেই' : 'Unavailable')}</span>
                     </div>
                     <div className="daily-temp-row">
-                      <span className="max-temp">{day.maxTemp}°C</span>
-                      <span className="min-temp">{day.minTemp}°C</span>
+                      <span className="max-temp" title={isBn ? 'সর্বোচ্চ তাপমাত্রা' : 'Max temp'}>
+                        {hasNumber(day.maxTemp) ? `${formatNum(day.maxTemp)}°` : '—'}
+                      </span>
+                      <span className="temp-divider" aria-hidden="true">/</span>
+                      <span className="min-temp" title={isBn ? 'সর্বনিম্ন তাপমাত্রা' : 'Min temp'}>
+                        {hasNumber(day.minTemp) ? `${formatNum(day.minTemp)}°C` : '—'}
+                      </span>
                     </div>
                     <div className="daily-rain-row">
                       <span className="daily-rain-prob">
-                        <CloudRain size={13} />
-                        {day.rainProb}% {language === 'bn' ? 'বৃষ্টির সম্ভাবনা' : 'Rain'}
+                        <CloudRain size={13} aria-hidden="true" />
+                        {hasNumber(day.rainProb)
+                          ? `${formatNum(day.rainProb)}% ${isBn ? 'বৃষ্টি' : 'Rain'}`
+                          : (isBn ? 'তথ্য নেই' : 'N/A')}
                       </span>
-                      {day.precipMm > 0 && (
+                      {hasNumber(day.precipMm) && day.precipMm > 0 && (
                         <span className="daily-precip-sum">
-                          {day.precipMm} {language === 'bn' ? 'মিমি' : 'mm'}
+                          {formatNum(day.precipMm)} {isBn ? 'মিমি' : 'mm'}
                         </span>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          {/* Conditional Crop Disease Treatment Section */}
-          {diagnosis ? (
-            <div className="diagnosis-treatment-box mt-4">
-              <div className="diagnosis-box-header">
-                <Leaf size={20} className="text-emerald" />
-                <div>
-                  <h4>
-                    {diagnosis.isHealthy
-                      ? (language === 'bn' ? `ফসল সুস্থ: ${diagnosis.cropType || ''} — কোনো রোগ শনাক্ত হয়নি` : `Crop healthy: ${diagnosis.cropType || ''} — no disease detected`)
-                      : language === 'bn' 
-                      ? `শনাক্তকৃত রোগ: ${diagnosis.name} (${diagnosis.cropType || 'ফসলের চিকিৎসা'})` 
-                      : `Target Diagnosis: ${diagnosis.name}`}
-                  </h4>
-                  <p className="subtext">
-                    {diagnosis.isHealthy
-                      ? (language === 'bn' ? 'কোনো ওষুধের প্রয়োজন নেই — শুধু রোগ প্রতিরোধের পরিচর্যা' : 'No medicine needed — preventive care only')
-                      : language === 'bn' 
-                      ? 'বর্তমান আবহাওয়ার ওপর ভিত্তি করে সুনির্দিষ্ট জৈব ও রাসায়নিক প্রতিকার ব্যবস্থা' 
-                      : 'Weather-aligned organic & chemical treatment instructions'}
-                  </p>
-                </div>
+            ) : (
+              <div className="forecast-unavailable-box">
+                {isBn ? 'আগামী ৫ দিনের আবহাওয়া পূর্বাভাস এই মুহূর্তে পাওয়া যায়নি।' : '5-day forecast data is currently unavailable.'}
               </div>
+            )}
+          </section>
 
-              <div className="grid-2 mt-3">
-                <div className="remedy-card organic">
-                  <div className="remedy-title">
-                    <Leaf size={18} color="#10B981" />
-                    <span>{diagnosis.isHealthy ? (language === 'bn' ? 'রোগ প্রতিরোধে পরিচর্যা (Preventive Care)' : 'Preventive Care') : language === 'bn' ? 'জৈব বা প্রাকৃতিক প্রতিকার (Organic Control)' : 'Non-Chemical Organic Control'}</span>
-                  </div>
-                  <p style={{ whiteSpace: 'pre-line' }}>{diagnosis.organicRemedy}</p>
-                </div>
-
-                {!diagnosis.isHealthy && (
-                <div className="remedy-card chemical">
-                  <div className="remedy-title">
-                    <FlaskConical size={18} color="#3B82F6" />
-                    <span>{language === 'bn' ? 'রাসায়নিক স্প্রে মাত্রা (Chemical Dosage)' : 'Chemical Dosage & Spray'}</span>
-                  </div>
-                  <p>{diagnosis.chemicalRemedy}</p>
-                </div>
-                )}
-              </div>
-
-              <div className="safety-schedule-box mt-3">
-                <div className="schedule-header">
-                  <Clock size={18} color="#EF4444" />
-                  <span>{language === 'bn' ? 'আবহাওয়া-সামঞ্জস্যপূর্ণ স্প্রে সতর্কতা' : 'Weather-Adjusted Spray Alert'}</span>
-                </div>
-                <div className="alert-strip warning">
-                  <AlertTriangle size={18} />
-                  <span>{diagnosis.sprayAdvice || weatherData.spraySafety}</span>
-                </div>
-                {diagnosis.phiDays > 0 && (
-                  <div className="phi-badge mt-2">
-                    <CheckCircle size={16} color="#10B981" />
-                    <span>
-                      PHI (Pre-Harvest Interval): <strong>{diagnosis.phiDays} {language === 'bn' ? 'দিন ফসল কাটা নিষেধ' : 'Days mandatory waiting time before harvest'}</strong>
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="scan-invitation-banner mt-4">
+          {/* Optional Scan CTA When No Diagnosis Context Is Active */}
+          {!diagnosis && setActiveTab && (
+            <div className="scan-invitation-banner">
               <div className="invite-content">
-                <div className="invite-icon">
-                  <Camera size={26} className="text-emerald" />
+                <div className="invite-icon" aria-hidden="true">
+                  <Camera size={24} className="text-emerald" />
                 </div>
                 <div className="invite-text">
-                  <h4>{language === 'bn' ? 'আপনার ফসলে কোনো রোগবালাই দেখা দিচ্ছে?' : 'Noticing symptoms on your crops?'}</h4>
+                  <h4>{isBn ? 'ফসলে রোগবালাই সন্দেহ হলে ছবি পরীক্ষা করুন' : 'Spotted crop symptoms? Analyze a photo'}</h4>
                   <p>
-                    {language === 'bn' 
-                      ? 'আক্রান্ত পাতা, কাণ্ড বা ফলের ছবি স্ক্যান করুন। তাৎক্ষণিক এআই রোগ নির্ণয় ও আবহাওয়ার সাথে সামঞ্জস্যপূর্ণ সঠিক স্প্রে প্রেসক্রিপশন পান।' 
-                      : 'Scan affected leaves, stems, or fruits for instant AI diagnosis and weather-synchronized spray prescriptions.'}
+                    {isBn
+                      ? 'আক্রান্ত পাতা বা ফলের ছবি আপলোড করলে আবহাওয়ার সাথে মিলিয়ে রোগের বিবরণ ও স্প্রে পরামর্শ দেখা যাবে।'
+                      : 'Upload an affected leaf or fruit photo to pair diagnostic notes with your local spray advisory.'}
                   </p>
                 </div>
               </div>
-              <button 
-                type="button" 
-                className="btn-scan-action"
-                onClick={() => setActiveTab && setActiveTab('task2')}
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setActiveTab('task2')}
               >
-                <span>{language === 'bn' ? 'রোগ নির্ণয় করুন' : 'Diagnose Crop Now'}</span>
-                <ChevronRight size={18} />
+                <span>{isBn ? 'ফসলের রোগ নির্ণয় করুন' : 'Open Disease Diagnosis'}</span>
+                <ChevronRight size={17} aria-hidden="true" />
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
 }
-
