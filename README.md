@@ -10,13 +10,21 @@
 
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
 [![Video Demo](https://img.shields.io/badge/Video%20(Earlier%20UI)-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
-[![Model Card](https://img.shields.io/badge/Model%20Card-2%20own%20models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
-[![Works Offline](https://img.shields.io/badge/Diagnosis-works%20offline-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
+[![Model Card](https://img.shields.io/badge/Model%20Card-2%20Own%20Models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
+[![Works Offline](https://img.shields.io/badge/Offline%20WASM-ONNX%20Runtime-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
+
+[![NASA POWER](https://img.shields.io/badge/Telemetry-NASA%20POWER-0B3D91?style=flat-square&logo=nasa)](https://power.larc.nasa.gov/)
+[![GBIF](https://img.shields.io/badge/Pathogen%20Registry-GBIF%20API-4C9A2A?style=flat-square)](https://www.gbif.org/)
+[![Open-Meteo](https://img.shields.io/badge/Forecast-Open--Meteo%20%2B%20MET%20Norway-F97316?style=flat-square)](https://open-meteo.com/)
+[![DAE Registered](https://img.shields.io/badge/Pesticides-DAE%20Bangladesh%20%2B%20PHI-15803D?style=flat-square)](#-features)
+[![TCB Market OCR](https://img.shields.io/badge/Market%20Data-Live%20TCB%20OCR-0284C7?style=flat-square)](https://tcb.gov.bd/pages/daily-rmps)
+[![React 19 + FastAPI](https://img.shields.io/badge/Stack-React%2019%20%C2%B7%20FastAPI%20%C2%B7%20OpenCV-1F2937?style=flat-square)](#-tech-stack)
 
 Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn* (**Crop Guardian** track).
 
-> *Note: The live web app (`agro-ai-sooty.vercel.app`) includes our latest UI/UX redesign, offline WebAssembly ONNX models, NASA POWER & GBIF open science integrations, safe symptom triage, and live TCB market OCR; the YouTube walkthrough video shows an earlier Phase-1 UI version.*
+> [!NOTE]
+> The live web app ([agro-ai-sooty.vercel.app](https://agro-ai-sooty.vercel.app)) features our latest UI/UX redesign, offline WebAssembly ONNX models, Multi-Crop Epidemiological Alerts, NASA POWER & GBIF open-science telemetry, responsible symptom triage, and daily TCB OCR; the YouTube video badge above links to an earlier Phase-1 UI walkthrough.
 
 </div>
 
@@ -28,12 +36,13 @@ Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | **2** disease classifiers trained on **88,000+** Bangladeshi crop photos | **29** crops · **114** leaf diseases & pests · **22** fruit, stem & tuber problems | **90.5%** leaf · **93.7%** fruit / stem / tuber | **Multi-crop weather engine** (Late Blight Hutton, Rice Blast, Early Blight) + **Web Push** | Diagnosis runs **on the phone**, no internet needed | **Auto-updated daily** from government **TCB OCR** |
 
-### ⚡ 2-Minute Judge Testing Guide
-Verify the full **Crop Guardian** loop directly on [**agro-ai-sooty.vercel.app**](https://agro-ai-sooty.vercel.app):
-1. **Disease Vision + OpenCV + GBIF:** Open **AI Disease Diagnosis** → pick **Potato (আলু)** + upload any diseased leaf (e.g. from `frontend/public/samples/`) → verify ONKUR's own model score, OpenCV lesion bounding boxes & % damage, live **GBIF API** biodiversity records, DAE-registered medicines, PHI, and live pack prices.
-2. **Responsible Symptom Triage (Anti-Hallucination):** Open **Voice & AI Chat** → type `"alu patai daag"` → verify the bot **refuses to guess chemical pesticides** for vague symptoms and offers a **1-click Crop Scanner CTA** + symptom clarification chips.
-3. **NASA POWER + Multi-Crop Early Warning:** Open **Weather & Spray Advisory** (pick any district via top GPS pill) → view live **Multi-Crop Disease Risk** (`Potato Late Blight`, `Rice Blast`, `Early Blight`), spray safety window, and live **NASA POWER Satellite Agro-Solar Telemetry**.
-4. **Offline Browser Inference:** Wait ~10s for the background ONNX WASM bundle to cache → turn off internet (`DevTools → Offline` or Airplane Mode) → reload **AI Disease Diagnosis** → see the formal **online-verification advisory** at the top and run full diagnosis **0 KB network traffic**.
+> [!TIP]
+> ### ⚡ 2-Minute Judge Testing Guide
+> Verify the full **Crop Guardian** closed loop directly on [**agro-ai-sooty.vercel.app**](https://agro-ai-sooty.vercel.app):
+> 1. **🧬 Disease Vision + OpenCV + GBIF:** Open **AI Disease Diagnosis** → pick **Potato (আলু)** + upload any diseased leaf (e.g. from [`frontend/public/samples/`](frontend/public/samples)) → verify ONKUR's own model score, OpenCV lesion bounding boxes & % damage, live **GBIF API** biodiversity records, DAE-registered medicines, PHI, and live pack prices.
+> 2. **🛡️ Responsible Symptom Triage (Anti-Hallucination):** Open **Voice & AI Chat** → type `"alu patai daag"` → verify the bot **refuses to guess chemical pesticides** for vague symptoms and renders a **1-click Crop Scanner CTA** + symptom clarification chips.
+> 3. **🛰️ NASA POWER + Multi-Crop Early Warning:** Open **Weather & Spray Advisory** (pick any district via top GPS pill) → view live **Multi-Crop Disease Risk** (`Potato Late Blight`, `Rice Blast`, `Early Blight`), 6-hour Spray Safety Window, and live **NASA POWER Satellite Agro-Solar Telemetry**.
+> 4. **📴 Offline Browser Inference (`$0` Server Compute):** Wait ~10s for the background ONNX WASM bundle to cache → turn off internet (`DevTools → Offline` or Airplane Mode) → reload **AI Disease Diagnosis** → see the formal **online-verification advisory** at the top and run diagnosis with **0 KB network traffic**.
 
 ---
 
@@ -177,6 +186,7 @@ flowchart TD
 * Field photos from a source never used in training (PlantDoc): **66%**, up from 36% before we added field photos to training.
 * Near-duplicate photos (the same leaf rotated or flipped) are grouped before splitting, so the test set has no copies of training photos.
 * OpenCV measures the damaged leaf area (**Healthy, Mild < 15%, Moderate < 30%, Severe < 50%, Critical**).
+* **GBIF Biodiversity Verification** (`backend/services/external_science.py`): For diagnosed pathogens (e.g. *Alternaria solani*, *Phytophthora infestans*), Onkur queries the **Global Biodiversity Information Facility (GBIF API)** to surface verified Bangladesh and global occurrence counts with a direct taxonomy link.
 
 <details><summary>Accuracy per crop, leaf model (held-out test split)</summary>
 
@@ -245,19 +255,23 @@ For the crops at the bottom of this list the app asks the vision model to double
 * Everyday farming words (*আলুর মড়ক, ধানের ব্লাস্ট, পাতা কুঁকড়ানো, লেদা পোকা*) are understood without typing.
 * The AI chat answers farming questions in Bangla, in short answers with headings and bullet points that are easy to read on a phone.
 * Each answer knows **today's date, the season and the field's real forecast**, and is told not to invent weather, doses or mixing ratios: when unsure it says to follow the product label or ask the local Sub-Assistant Agriculture Officer.
+* **Safe Symptom Triage (Zero Chemical Guesswork):** When a farmer enters a brief, unconfirmed visual symptom (such as `"alu patai daag"` / *"spots on potato leaf"*), backend triage withholds chemical brand/dosage guessing, explains possible causes safely, and displays a **1-click Crop Scanner button** plus tap-to-clarify symptom chips directly under the reply.
 * **Listen** reads the answer aloud in a natural Bangla voice (Microsoft's neural voice through `edge-tts`). Long answers are split into sentences, so the voice starts in about a second.
 
-### 4. Weather-Gated Spray Window & Disease Early Warning
+### 4. Weather-Gated Spray Window, NASA POWER & Multi-Crop Early Warning
 
-`backend/services/weather_service.py`
+`backend/services/weather_service.py` · `backend/services/external_science.py`
 
-* Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind). If Open-Meteo does not answer, the forecast comes from **MET Norway** (the free source behind yr.no) instead, and if neither answers the app says so rather than showing made-up numbers.
+* Hourly forecast for the farmer's field from the **Open-Meteo API** (rain chance, humidity, temperature, wind), enriched with **NASA POWER Satellite Agro-Climate Telemetry** (surface solar irradiance `MJ/m²/day`, topsoil wetness `%`, and 2m temperature) for leaf-drying and fungal stress assessment. If Open-Meteo does not answer, the forecast comes from **MET Norway** (the free source behind yr.no) instead, and if neither answers the app says so rather than showing made-up numbers.
 * Warns against spraying when **rain chance ≥ 40%** in the coming hours or **wind > 15 km/h** (spray drift), and suggests a better time.
 
-**Disease early warning** (`backend/services/disease_alerts.py`, `backend/routes/alert_routes.py`)
+**Multi-crop epidemiological early warning** (`backend/services/disease_alerts.py`, `backend/routes/alert_routes.py`)
 
-* Warns of **potato late blight** before it breaks out, using the **Hutton Criteria** (the UK's national late blight warning rule since 2017): two days in a row with the lowest temperature ≥ 10°C and at least 6 hours at ≥ 90% humidity. Active in the late blight season, November to February.
-* The warning shows on the weather tab and the home page, can be read aloud, and can be sent to the phone as a **notification** (web push). A GitHub Action checks every subscribed field five times a day; a phone hears about a risk at most once a day and never at night.
+* Evaluates field-level outbreak risk across **three priority Bangladeshi fungal threats**:
+  1. **Potato Late Blight** (*Phytophthora infestans*) — **UK AHDB Hutton Criteria**: two consecutive days with lowest temp ≥ 10°C and ≥ 6 hours at ≥ 90% RH (Nov–Feb).
+  2. **Rice Blast** (*Magnaporthe oryzae*) — Daily mean temp 17.5–28.5°C and ≥ 8 hours at ≥ 85% RH.
+  3. **Potato & Tomato Early Blight** (*Alternaria solani*) — Warm-humid cycles (daily max 20–33°C and ≥ 7 hours at ≥ 80% RH).
+* Surfaces the highest active threat first with live multi-crop status pills, voice playback, and daily **RFC 8030 Web Push notifications** checked 5×/day via GitHub Actions (capped at once/day per phone and silenced 9 PM–7 AM).
 
 ### 5. Fair Price Check, Updated Every Day
 
@@ -293,7 +307,8 @@ Anything uncertain is dropped, never guessed: a digit that matches no stored dig
 
 `frontend/src/services/offlineScan.js` · `frontend/public/sw.js`
 
-After the site has been opened once with internet, a scan works **with no connection at all**:
+* After the site has been opened once with internet, a scan works **with no connection at all**, and displays a clear **online-verification advisory** at the top of the scanner whenever offline so farmers re-check critical chemical choices once connected.
+* When mobile PWAs return online with stale `navigator.onLine=false`, Onkur verifies live connectivity via `/api/health` before falling back, preventing false offline lockouts.
 
 * A service worker keeps the app, both models and every result card on the phone.
 * Both classifiers run in the browser with onnxruntime-web (WebAssembly), at about **80 ms per photo**. On 60 test photos the phone gave the same answer as the server in 59.
@@ -490,6 +505,9 @@ venv/bin/python tests/tcb_ocr/build_templates.py --check
 **Core Principle — Free Forever for Farmers:** No farmer pays a fee, sees advertisements, or has personal data sold. Removing paywalls eliminates adoption friction for smallholder farmers and Sub-Assistant Agriculture Officers (SAAOs).
 
 ### 1. Why Onkur Has SaaS-Grade Unit Economics (Hybrid Edge-AI vs. Cloud-Only AI)
+
+> [!IMPORTANT]
+> **Why Onkur Wins on Unit Economics:** Because both `EfficientNet-B0` ONNX models run directly inside the farmer's browser via WebAssembly (`$0` server GPU inference cost), serving costs stay at **~৳3.0–৳3.5 (~$0.03) / farmer / month**—enabling **~66–90% projected institutional gross margins** while keeping access **৳0 / free forever** for farmers.
 A typical agri-chatbot that sends every photo and voice query to heavyweight commercial vision APIs (e.g., frontier cloud VLMs) burns **~৳12–৳25+ ($0.10–$0.20) per active farmer/month** and stops working offline. Onkur reverses that cost curve by running both **`EfficientNet-B0` ONNX models on the farmer's browser via WebAssembly (`৳0` GPU cost)** and calling cloud AI only when needed:
 
 | Architecture / Serving Tier *(4 scans + 4 chats/mo)* | Monthly Cost / Farmer | 10,000 Farmers / Mo | Gross Margin @ ৳35 ($0.29) B2G Seat |
