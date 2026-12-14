@@ -232,23 +232,40 @@ export async function diagnoseOffline(file, cropText, partKey, language = 'bn') 
 }
 
 // Download the offline files in the background (the service worker keeps them), so the next scan works
-// without internet. Only downloads; the models are loaded into memory when a scan needs them.
-// Skipped during background warmup when the phone asks to save data unless force=true.
-export async function prepareOffline({ force = false } = {}) {
-  if (!Object.keys(FILES).length) return false;
-  if (!force && (navigator.connection?.saveData || !navigator.serviceWorker?.controller)) return false;
+// without internet. Deduplicates concurrent warmup/manual calls so caches never race.
+let preparePromise = null;
 
-  const cache = 'caches' in window ? await caches.open('onkur-offline') : null;
-  await Promise.all(
-    Object.keys(FILES).map(async (n) => {
-      const url = fileUrl(n);
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${n} ${res.status}`);
-      if (cache) await cache.put(new URL(url, location.origin).href, res.clone());
-      await res.arrayBuffer();
-    })
-  );
-  return true;
+export function prepareOffline({ force = false } = {}) {
+  if (!Object.keys(FILES).length) return Promise.resolve(false);
+  if (!force && (navigator.connection?.saveData || !navigator.serviceWorker?.controller)) {
+    return Promise.resolve(false);
+  }
+  if (preparePromise) return preparePromise;
+
+  preparePromise = (async () => {
+    const swActive = Boolean(navigator.serviceWorker?.controller);
+    const cache = !swActive && 'caches' in window ? await caches.open('onkur-offline') : null;
+    await Promise.all(
+      Object.keys(FILES).map(async (n) => {
+        const url = fileUrl(n);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`${n} ${res.status}`);
+        if (cache) {
+          try {
+            await cache.put(new URL(url, location.origin).href, res.clone());
+          } catch {
+            /* ignore duplicate cache write races */
+          }
+        }
+        await res.arrayBuffer();
+      })
+    );
+    return true;
+  })().finally(() => {
+    preparePromise = null;
+  });
+
+  return preparePromise;
 }
 
 // True when every offline file is already saved on the phone

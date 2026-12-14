@@ -56,11 +56,13 @@ export default function OfflineInstallPrompt({ language }) {
 
     const handleOfflineReady = () => {
       setIsOfflineReady(true);
+      setError('');
     };
 
     const handleInstalled = () => {
       setDeferredPrompt(null);
       setDone(true);
+      setError('');
       setInstallHint(false);
       localStorage.setItem(DISMISS_KEY, '1');
     };
@@ -119,13 +121,22 @@ export default function OfflineInstallPrompt({ language }) {
         setInstallHint(true);
       }
       setDone(true);
+      setError('');
       localStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      setError(
-        bn
-          ? 'ডাউনলোড সম্পূর্ণ করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
-          : 'Could not complete offline download. Please check your internet connection.'
-      );
+      const stillReady = await offlineReady().catch(() => false);
+      if (stillReady) {
+        setIsOfflineReady(true);
+        setDone(true);
+        setError('');
+        window.dispatchEvent(new Event('onkur-offline-ready'));
+      } else {
+        setError(
+          !navigator.onLine
+            ? (bn ? 'ইন্টারনেট সংযোগ বন্ধ রয়েছে। নেট অন করে ডাউনলোড করুন।' : 'No internet connection. Please reconnect to download.')
+            : (bn ? 'অফলাইন মডেল সেভ করতে সমস্যা হয়েছে। পেজটি রিলোড দিয়ে আবার চেষ্টা করুন।' : 'Could not save offline models. Please reload and try again.')
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -182,7 +193,7 @@ export default function OfflineInstallPrompt({ language }) {
           </p>
         )}
 
-        {error && <p className="offline-install-error">{error}</p>}
+        {error && !showDone && <p className="offline-install-error">{error}</p>}
 
         <div className="offline-install-actions">
           {!showDone ? (
