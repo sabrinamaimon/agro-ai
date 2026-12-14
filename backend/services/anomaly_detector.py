@@ -7,11 +7,9 @@ from backend.config import DATA_DIR
 PRICES_FILE = DATA_DIR / "dam_market_prices.json"
 
 def load_dam_market_data() -> Dict[str, Any]:
-    if PRICES_FILE.exists():
-        with open(PRICES_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data.get("crops", {})
-    return {}
+    """Hand-checked crop prices with TCB's latest retail / wholesale prices laid over them."""
+    from backend.services.market_prices import current_crops
+    return current_crops()
 
 def analyze_price_anomaly(crop_input: str, offered_price: float, language: str = "bn") -> Dict[str, Any]:
     """
@@ -100,7 +98,8 @@ def analyze_price_anomaly(crop_input: str, offered_price: float, language: str =
         "offeredPrice": float(offered_price),
         "benchmarkPrice": float(benchmark_price),
         "retailPrice": float(crop_info.get("retail_price", benchmark_price * 1.3)),
-        "retailSource": crop_info.get("retail_source", "আধুনিক সুপারশপ ও খুচরা বাজার"),
+        "retailSource": (crop_info.get("retail_source", "আধুনিক সুপারশপ ও খুচরা বাজার") if language == "bn"
+                         else crop_info.get("retail_source_en") or crop_info.get("retail_source", "Superstore and retail market")),
         "volatility": volatility,
         "isUndercut": bool(is_undercut),
         "undercutPercentage": float(undercut_pct),

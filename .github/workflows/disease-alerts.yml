@@ -1,0 +1,27 @@
+# Checks every subscribed farmer's field forecast for disease risk (potato late blight for now)
+# and sends a phone notification when a new risk appears. The server makes sure a phone hears
+# about a risk at most once a day and never at night (9 pm to 7 am Bangladesh time).
+name: Disease alerts
+
+on:
+  schedule:
+    # 7 am, 10 am, 1 pm, 4 pm and 7 pm in Bangladesh (UTC+6)
+    - cron: "0 1,4,7,10,13 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check fields and send alerts
+        run: |
+          for i in 1 2 3; do
+            if out=$(curl -fsS --max-time 120 -X POST https://agro-ai-backend-5uto.onrender.com/api/alerts/run); then
+              echo "$out"
+              exit 0
+            fi
+            echo "Try $i failed, retrying"
+            sleep 20
+          done
+          exit 1

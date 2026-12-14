@@ -11,12 +11,15 @@ import FertilizerCalculator from './components/FertilizerCalculator';
 import AIChatPrompt from './components/AIChatPrompt';
 import CropPassport from './components/CropPassport';
 import GpsModal from './components/GpsModal';
+import OfflineInstallPrompt from './components/OfflineInstallPrompt';
 import Footer from './components/Footer';
+import ModelAccuracy from './components/ModelAccuracy';
+import DiseaseAlert from './components/DiseaseAlert';
 import { findNearestDistrict } from './data/bangladeshDistricts';
 import './App.css';
 import './styles/workspace.css';
 
-const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5'];
+const VALID_TABS = ['home', 'aichat', 'task1', 'task2', 'task3', 'task4', 'fertilizer', 'task5', 'accuracy'];
 
 function getTabFromUrl() {
   if (typeof window === 'undefined') return 'home';
@@ -359,6 +362,12 @@ export default function App() {
             <OurVision 
               language={language}
             />
+            <DiseaseAlert
+              variant="toast"
+              language={language}
+              gpsLocation={gpsLocation}
+              onOpenDetails={() => setActiveTab('task3')}
+            />
           </>
         )}
 
@@ -368,6 +377,12 @@ export default function App() {
             language={language} 
             gpsLocation={gpsLocation}
             onIntakeComplete={(data) => setIntakeData(data)}
+            onOpenScanner={(cropHint) => {
+              if (cropHint) {
+                setIntakeData((prev) => ({ ...(prev || {}), crop_type: cropHint }));
+              }
+              setActiveTab('task2');
+            }}
           />
         )}
 
@@ -422,6 +437,9 @@ export default function App() {
             onLoadDemo={handleLoadDemoScenario}
           />
         )}
+
+        {/* ONKUR leaf model: test accuracy and dataset credits */}
+        {activeTab === 'accuracy' && <ModelAccuracy language={language} />}
       </main>
 
       {/* Professional Copyright & Farmer Helpline Footer */}
@@ -439,6 +457,8 @@ export default function App() {
         onGpsDetected={handleGpsDetected}
         language={language}
       />
+
+      <OfflineInstallPrompt language={language} />
     </div>
   );
 }

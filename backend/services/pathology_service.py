@@ -224,9 +224,10 @@ def format_ground_truth_for_prompt(candidates: List[Dict[str, Any]]) -> str:
     entries = []
     for c in candidates:
         med_lines = []
-        for m in c.get("commercial_medicines", []):
+        from backend.services.medicine_prices import with_live_prices
+        for m in with_live_prices(c.get("commercial_medicines", [])):
             med_lines.append(
-                f"  - Brand: {m.get('brand_name')} | Generic: {m.get('generic_name')} | Company: {m.get('company')} | Dosage (BN): {m.get('dosage_bn')} | Retail Pack Price: ~{m.get('approx_price_bdt')} ৳"
+                f"  - Brand: {m.get('brand_name')} | Generic: {m.get('generic_name')} | Company: {m.get('company')} | Dosage (BN): {m.get('dosage_bn')} | Retail Pack Price: {m.get('approx_price_bdt')} ৳ ({m.get('pack_size', '')}){' live' if m.get('price_is_live') else ' estimate'}"
             )
         meds_str = "\n".join(med_lines)
         entry = (
@@ -352,7 +353,7 @@ CAUSE_TYPES = ("fungal", "bacterial", "viral", "insect", "mite", "nutrient", "ph
 _GENERIC_MEDICINES = {
     "fungal":    [("potato-late-blight", "Indofil M-45"), ("potato-early-blight", "Score 250 EC")],
     "powdery":   [("cucumber-powdery-mildew", "Kumulus 80 DF")],
-    "bacterial": [("potato-bacterial-wilt", "Champion 77 WP"), ("lemon-citrus-canker", "Cupravit 50 WP")],
+    "bacterial": [("potato-bacterial-wilt", "Champion 77 WP"), ("lemon-citrus-canker", "Sulcox 50 WP")],
     "viral":     [("tomato-leaf-curl", "Confidor 70 WG / Imidagold")],     # controls the whitefly/aphid vector
     "mite":      [("jute-yellow-mite", "Omite 57 EC")],
 }
@@ -415,6 +416,72 @@ def generic_treatment(cause_type: str, disease_name_en: str = "") -> Dict[str, A
                 phi = max(phi, int(source.get("phi_days") or 0))
                 break
     care_bn, care_en = _GENERIC_CARE[cause]
-    return {"cause_type": cause, "medicines": medicines, "phi_days": phi,
+    from backend.services.medicine_prices import with_live_prices
+    return {"cause_type": cause, "medicines": with_live_prices(medicines), "phi_days": phi,
             "organic_bn": care_bn, "organic_en": care_en,
             "spray_bn": _GENERIC_SPRAY[0], "spray_en": _GENERIC_SPRAY[1]}
+
+
+_CATEGORY = {
+    "fungal": ("Fungal", "ছত্রাকজনিত"), "bacterial": ("Bacterial", "ব্যাকটেরিয়াজনিত"),
+    "viral": ("Viral", "ভাইরাসজনিত"), "insect": ("Insect Pest", "পোকামাকড়জনিত"), "mite": ("Mite", "মাকড়জনিত"),
+    "nutrient": ("Nutrient", "পুষ্টির অভাবজনিত"), "physiological": ("Physiological", "শারীরবৃত্তীয়"),
+    "injury": ("Injury", "আঘাতজনিত"),
+}
+
+
+def model_class_entry(class_id: str, info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    A database-style entry for a leaf-model class that has no entry of its own, built from the
+    medicines mapped to it in leaf_classes.json (brands, companies and doses copied from existing
+    database entries). None when the class has no mapped medicine.
+    """
+    if info.get("care_only") or (not info.get("medicines") and not info.get("dae_medicines")):
+        return None
+    by_id = {d.get("id"): d for d in load_pathology_db()}
+    meds, phi = [], 0
+    for ref in info.get("medicines", []):          # PHI from the active-ingredient choice (the DAE list has none)
+        phi = max(phi, int((by_id.get(ref["from"]) or {}).get("phi_days") or 0))
+    if info.get("dae_medicines"):
+        meds = [dict(m) for m in info["dae_medicines"]]
+    for i, ref in enumerate([] if meds else info["medicines"]):
+        src = by_id.get(ref["from"]) or {}
+        m = next((x for x in src.get("commercial_medicines", []) if x.get("brand_name") == ref["brand"]), None)
+        if not m:
+            continue
+        med = dict(m)
+        med.update(is_recommended=i == 0,
+                   badge_bn="প্রথম পছন্দ (উপাদান-ভিত্তিক)" if i == 0 else "বিকল্প (উপাদান-ভিত্তিক)",
+                   badge_en="First choice (by active ingredient)" if i == 0 else "Alternative (by active ingredient)")
+        meds.append(med)
+        phi = max(phi, int(src.get("phi_days") or 0))
+    if not meds:
+        return None
+    cause = info.get("cause_type", "unknown")
+    care_bn, care_en = _GENERIC_CARE.get(cause, _GENERIC_CARE["unknown"])
+    cat_en, cat_bn = _CATEGORY.get(cause, ("Other", "অন্যান্য"))
+    part = info.get("part", "leaf")
+    part_bn = {"leaf": "পাতার", "fruit": "ফলের", "tuber": "কন্দের", "stem": "কাণ্ডের"}.get(part, "")
+    return {
+        "id": class_id, "crop_bn": info.get("crop_bn"), "crop_en": info.get("crop_en"),
+        "name_bn": info.get("name_bn"), "name_en": info.get("name_en"), "pathogen": info.get("pathogen", ""),
+        "category": cat_en, "category_bn": cat_bn, "plant_parts": ["fruit" if part == "tuber" else part],
+        "symptoms_bn": f"{info.get('name_bn')} — অঙ্কুরের নিজস্ব মডেল {part_bn} ছবি দেখে এই রোগটি শনাক্ত করেছে ({cat_bn} সমস্যা)।",
+        "symptoms_en": f"{info.get('name_en')}, identified from the {part} photo by ONKUR's own model ({cat_en.lower()} problem).",
+        "commercial_medicines": meds, "organic_remedy_bn": care_bn, "organic_remedy_en": care_en,
+        "phi_days": phi or 14, "spray_advice_bn": _GENERIC_SPRAY[0], "spray_advice_en": _GENERIC_SPRAY[1],
+        # A brand DAE registered for exactly this crop and problem needs no extra warning
+        "label_check": info.get("medicine_level") != "exact",
+        "label_note": GROUP_NOTE if info.get("medicine_level") == "group" else LABEL_CHECK_NOTE,
+    }
+
+
+GROUP_NOTE = (
+    "এই ব্র্যান্ডগুলো DAE-তে এই রোগের জন্য একই পরিবারের ফসলে (যেমন কুমড়াজাতীয় ফসল) নিবন্ধিত। কেনার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।",
+    "These brands are registered by DAE for this disease on the same crop family (for example cucurbits). Before buying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.",
+)
+
+LABEL_CHECK_NOTE = (
+    "ওষুধগুলো এই রোগে কার্যকর সক্রিয় উপাদান দেখে বাছাই করা। কেনার ও স্প্রে করার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।",
+    "These medicines were chosen by the active ingredient that works on this disease. Before buying and spraying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.",
+)

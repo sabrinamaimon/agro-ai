@@ -1,9 +1,11 @@
+import asyncio
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.schema import MarketCheck
 from backend.schemas.pydantic_models import PriceAnomalyRequest, PriceAnomalyResponse
 from backend.services.anomaly_detector import analyze_price_anomaly, load_dam_market_data
+from backend.services.market_prices import date_label, refresh_from_tcb
 
 router = APIRouter(prefix="/api", tags=["Task 4: Market Price Anomaly Detection"])
 
@@ -46,6 +48,7 @@ async def get_market_benchmarks(language: str = "bn"):
     benchmarks = []
     for k, v in data.items():
         crop_title = f"{v.get('name_bn')} ({v.get('name_en')})" if language == "bn" else f"{v.get('name_en')} ({v.get('name_bn')})"
+        bn = language == "bn"
         benchmarks.append({
             "id": k,
             "crop": crop_title,
@@ -53,9 +56,34 @@ async def get_market_benchmarks(language: str = "bn"):
             "name_bn": v.get("name_bn"),
             "averagePrice": v.get("average_benchmark"),
             "retailPrice": v.get("retail_price"),
-            "retailSource": v.get("retail_source", "আধুনিক সুপারশপ ও খুচরা বাজার"),
+            "retailSource": v.get("retail_source", "আধুনিক সুপারশপ ও খুচরা বাজার") if bn
+                            else v.get("retail_source_en") or v.get("retail_source"),
             "minPrice": v.get("min_price"),
             "maxPrice": v.get("max_price"),
-            "unit": v.get("unit")
+            "unit": v.get("unit"),
+            # where each price comes from and when it was last updated (TCB, or our hand-checked list)
+            "retailMin": v.get("retail_min"),
+            "retailMax": v.get("retail_max"),
+            "retailDate": date_label(v.get("retail_date"), language),
+            "retailUrl": v.get("retail_url"),
+            "wholesaleSource": (v.get("wholesale_source") if bn else v.get("wholesale_source_en")),
+            "wholesaleDate": date_label(v.get("wholesale_date"), language),
+            "wholesaleEstimated": bool(v.get("wholesale_estimated")),
+            "manualDate": v.get("manual_date"),
+            "live": bool(v.get("retail_date")),
         })
     return benchmarks
+
+
+@router.post("/market-benchmarks/refresh")
+async def refresh_market_benchmarks():
+    """Fetch and OCR the newest retail/wholesale price reports from TCB on demand."""
+    snap = await asyncio.to_thread(refresh_from_tcb)
+    return {
+        "status": "ok",
+        "updated_at": snap.get("updated_at"),
+        "retail_date": (snap.get("retail") or {}).get("date"),
+        "retail_items": list(((snap.get("retail") or {}).get("items") or {}).keys()),
+        "wholesale_date": (snap.get("wholesale") or {}).get("date"),
+        "wholesale_items": list(((snap.get("wholesale") or {}).get("items") or {}).keys()),
+    }

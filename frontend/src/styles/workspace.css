@@ -83,10 +83,13 @@ body:has(.workspace-page) {
   --control-height: 46px;
 
   /* Page Shell */
+  --workspace-px: var(--space-8);
   background-color: var(--onkur-bg);
   color: var(--onkur-text);
   min-height: 100vh;
-  padding: var(--space-4) var(--space-8) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--workspace-px) 0;
   font-family: var(--font-workspace);
   font-synthesis-weight: auto;
   line-height: 1.68;
@@ -116,6 +119,7 @@ body:has(.workspace-page) {
 }
 
 .workspace-page .main-layout {
+  flex: 1 0 auto;
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
@@ -180,16 +184,25 @@ body:has(.workspace-page) {
    5. Workspace Navbar, Tab Strip, Drawer & Footer Harmonization
    -------------------------------------------------------------------------- */
 .workspace-page .navbar {
-  max-width: 1180px;
-  margin: 0 auto var(--space-6);
+  width: calc(100% + (var(--workspace-px) * 2));
+  max-width: none;
+  margin: 0 calc(var(--workspace-px) * -1) var(--space-6);
   background-color: var(--onkur-surface);
-  border: 1px solid var(--onkur-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-3) var(--space-4);
+  border: none;
+  border-bottom: 1px solid var(--onkur-border);
+  border-radius: 0;
+  box-shadow: 0 2px 12px rgba(24, 61, 43, 0.05);
+  padding: var(--space-3) var(--workspace-px);
   overflow: visible;
 }
 
+.workspace-page .navbar-top,
+.workspace-page .navbar-tabs {
+  width: 100%;
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+}
 .workspace-page .navbar-top {
   border-bottom: 1px solid var(--onkur-border);
   padding: var(--space-1) 0 var(--space-3);
@@ -468,17 +481,20 @@ body:has(.workspace-page) {
   color: #F1F5F9;
 }
 
-/* Workspace Footer Container Alignment & Refined Secondary Typography */
+/* Workspace Footer Full-Bleed Edge-to-Edge Alignment & Refined Secondary Typography */
 .workspace-page .app-main-footer {
-  max-width: 1180px;
-  margin: var(--space-10) auto 0;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid rgba(197, 164, 91, 0.35);
+  width: calc(100% + (var(--workspace-px) * 2));
+  max-width: none;
+  margin: var(--space-8) calc(var(--workspace-px) * -1) 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-top: 2px solid rgba(212, 185, 140, 0.42);
 }
 
 #footer-section.app-main-footer {
-  padding: 34px 24px 22px;
+  padding: 28px var(--workspace-px) 20px;
 }
 
 #footer-section.app-main-footer .footer-inner-container {
@@ -628,7 +644,7 @@ body:has(.workspace-page) {
 
 @media (max-width: 640px) {
   #footer-section.app-main-footer {
-    padding: 24px 16px 18px;
+    padding: 24px var(--workspace-px, 16px) 18px;
   }
 
   #footer-section.app-main-footer .footer-helpline-card {
@@ -1187,21 +1203,26 @@ body:has(.workspace-page) {
   margin-top: var(--space-3);
 }
 
-/* Chat Input */
+/* Chat Input (Subtle Golden-White Composer Box for Clear Visual Separation) */
 .workspace-page .chat-modern-input-wrapper {
-  background-color: var(--onkur-surface);
-  border: 1.5px solid var(--onkur-border-strong);
+  background: linear-gradient(180deg, #FFFDF4 0%, #FAF2DC 100%);
+  border: 1.5px solid #DFCA92;
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
+  box-shadow: 0 2px 10px rgba(125, 96, 34, 0.08);
 }
 
 .workspace-page .chat-input-bottom-bar {
-  border-top: 1px solid var(--onkur-border);
+  border-top: 1px solid rgba(197, 164, 91, 0.3);
 }
 
 .workspace-page .chat-modern-input-wrapper:focus-within {
-  border-color: var(--onkur-action);
-  box-shadow: var(--shadow-focus);
+  border-color: var(--onkur-gold-deep);
+  box-shadow: 0 0 0 3px rgba(197, 164, 91, 0.22), 0 4px 14px rgba(125, 96, 34, 0.1);
+}
+
+.workspace-page .chat-textarea::placeholder {
+  color: #706754;
 }
 
 /* --------------------------------------------------------------------------
@@ -1441,7 +1462,6 @@ body:has(.workspace-page) {
 .workspace-page .scanner-premium-card .premium-result-card {
   margin-top: var(--space-6);
 }
-
 .workspace-page .step-title-row {
   display: flex;
   align-items: center;
@@ -5149,6 +5169,78 @@ body:has(.workspace-page) {
   border-color: var(--onkur-action);
 }
 
+/* AI Chat Symptom Triage Scan & Clarification Panel */
+.workspace-page .chat-triage-panel {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #FFFDF5 0%, #F7EFE0 100%);
+  border: 1px solid #DFCA92;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.workspace-page .btn-triage-scan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--onkur-forest);
+  background-color: var(--onkur-forest);
+  color: #FFFFFF;
+  font-family: var(--font-workspace);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(24, 61, 43, 0.18);
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.workspace-page .btn-triage-scan:hover {
+  background-color: var(--onkur-brand);
+  transform: translateY(-1px);
+}
+
+.workspace-page .chat-triage-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.workspace-page .chat-triage-hint {
+  font-size: 0.84rem;
+  color: var(--onkur-text-secondary);
+  font-weight: 600;
+}
+
+.workspace-page .chat-triage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workspace-page .chat-triage-chip {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--onkur-border-strong);
+  background-color: var(--onkur-surface);
+  color: var(--onkur-forest);
+  font-family: var(--font-workspace);
+  font-size: 0.83rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.workspace-page .chat-triage-chip:hover:not(:disabled) {
+  background-color: var(--onkur-sage);
+  border-color: var(--onkur-action);
+}
 /* Voice Mic Button State */
 .workspace-page .btn-chat-mic {
   min-height: 40px;
@@ -6327,7 +6419,8 @@ body:has(.workspace-page) {
    -------------------------------------------------------------------------- */
 @media (max-width: 900px) {
   .workspace-page {
-    padding: var(--space-3) var(--space-4) var(--space-6);
+    --workspace-px: var(--space-4);
+    padding: 0 var(--workspace-px) 0;
   }
 
   .workspace-page .navbar-tabs {
@@ -6416,12 +6509,13 @@ body:has(.workspace-page) {
 
 @media (max-width: 640px) {
   .workspace-page {
-    padding: var(--space-2) var(--space-3) var(--space-6);
+    --workspace-px: var(--space-3);
+    padding: 0 var(--workspace-px) 0;
   }
 
   .workspace-page .navbar {
-    padding: var(--space-2) var(--space-3) var(--space-3);
-    margin-bottom: var(--space-4);
+    padding: var(--space-2) var(--workspace-px) var(--space-3);
+    margin: 0 calc(var(--workspace-px) * -1) var(--space-4);
   }
 
   .workspace-page .navbar-tabs {

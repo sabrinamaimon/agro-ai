@@ -55,9 +55,31 @@ export const diagnoseCropImage = async (imageFile, sampleId = null, cropType = n
   }
   
   const response = await api.post('/api/diagnose-vision', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 75000, // Allow enough time when free-tier backend wakes from sleep
   });
   return response.data;
+};
+
+// Warm up the backend quietly when the user opens the scanner so diagnosis starts fast
+export const wakeBackend = () => api.get('/api/leaf-model', { timeout: 25000 }).catch(() => {});
+
+// Real connectivity check (does not trust stale navigator.onLine on mobile PWAs)
+export const checkConnectivity = async (timeoutMs = 4000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/health`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return res.status > 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 export const fetchWeatherAdvisory = async (unionName = 'Rangpur Sadar', language = 'bn', lat = null, lon = null) => {
@@ -88,8 +110,32 @@ export const requestAudioTTS = async (text, language = 'bn') => {
   return response.data;
 };
 
-export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null) => {
-  const response = await api.post('/api/agro-chat', { prompt, language, location });
+export const sendAgroChatPrompt = async (prompt, language = 'bn', location = null, coords = null) => {
+  // coords ({ lat, lon }) let the server add the field's real weather to the answer
+  const response = await api.post('/api/agro-chat', { prompt, language, location, lat: coords?.lat ?? null, lon: coords?.lon ?? null });
+  return response.data;
+};
+
+// Natural neural-voice MP3 of an answer (Bangla or English), as a Blob
+export const requestSpeechAudio = async (text, language = 'bn') => {
+  const response = await api.post('/api/speak', { text, language }, { responseType: 'blob', timeout: 60000 });
+  return response.data;
+};
+
+// A farmer or dealer reports what a medicine actually costs (used when no shop lists the brand)
+export const reportMedicinePrice = async ({ brand, pack = null, price, district = null, reporter = 'farmer' }) => {
+  const response = await api.post('/api/medicine-prices/report', { brand, pack, price, district, reporter });
+  return response.data;
+};
+
+// ONKUR's own leaf model: crops covered and held-out test accuracy (for the accuracy page)
+export const fetchLeafModelInfo = async () => {
+  const response = await api.get('/api/leaf-model');
+  return response.data;
+};
+
+export const generateCropPassport = async (payload) => {
+  const response = await api.post('/api/generate-passport', payload);
   return response.data;
 };
 

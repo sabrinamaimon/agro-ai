@@ -1,0 +1,71 @@
+{
+ "updated_at": "2026-12-14T11:38:20+00:00",
+ "retail": {
+  "date": "2026-12-13",
+  "list": "https://tcb.gov.bd/pages/daily-rmps",
+  "items": {
+   "potato": {
+    "item": "আলু (পুরাতন)",
+    "min": 25.0,
+    "max": 30.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   },
+   "onion": {
+    "item": "পিঁয়াজ (দেশী)",
+    "min": 55.0,
+    "max": 65.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   },
+   "chilli": {
+    "item": "কাঁচামরিচ",
+    "min": 50.0,
+    "max": 120.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   },
+   "brinjal": {
+    "item": "বেগুন",
+    "min": 80.0,
+    "max": 120.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   },
+   "rice": {
+    "item": "চাল সরু (মিনিকেট)",
+    "min": 70.0,
+    "max": 80.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   },
+   "wheat": {
+    "item": "আটা (প্যাকেট)",
+    "min": 60.0,
+    "max": 70.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/bdc561ea-ba95-4c8b-84f2-346c56ed605b.pdf"
+   }
+  }
+ },
+ "wholesale": {
+  "date": "2026-12-13",
+  "list": "https://tcb.gov.bd/pages/monthly-rmps/",
+  "items": {
+   "onion": {
+    "item": "পিঁয়াজ (দেশী)",
+    "min": 35.0,
+    "max": 50.0,
+    "from": "scanned-pdf",
+    "date": "2026-12-13",
+    "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-tcb/2026/11/d439b34c-8d00-48f2-88ab-e4c8d601174d.pdf"
+   }
+  }
+ }
+}

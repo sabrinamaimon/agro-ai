@@ -5,12 +5,16 @@ import logging
 import numpy as np
 from pathlib import Path
 from typing import Dict, Any, List, Optional
+from backend.services.medicine_prices import with_live_prices, price_label
+from backend.services import leaf_model
 from backend.config import DATA_DIR, ANNOTATED_DIR, GROQ_API_KEY, GROQ_LLM_MODEL, GROQ_VISION_MODEL
 from backend.services.pathology_service import (
     load_pathology_db,
     match_pathologies,
     rank_candidates,
     generic_treatment,
+    model_class_entry,
+    LABEL_CHECK_NOTE,
     CAUSE_TYPES,
     format_ground_truth_for_prompt
 )
@@ -526,16 +530,9 @@ def build_healthy_result(
 
 def _vision_pick_sync(image_bytes: bytes, candidates: List[Dict[str, Any]], target_crop: str,
                       organ_name_bn: str, features: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    img = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
-    if img is None:
+    data_url = _image_data_url(image_bytes)
+    if not data_url:
         return None
-    scale = 768.0 / max(img.shape[:2])
-    if scale < 1.0:
-        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
-    if not ok:
-        return None
-    data_url = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
     options = "\n".join(f"- {c['id']}: {c.get('name_en')} — {c.get('symptoms_en')}" for c in candidates) or "- (none)"
     prompt = (
@@ -566,6 +563,7 @@ def _vision_pick_sync(image_bytes: bytes, candidates: List[Dict[str, Any]], targ
         ]}],
         response_format={"type": "json_object"},
         temperature=0.0,
+        max_completion_tokens=700,   # Groq's free tier refuses requests that may write more than 1000 tokens
     )
     res = json.loads(completion.choices[0].message.content)
     if not isinstance(res, dict):
@@ -636,17 +634,16 @@ _CAUSE_LABELS = {
     "fungal": ("ছত্রাকজনিত", "fungal"), "bacterial": ("ব্যাকটেরিয়াজনিত", "bacterial"),
     "viral": ("ভাইরাসজনিত", "viral"), "insect": ("পোকামাকড়জনিত", "insect pest"),
     "mite": ("মাকড়জনিত", "mite"), "nutrient": ("পুষ্টির অভাবজনিত", "nutrient deficiency"),
-    "physiological": ("শারীরবৃত্তীয় (আবহাওয়া/যত্নজনিত)", "physiological"), "unknown": ("অজানা", "unknown"),
+    "physiological": ("শারীরবৃত্তীয় (আবহাওয়া/যত্নজনিত)", "physiological"),
+    "injury": ("আঘাতজনিত (রোগ নয়)", "injury (not a disease)"), "unknown": ("অজানা", "unknown"),
 }
 
 
 def _medicine_lines(meds: List[Dict[str, Any]], language: str) -> List[str]:
     lines = []
-    for m in meds:
+    for m in with_live_prices(meds):
         badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == "bn" else f"[{m.get('badge_en', 'Approved')}] "
-        pack = f" ({m.get('pack_size')})" if m.get("pack_size") else ""
-        price = m.get("approx_price_bdt")
-        p_str = (f" [খুচরা বাজারদর: {price} টাকা{pack}]" if language == "bn" else f" [Retail: ~৳{price}{pack}]") if price else ""
+        p_str = price_label(m, language)
         dose = m.get("dosage_bn" if language == "bn" else "dosage_en", "")
         label = "প্রয়োগ মাত্রা" if language == "bn" else "Dose"
         lines.append(f"• {badge}{m.get('brand_name')} ({m.get('company')}):\n  {label}: {dose}{p_str}")
@@ -655,7 +652,7 @@ def _medicine_lines(meds: List[Dict[str, Any]], language: str) -> List[str]:
 
 async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_name_bn: str, part_key: str,
                                 severity: str, damage_pct: float, temp: float, humidity: float,
-                                language: str) -> Dict[str, Any]:
+                                language: str, from_model: bool = False) -> Dict[str, Any]:
     """
     Result for a problem the vision model recognised that is not in our verified dataset. The
     name comes from the model; treatment is class-level and dataset-backed (generic_treatment),
@@ -667,6 +664,17 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
     cause = dx["cause_type"] if sure else "unknown"
     g = generic_treatment(cause, dx["name_en"])
     cause_bn, cause_en = _CAUSE_LABELS.get(g["cause_type"], _CAUSE_LABELS["unknown"])
+    # The generic medicines are foliar sprays. A tuber, root or soil-borne problem (common scab,
+    # rots in the soil) is not cured by spraying the leaves, so give no spray and say what helps
+    text = f"{dx.get('name_en') or ''} {dx.get('pathogen') or ''} {choice.get('visible_symptoms') or ''}".lower()
+    if part_key == "root" or any(w in text for w in ("tuber", "root", "rhizome", "bulb", "corm", "soil-borne",
+                                                     "soilborne", "streptomyces", "nematode")):
+        g = dict(g, medicines=[], phi_days=0,
+                 organic_bn="আক্রান্ত কন্দ বা শিকড় বীজ হিসেবে ব্যবহার করবেন না; শোধন করা সুস্থ বীজ লাগান। জমিতে পানি জমতে দেবেন না, আবার কন্দ গঠনের সময় মাটি যেন একেবারে শুকিয়ে না যায়। একই জমিতে বারবার একই ফসল না করে শস্য পর্যায় মেনে চলুন। এটি মাটি বা বীজবাহিত সমস্যা, পাতায় স্প্রে করে সারে না; বীজ ও মাটি শোধনের জন্য উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।",
+                 organic_en="Do not use affected tubers or roots as seed; plant treated, healthy seed. Avoid waterlogging, but do not let the soil dry out while tubers form. Rotate crops. This is a soil- or seed-borne problem that leaf sprays do not cure; ask your local agriculture officer about seed and soil treatment.")
+    care = choice.get("care")      # our model's class says a spray is the wrong answer (organ_classes.json)
+    if care:
+        g = dict(g, medicines=[], phi_days=0, organic_bn=care[0], organic_en=care[1])
 
     if sure:
         name_bn = dx["name_bn"] or dx["name_en"]
@@ -674,11 +682,24 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
     else:
         name = "রোগটি নিশ্চিতভাবে চেনা যায়নি (Unidentified problem)" if bn else "Unidentified problem (রোগটি নিশ্চিতভাবে চেনা যায়নি)"
 
-    description = (
-        f"ছবি দেখে এআই-এর মতে এটি একটি {cause_bn} সমস্যা। রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো।"
-        if bn else
-        f"From the photo, the AI judges this to be a {cause_en} problem. It is not in our verified disease list, so general guidance is given instead of a disease-specific medicine."
-    )
+    if care:
+        description = (
+            f"অঙ্কুরের নিজস্ব রোগ-শনাক্তকরণ মডেল ছবি দেখে এটি শনাক্ত করেছে; এটি একটি {cause_bn} সমস্যা। এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই, তাই নিচে কী করতে হবে তা দেওয়া হলো।"
+            if bn else
+            f"ONKUR's own disease model identified this from the photo; it is a {cause_en} problem. A chemical spray does not help here, so what to do is given below."
+        )
+    elif from_model:
+        description = (
+            f"অঙ্কুরের নিজস্ব রোগ-শনাক্তকরণ মডেল ছবি দেখে এটি শনাক্ত করেছে; এটি একটি {cause_bn} সমস্যা। এই রোগের জন্য যাচাই করা নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো।"
+            if bn else
+            f"ONKUR's own disease model identified this from the photo; it is a {cause_en} problem. A verified disease-specific medicine is not in our list yet, so guidance for this type of problem is given."
+        )
+    else:
+        description = (
+            f"ছবি দেখে এআই-এর মতে এটি একটি {cause_bn} সমস্যা। রোগটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নির্দিষ্ট ওষুধের বদলে সাধারণ পরামর্শ দেওয়া হলো।"
+            if bn else
+            f"From the photo, the AI judges this to be a {cause_en} problem. It is not in our verified disease list, so general guidance is given instead of a disease-specific medicine."
+        )
     if cause in ("fungal", "bacterial"):
         root_cause = (f"বর্তমান আর্দ্রতা ({humidity}%) ও তাপমাত্রা ({temp}°C) {cause_bn} রোগ ছড়ানোর জন্য অনুকূল হতে পারে; পাতা ভেজা থাকলে সংক্রমণ দ্রুত বাড়ে।"
                       if bn else f"Current humidity ({humidity}%) and temperature ({temp}°C) can favour {cause_en} disease; wet foliage speeds up infection.")
@@ -693,7 +714,7 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
             client = Groq(api_key=GROQ_API_KEY)
             ask = (
                 f"Crop: {target_crop}. Organ: {organ_name_bn}. Diagnosis from the photo: {dx['name_en']} "
-                f"({dx['pathogen'] or 'cause unknown'}), a {cause_en} problem. Visible: {choice['visible_symptoms']}. "
+                f"({dx['pathogen'] or 'cause unknown'}), a {cause_en} problem. Visible: {choice['visible_symptoms'] or 'not described'}. "
                 f"Weather: {temp}°C, {humidity}% humidity. Write for a Bangladeshi smallholder farmer in "
                 f"{'Bengali' if bn else 'English'}. Reply JSON with keys 'description' (2-3 sentences: what this "
                 f"problem is and its typical signs) and 'root_cause' (1-2 sentences: how weather or field "
@@ -705,8 +726,14 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
                 response_format={"type": "json_object"}, temperature=0.2)
             prose = json.loads(completion.choices[0].message.content)
             if isinstance(prose, dict):
-                note = ("এটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
-                        else "It is not in our verified disease list, so general guidance is given below.")
+                note = (("এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই, তাই নিচে কী করতে হবে তা দেওয়া হলো।" if bn
+                         else "A chemical spray does not help here, so what to do is given below.")
+                        if care else
+                        ("এই রোগের যাচাই করা নির্দিষ্ট ওষুধ এখনো তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
+                         else "A verified disease-specific medicine is not in our list yet, so general guidance is given below.")
+                        if from_model else
+                        ("এটি আমাদের যাচাই করা রোগ-তালিকায় নেই, তাই নিচে সাধারণ পরামর্শ দেওয়া হলো।" if bn
+                         else "It is not in our verified disease list, so general guidance is given below."))
                 if prose.get("description"):
                     description = f"{str(prose['description']).strip()} {note}"
                 if prose.get("root_cause"):
@@ -719,6 +746,9 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
         header = ("এই রোগের জন্য নির্দিষ্ট ওষুধ আমাদের তালিকায় নেই। এই ধরনের রোগে সাধারণভাবে ব্যবহৃত, তালিকাভুক্ত ওষুধ:"
                   if bn else "No disease-specific medicine is in our list. Commonly used, listed products for this type of problem:")
         chem = header + "\n\n" + "\n\n".join(_medicine_lines(meds, language))
+    elif care:
+        chem = ("এই সমস্যায় রাসায়নিক স্প্রে করবেন না; ওপরের পরিচর্যাগুলো মেনে চলুন।"
+                if bn else "Do not spray chemicals for this problem; follow the care steps above.")
     else:
         chem = ("অনুমানে কোনো রাসায়নিক স্প্রে করবেন না। সঠিক ওষুধের জন্য উপসহকারী কৃষি কর্মকর্তাকে দেখান।"
                 if bn else "Do not spray any chemical on a guess. Ask your local agriculture officer for the right product.")
@@ -743,7 +773,135 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
         "visibleSymptoms": choice["visible_symptoms"],
         "inDatabase": False,
         "causeType": g["cause_type"],
+        "careOnly": bool(care),
     }
+
+
+def _image_data_url(image_bytes: bytes, max_side: int = 768) -> Optional[str]:
+    img = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    scale = float(max_side) / max(img.shape[:2])
+    if scale < 1.0:
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return ("data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")) if ok else None
+
+
+def _vision_tiebreak_sync(image_bytes: bytes, options: List[Dict[str, Any]], target_crop: str,
+                          organ_name_bn: str) -> Optional[str]:
+    """
+    Asks the vision model which of the crop's model classes (leaf, fruit, stem or tuber) the photo shows.
+    It may also answer "other" (none of these), which returns "other".
+    """
+    data_url = _image_data_url(image_bytes)
+    if not data_url:
+        return None
+    listing = "\n".join(f"- {o['id']}: {o.get('name_en')}"
+                        f"{' [' + o['part'] + ']' if o.get('part') else ' [leaf]'} ({o.get('pathogen') or o.get('cause_type')})"
+                        for o in options)
+    parts = {o.get("part") or "leaf" for o in options}
+    other = ("- other: the photo is not a leaf (for example a fruit, stem or root), or it shows none of these\n"
+             if parts == {"leaf"} else "- other: the photo shows a plant part or a problem that is not in this list\n")
+    prompt = (
+        f"You are an expert plant pathologist in Bangladesh. The photo shows the {organ_name_bn} of a "
+        f"{target_crop} plant. Our disease model is unsure. Options (the plant part is in brackets):\n{listing}\n"
+        + other +
+        "Look at the photo and choose the ONE option it shows. Reply with JSON only: {\"choice\": \"<id>\"}"
+    )
+    from groq import Groq
+    client = Groq(api_key=GROQ_API_KEY)
+    completion = client.chat.completions.create(
+        model=GROQ_VISION_MODEL,
+        messages=[{"role": "user", "content": [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": data_url}},
+        ]}],
+        response_format={"type": "json_object"},
+        temperature=0.0,
+        max_completion_tokens=60,
+    )
+    res = json.loads(completion.choices[0].message.content)
+    pick = res.get("choice") if isinstance(res, dict) else None
+    if pick == "other":
+        return "other"
+    return pick if pick in {o["id"] for o in options} else None
+
+
+async def run_leaf_model(image_bytes: Optional[bytes], crop_hint: Optional[str], part_key: str,
+                         target_crop: str, organ_name_bn: str) -> Optional[Dict[str, Any]]:
+    """
+    ONKUR's own classifiers: the leaf model for leaf photos, the fruit, stem and tuber model for those
+    parts, and both when the part is "auto". When the best answer is below its model's threshold, or
+    both models ran (the photo could be either a leaf or another part), the vision model picks among
+    their classes or says the photo is none of them. If vision gives no answer (no key, quota used up),
+    the best model answer is kept when it is at least leaf_model.TIE_BREAK_BELOW sure. None when not
+    applicable.
+    """
+    if not image_bytes:
+        return None
+    import asyncio
+    runs = []
+    if part_key in ("leaf", "auto") and leaf_model.supports(crop_hint):
+        runs.append(("leaf", None))
+    if part_key in leaf_model.ORGAN_PARTS and leaf_model.supports(crop_hint, "organ"):
+        runs.append(("organ", leaf_model.ORGAN_PARTS[part_key]))
+    preds = {}
+    for which, parts in runs:
+        try:
+            p = await asyncio.to_thread(leaf_model.predict, image_bytes, crop_hint, 3, which, parts)
+        except Exception as e:
+            logger.warning(f"{which} model failed: {e}")
+            p = None
+        if p:
+            p["parts"] = parts
+            preds[which] = p
+    if not preds:
+        return None
+    pred = max(preds.values(), key=lambda p: p["confidence"])
+    pred["decided_by"] = "model"
+    if len(preds) > 1 or pred["confidence"] < leaf_model.tie_break_below(pred.get("crop"), pred["model"]):
+        # Unsure (often a busy field photo, or another part of the plant): the vision model chooses among
+        # ALL of this crop's classes, which on field photos was right far more often than the model's top two
+        pick, every = None, []
+        if GROQ_API_KEY and GROQ_VISION_MODEL:
+            try:
+                for which, p in preds.items():
+                    full = leaf_model.predict(image_bytes, crop_hint, 100, which, p["parts"]) or {"top": []}
+                    every += [dict(o, model=which) for o in full["top"]]
+                pick = await asyncio.to_thread(_vision_tiebreak_sync, image_bytes, every, target_crop, organ_name_bn)
+            except Exception as e:
+                logger.warning(f"Vision tie-break failed: {e}")
+        unsure = pred["confidence"] < leaf_model.TIE_BREAK_BELOW
+        if pick == "other" or (pick is None and part_key == "auto" and unsure):
+            return None            # not a problem our models know: the vision path diagnoses it
+        if pick:
+            src = next(o for o in every if o["id"] == pick)
+            pred = preds[src["model"]]
+            pred["decided_by"] = "model+vision"
+            if pick not in {o["id"] for o in pred["top"]}:
+                pred["top"] = [src] + pred["top"][:2]
+            if pick != pred["class_id"]:
+                pred["top"] = sorted(pred["top"], key=lambda o: o["id"] != pick)
+                pred["class_id"] = pick
+                pred["info"] = leaf_model.class_info(pick, src["model"])
+    return pred
+
+
+def _model_possible(pred: Dict[str, Any], language: str) -> List[Dict[str, Any]]:
+    out = []
+    for t in pred["top"]:
+        name = (f"{t.get('name_bn')} ({t.get('name_en')})" if language == "bn"
+                else f"{t.get('name_en')} ({t.get('name_bn')})")
+        out.append({"id": t["id"], "name": name, "confidence": round(float(t["confidence"]), 2), "source": "model"})
+    return out
+
+
+def _model_fields(pred: Dict[str, Any]) -> Dict[str, Any]:
+    # diagnosedBy keeps the "onkur-leaf-model" prefix the app looks for; modelKind says which of our models
+    return {"diagnosedBy": "onkur-leaf-model" if pred["decided_by"] == "model" else "onkur-leaf-model+vision",
+            "modelKind": pred.get("model", "leaf"),
+            "modelClass": pred["class_id"], "modelConfidence": round(float(pred["top"][0]["confidence"]), 3)}
 
 
 async def diagnose_pathology_with_ai(
@@ -773,8 +931,19 @@ async def diagnose_pathology_with_ai(
     part_key, organ_name_bn = resolve_plant_part_label(plant_part or cv_metrics.get("plant_part", "auto"))
     target_crop = crop_hint.strip() if (crop_hint and crop_hint.strip() and crop_hint.lower() != "auto") else "Auto-Deduce from Visual Profile"
 
+    # Our own leaf model first (crops it was trained on); it decides healthy vs. which disease
+    model_pred = await run_leaf_model(image_bytes, crop_hint, part_key, target_crop, organ_name_bn)
+    model_top = model_pred["top"][0] if model_pred else None
+    if model_top and model_top.get("cause_type") == "healthy":
+        res = build_healthy_result(target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
+                                   damage_pct=damage_pct, temp=temp, humidity=humidity, language=language)
+        res.update(_model_fields(model_pred))
+        return res
+    if model_top and severity == "Healthy":
+        severity = "Mild"    # the model sees a problem the colour-based lesion detector missed
+
     # Healthy organ: never name a disease or prescribe medicine (no LLM call either)
-    if severity == "Healthy":
+    if severity == "Healthy" and not model_top:
         return build_healthy_result(
             target_crop=target_crop,
             organ_name_bn=organ_name_bn,
@@ -792,12 +961,33 @@ async def diagnose_pathology_with_ai(
         max_results=6 if target_crop == "Auto-Deduce from Visual Profile" else 50,
         visual_traits=color_profile
     )
-    # Order the crop's diseases by how well the measured lesions match their described symptoms
-    ranked = rank_candidates(candidates, cv_metrics.get("lesion_features"), part_key, top_k=len(candidates))
-    if ranked:
-        candidates = [r["disease"] for r in ranked]
-    choice = await pick_disease_with_vision(image_bytes, candidates[:12], target_crop, organ_name_bn,
-                                            cv_metrics.get("lesion_features")) if image_bytes else None
+    if model_top:
+        db_entry = (next((d for d in load_pathology_db() if d.get("id") == model_top.get("db_id")), None)
+                    or model_class_entry(model_top["id"], model_top))
+        if not db_entry:
+            # Recognised by our model; no medicine fits (nutrient / care problems) -> class-level advice
+            choice = {"diagnosis": {"name_en": model_top.get("name_en", ""), "name_bn": model_top.get("name_bn", ""),
+                                    "pathogen": model_top.get("pathogen", ""),
+                                    "cause_type": model_top.get("cause_type", "unknown"), "confidence": 1.0},
+                      "visible_symptoms": "",
+                      "care": (model_top["care_bn"], model_top["care_en"]) if model_top.get("care_only") else None}
+            res = await build_unlisted_result(
+                choice, target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
+                severity=severity, damage_pct=damage_pct, temp=temp, humidity=humidity, language=language,
+                from_model=True)
+            res.update(_model_fields(model_pred))
+            res["id"] = model_top["id"]
+            res["possibleDiseases"] = _model_possible(model_pred, language)
+            return res
+        candidates = [db_entry] + [c for c in candidates if c.get("id") != db_entry["id"]]
+        ranked, choice = [], None
+    else:
+        # Order the crop's diseases by how well the measured lesions match their described symptoms
+        ranked = rank_candidates(candidates, cv_metrics.get("lesion_features"), part_key, top_k=len(candidates))
+        if ranked:
+            candidates = [r["disease"] for r in ranked]
+        choice = await pick_disease_with_vision(image_bytes, candidates[:12], target_crop, organ_name_bn,
+                                                cv_metrics.get("lesion_features")) if image_bytes else None
     if choice and not choice["ranked"]:
         if choice["diagnosis"]["cause_type"] != "healthy":
             # The AI recognised a problem that is not in our verified dataset: name it, but give
@@ -808,7 +998,7 @@ async def diagnose_pathology_with_ai(
                 choice, target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
                 severity=severity, damage_pct=damage_pct, temp=temp, humidity=humidity, language=language)
         choice = None      # the AI saw no disease although the detector did: keep the symptom ranking
-    possible = _possible_diseases(ranked, choice, language)
+    possible = _model_possible(model_pred, language) if model_pred else _possible_diseases(ranked, choice, language)
     if choice:
         picked = next(c for c in candidates if c["id"] == choice["ranked"][0]["id"])
         candidates = [picked] + [c for c in candidates if c is not picked]
@@ -909,18 +1099,25 @@ async def diagnose_pathology_with_ai(
                 matched_gt = candidates[0]
 
             if matched_gt:
-                res["commercialMedicines"] = matched_gt.get("commercial_medicines", [])
+                meds_live = with_live_prices(matched_gt.get("commercial_medicines", []))
+                res["commercialMedicines"] = meds_live
                 if not res.get("phiDays") or res.get("phiDays") == 0:
                     res["phiDays"] = matched_gt.get("phi_days", 14)
                 med_lines = []
-                for m in matched_gt.get("commercial_medicines", []):
+                for m in meds_live:
                     badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == 'bn' else f"[{m.get('badge_en', 'Approved')}] "
-                    pack = f" ({m.get('pack_size')})" if m.get('pack_size') else ""
-                    p_str = f" [খুচরা বাজারদর: {m.get('approx_price_bdt')} টাকা{pack}]" if language == "bn" else f" [Retail: ~{m.get('approx_price_bdt')} BDT{pack}]"
+                    p_str = price_label(m, language)
                     dose = m.get('dosage_bn' if language == 'bn' else 'dosage_en')
                     med_lines.append(f"• {badge}{m.get('brand_name')} ({m.get('company')}):\n  প্রয়োগ মাত্রা: {dose}{p_str}")
                 res["chemicalRemedy"] = "\n\n".join(med_lines)
+                if matched_gt.get("label_check"):
+                    note = (matched_gt.get("label_note") or LABEL_CHECK_NOTE)[0 if language == "bn" else 1]
+                    res["chemicalRemedy"] += "\n\n" + note
+                    res["labelNote"] = note
+                    res["labelCheck"] = True
 
+            if model_pred:
+                res.update(_model_fields(model_pred))
             return res
         except Exception as e:
             logger.warning(f"Groq dynamic AI diagnosis error: {e}. Falling back to crop-specific pathology database.")
@@ -955,18 +1152,18 @@ async def diagnose_pathology_with_ai(
         }
 
     # Format commercial medicines with real BD brand, company, dosage, and retail price
-    meds = matched.get("commercial_medicines", [])
+    meds = with_live_prices(matched.get("commercial_medicines", []))
     med_lines = []
     for m in meds:
         b_name = m.get("brand_name", "")
         comp = m.get("company", "")
         dose = m.get("dosage_bn" if language == "bn" else "dosage_en", "")
-        price = m.get("approx_price_bdt")
         badge = f"[{m.get('badge_bn', 'অনুমোদিত')}] " if language == 'bn' else f"[{m.get('badge_en', 'Approved')}] "
-        pack = f" ({m.get('pack_size')})" if m.get('pack_size') else ""
-        p_str = f" [খুচরা বাজারদর: {price} টাকা{pack}]" if (price and language == "bn") else (f" [Retail: ~৳{price}{pack}]" if price else "")
+        p_str = price_label(m, language)
         med_lines.append(f"• {badge}{b_name} ({comp}):\n  প্রয়োগ মাত্রা: {dose}{p_str}")
 
+    if med_lines and matched.get("label_check"):
+        med_lines.append((matched.get("label_note") or LABEL_CHECK_NOTE)[0 if language == "bn" else 1])
     chem_remedy_text = "\n\n".join(med_lines) if med_lines else (
         matched.get("chemical_remedy_bn" if language == "bn" else "chemical_remedy_en", "")
     )
@@ -982,7 +1179,7 @@ async def diagnose_pathology_with_ai(
         matched.get("spray_advice_bn" if language == "bn" else "spray_advice_en", "")
     )
 
-    return {
+    result = {
         "id": matched.get("id"),
         "name": f"{matched.get('name_en')} ({matched.get('name_bn')})" if language != "bn" else f"{matched.get('name_bn')} ({matched.get('name_en')})",
         "cropType": target_crop if target_crop != "Auto-Deduce from Visual Profile" else (f"{matched.get('crop_en')} ({matched.get('crop_bn')})" if language != "bn" else f"{matched.get('crop_bn')} ({matched.get('crop_en')})"),
@@ -1001,3 +1198,6 @@ async def diagnose_pathology_with_ai(
         "visibleSymptoms": choice["visible_symptoms"] if choice else "",
         "inDatabase": True,
     }
+    if model_pred:
+        result.update(_model_fields(model_pred))
+    return result

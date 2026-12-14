@@ -9,13 +9,18 @@ from backend.routes.vision_routes import router as vision_router
 from backend.routes.weather_routes import router as weather_router
 from backend.routes.market_routes import router as market_router
 from backend.routes.passport_routes import router as passport_router
+from backend.routes.medicine_price_routes import router as medicine_price_router
+from backend.routes.alert_routes import router as alert_router
+from backend.services.medicine_prices import start_daily_refresh
+from backend.services.market_prices import start_daily_refresh as start_market_refresh
+import os
 
 # Initialize Database tables
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Agro-AI Backend API",
-    description="AI-Driven Climate-Resilient Agricultural Advisory & Crop Health Platform",
+    title="Onkur (অঙ্কুর) API",
+    description="Onkur: crop disease diagnosis, treatment, spray timing and fair-price checks for Bangladeshi farmers. Built by Team Gray Metrics.",
     version="1.0.0"
 )
 
@@ -37,12 +42,19 @@ app.include_router(vision_router)
 app.include_router(weather_router)
 app.include_router(market_router)
 app.include_router(passport_router)
+app.include_router(medicine_price_router)
+app.include_router(alert_router)
+
+# Medicine prices: refresh from the online shop once a day in the background
+if os.getenv("DISABLE_PRICE_REFRESH") != "1":
+    start_daily_refresh()
+    start_market_refresh()      # crop market prices from TCB, once a day
 
 @app.get("/api/health")
 async def health_check():
     return {
         "status": "healthy",
-        "service": "Agro-AI Field Intelligence Platform",
+        "service": "Onkur (অঙ্কুর) crop advisory API",
         "version": "1.0.0",
         "tasks_supported": [
             "Task 1: Voice-Guided Farmer Query Intake & Intent Extraction",
@@ -56,7 +68,7 @@ async def health_check():
 @app.get("/")
 async def root():
     return {
-        "message": "Welcome to Agro-AI API. Access Swagger documentation at /docs",
+        "message": "Welcome to the Onkur (অঙ্কুর) API. Documentation is at /docs",
         "docs_url": "/docs"
     }
 

@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 import uuid
 from typing import Optional
@@ -8,6 +9,7 @@ from backend.database import get_db
 from backend.models.schema import DiagnosisRecord, AdvisoryPlan
 from backend.services.vision_engine import analyze_crop_image, analyze_leaf_image, diagnose_pathology_with_ai
 from backend.services.weather_service import fetch_weather
+from backend.services.external_science import fetch_gbif_pathogen_occurrence
 from backend.services.anomaly_detector import analyze_price_anomaly
 from backend.config import UPLOADS_DIR, DATA_DIR
 
@@ -81,8 +83,17 @@ async def diagnose_leaf_image_endpoint(
         image_bytes=image_bytes,
     )
 
-    # 5. Market Price Anomaly Check for Diagnosed Crop
+    # 5. Market Price Anomaly Check & Optional GBIF Biodiversity Occurrence Record
     market = analyze_price_anomaly(diagnosis.get("cropType", "Potato"), 20.0, language=language or "bn")
+    gbif_occurrence = None
+    if not diagnosis.get("isHealthy") and diagnosis.get("pathogen"):
+        try:
+            gbif_occurrence = await asyncio.wait_for(
+                asyncio.to_thread(fetch_gbif_pathogen_occurrence, diagnosis.get("pathogen")),
+                timeout=3.5
+            )
+        except Exception:
+            gbif_occurrence = None
 
     # 6. Save to Relational Database
     diagnosis_entry = DiagnosisRecord(
@@ -141,5 +152,26 @@ async def diagnose_leaf_image_endpoint(
         "visibleSymptoms": diagnosis.get("visibleSymptoms", ""),
         "inDatabase": diagnosis.get("inDatabase", True),
         "causeType": diagnosis.get("causeType"),
+        "diagnosedBy": diagnosis.get("diagnosedBy", "vision-ai"),
+        "modelConfidence": diagnosis.get("modelConfidence"),
+        "labelCheck": bool(diagnosis.get("labelCheck", False)),
+        "labelNote": diagnosis.get("labelNote"),
+        "careOnly": bool(diagnosis.get("careOnly", False)),
+        "modelKind": diagnosis.get("modelKind"),
+        "gbifOccurrence": gbif_occurrence,
         "market": market
     }
+
+
+@router.get("/leaf-model")
+def leaf_model_info():
+    """What ONKUR's own leaf model covers and how it scored on held-out test photos (for the accuracy page)."""
+    import json
+    from backend.services import leaf_model
+    report_file = DATA_DIR / "leaf_model_report.json"
+    credits_file = DATA_DIR / "dataset_credits.json"
+    report = json.loads(report_file.read_text(encoding="utf-8")) if report_file.exists() else None
+    credits = json.loads(credits_file.read_text(encoding="utf-8"))["datasets"] if credits_file.exists() else []
+    organ_file = DATA_DIR / "organ_model_report.json"
+    organ = json.loads(organ_file.read_text(encoding="utf-8")) if organ_file.exists() else None
+    return {"model": leaf_model.model_version(), "report": report, "organ_report": organ, "datasets": credits}

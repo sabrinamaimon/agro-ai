@@ -17,3 +17,10 @@ backend/static/audio/*
 # CV evaluation: third-party datasets and generated reports stay out of git
 tests/cv_eval/data/
 tests/cv_eval/reports/
+
+# ML training env and training outputs
+venv-ml/
+
+# TCB reports downloaded by tests/tcb_ocr/build_templates.py
+tests/tcb_ocr/pdfs/
+voice-samples/

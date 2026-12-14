@@ -1,6 +1,8 @@
+import asyncio
 from typing import Optional
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from backend.services.weather_service import fetch_weather
+from backend.services.external_science import fetch_nasa_power_climate
 from backend.services.agronomic_reasoning import generate_agronomic_advisory
 from backend.schemas.pydantic_models import AgronomicReasoningRequest, AgronomicReasoningResponse
 
@@ -13,7 +15,22 @@ async def get_weather_advisory(
     lon: Optional[float] = Query(None),
     language: Optional[str] = Query("bn")
 ):
-    weather = fetch_weather(union_name=union or "Rangpur Sadar", lat=lat, lon=lon, language=language or "bn")
+    lang = language or "bn"
+    weather = await asyncio.to_thread(fetch_weather, union_name=union or "Rangpur Sadar", lat=lat, lon=lon, language=lang)
+    if weather.get("isFallback"):
+        # no forecast from either source: say so instead of showing made-up numbers
+        raise HTTPException(status_code=503, detail="Weather forecast not available right now")
+    target_lat = weather.get("lat") if weather.get("lat") is not None else lat
+    target_lon = weather.get("lon") if weather.get("lon") is not None else lon
+    try:
+        nasa = await asyncio.wait_for(
+            asyncio.to_thread(fetch_nasa_power_climate, target_lat, target_lon, lang),
+            timeout=4.0
+        )
+        if nasa:
+            weather["nasaPower"] = nasa
+    except Exception:
+        pass
     return weather
 
 @router.post("/agronomic-reasoning", response_model=AgronomicReasoningResponse)

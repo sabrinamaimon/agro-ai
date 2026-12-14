@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { fetchWeatherAdvisory } from '../services/api';
 import { formatLocationDisplay } from '../data/bangladeshDistricts';
+import DiseaseAlert from './DiseaseAlert';
 
 function toBnDigits(value) {
   if (value === null || value === undefined) return '';
@@ -550,6 +551,9 @@ export default function AdvisoryPanel({
         )}
       </div>
 
+      {/* Disease early warning for the field, from the forecast */}
+      {hasSavedLocation && <DiseaseAlert language={language} gpsLocation={gpsLocation} />}
+
       {/* Initial Loading State (Includes Cold-Start Context) */}
       {isLoading && !weatherData && (
         <div className="weather-loading-skeleton mt-4" role="status" aria-live="polite">
@@ -1051,6 +1055,46 @@ export default function AdvisoryPanel({
               </div>
             )}
           </section>
+
+          {/* 8. NASA POWER Satellite Agro-Climate & Solar Irradiance Telemetry */}
+          {weatherData.nasaPower && (
+            <section className="ws-alert ws-alert-info" aria-labelledby="nasa-power-heading" style={{ flexDirection: 'column', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', width: '100%' }}>
+                <h3 id="nasa-power-heading" style={{ margin: 0, fontSize: '1rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--onkur-forest)' }}>
+                  <Sun size={17} aria-hidden="true" />
+                  <span>{isBn ? 'NASA POWER স্যাটেলাইট সৌর ও মাটি পর্যবেক্ষণ' : 'NASA POWER Satellite Agro-Solar Telemetry'}</span>
+                </h3>
+                <span className="text-xs" style={{ color: 'var(--onkur-text-secondary)', fontWeight: 600 }}>
+                  {weatherData.nasaPower.latestDate ? `${isBn ? 'সর্বশেষ পাঠ: ' : 'Latest: '}${formatNum(weatherData.nasaPower.latestDate)}` : weatherData.nasaPower.source}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem 1.5rem', fontSize: '0.9rem' }}>
+                {weatherData.nasaPower.solarIrradianceMj != null && (
+                  <span>
+                    <strong>{isBn ? 'সৌর বিকিরণ: ' : 'Solar Irradiance: '}</strong>
+                    {formatNum(weatherData.nasaPower.solarIrradianceMj)} MJ/m²/day
+                  </span>
+                )}
+                {weatherData.nasaPower.soilWetnessPct != null && (
+                  <span>
+                    <strong>{isBn ? 'উপরিভাগের মাটির আর্দ্রতা: ' : 'Topsoil Wetness: '}</strong>
+                    {formatNum(weatherData.nasaPower.soilWetnessPct)}%
+                  </span>
+                )}
+                {weatherData.nasaPower.temp2m != null && (
+                  <span>
+                    <strong>{isBn ? 'স্যাটেলাইট ২মি তাপমাত্রা: ' : 'Satellite 2m Temp: '}</strong>
+                    {formatNum(weatherData.nasaPower.temp2m)}°C
+                  </span>
+                )}
+              </div>
+              {weatherData.nasaPower.agroSummary && (
+                <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55, color: 'var(--onkur-text)' }}>
+                  {weatherData.nasaPower.agroSummary}
+                </p>
+              )}
+            </section>
+          )}
 
           {/* Optional Scan CTA When No Diagnosis Context Is Active */}
           {!diagnosis && setActiveTab && (

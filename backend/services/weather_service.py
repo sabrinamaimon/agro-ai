@@ -183,7 +183,7 @@ def get_hyperlocal_address(lat: float, lon: float, language: str = "bn") -> Dict
         logger.warning(f"BigDataCloud geocode failed: {e}. Falling back to Nominatim.")
 
     # 2. Secondary: Nominatim OpenStreetMap
-    headers = {"User-Agent": "AgroAI-Hyperlocal-Platform/1.0 (contact@agroai.bd)"}
+    headers = {"User-Agent": "Onkur-Crop-Advisory/1.0 (+https://agro-ai-sooty.vercel.app)"}
     try:
         url = f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=json&accept-language={language}"
         res = requests.get(url, headers=headers, timeout=2.5)
@@ -263,6 +263,28 @@ def get_location_coords(
             return {**loc, "isGps": False}
     return {**DEFAULT_LOCATION, "isGps": False}
 
+def _forecast(url: str, lat: float, lon: float) -> Optional[Dict[str, Any]]:
+    """Open-Meteo's forecast, or MET Norway's in the same shape when Open-Meteo does not answer
+    (its free limit is per server address, which a shared cloud server can run out of)."""
+    from backend.services.forecast_source import last_status, met_no
+    try:
+        res = requests.get(url, timeout=8)
+        last_status["open_meteo"] = res.status_code
+        if res.status_code == 200:
+            data = res.json()
+            data["source"] = "Open-Meteo"
+            return data
+        logger.warning(f"Open-Meteo answered {res.status_code}: {res.text[:200]}")
+    except Exception as e:
+        last_status["open_meteo"] = f"no answer ({type(e).__name__})"
+        logger.warning(f"Open-Meteo did not answer: {e}")
+    try:
+        return met_no(lat, lon)
+    except Exception as e:
+        logger.warning(f"MET Norway did not answer either: {e}")
+        return None
+
+
 def fetch_weather(
     union_name: str = "Rangpur Sadar", 
     lat: Optional[float] = None, 
@@ -287,9 +309,8 @@ def fetch_weather(
     )
 
     try:
-        res = requests.get(url, timeout=5)
-        if res.status_code == 200:
-            data = res.json()
+        data = _forecast(url, latitude, longitude)
+        if data:
             curr = data.get("current", {})
             temp = float(curr.get("temperature_2m", 28.0))
             feels_like = float(curr.get("apparent_temperature", temp + 3.0))
@@ -412,6 +433,19 @@ def fetch_weather(
                     if language == "bn" else
                     "Normal weather; continue standard crop management."
                 )
+
+            # In the cool season the main danger is potato late blight, which spreads at 10-20°C
+            # (the rule above only looks at warm weather, so it said "low" in exactly that season)
+            disease_alert = None
+            try:
+                from backend.services.disease_alerts import late_blight_risk
+                lb = late_blight_risk(hourly, language)
+                if lb["inSeason"]:
+                    disease_alert = lb
+                    disease_risk_status = lb["level"]
+                    disease_risk_advice = lb["message"] + (" " + lb["actions"][0] if lb["actions"] else "")
+            except Exception as e:
+                logging.getLogger(__name__).warning(f"Late blight rule failed: {e}")
 
             # Build 24-Hour Hourly Forecast
             hourly_times = hourly.get("time", [])[:24]
@@ -639,12 +673,13 @@ def fetch_weather(
                     },
                     "diseaseRisk": {
                         "status": disease_risk_status,
-                        "title": "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index",
+                        "title": (disease_alert["title"] if disease_alert else "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index"),
                         "desc": disease_risk_advice
                     }
                 },
                 "hourlyForecast": formatted_hourly,
                 "dailyForecast": formatted_daily,
+                "source": data.get("source", "Open-Meteo"),
                 "updatedAt": (
                     to_bn_digits(datetime.now().strftime("%I:%M %p").replace("AM", "সকাল").replace("PM", "বিকাল/রাত"))
                     if language == "bn" else
@@ -655,8 +690,11 @@ def fetch_weather(
     except Exception as e:
         logger.warning(f"Open-Meteo weather fetch error: {e}. Using regional fallback.")
 
-    # Fallback structure
+    # Fallback structure: typical values, NOT a forecast. isFallback tells callers not to show
+    # these numbers to a farmer as today's weather.
     return {
+        "isFallback": True,
+        "source": None,
         "city": loc["name"],
         "cityEn": loc.get("nameEn", loc["name"]),
         "lat": latitude,
@@ -716,9 +754,9 @@ def fetch_weather(
                 "desc": "মেঘলা আবহাওয়া, কাটা ফসল সুরক্ষিত রাখুন।" if language == "bn" else "Keep harvested crop covered."
             },
             "diseaseRisk": {
-                "status": "high",
+                "status": "normal",
                 "title": "ছত্রাক ও রোগবালাই ঝুঁকি" if language == "bn" else "Fungal Disease Hazard Index",
-                "desc": "উচ্চ আর্দ্রতার কারণে ছত্রাকজনিত রোগের বিস্তার হতে পারে।" if language == "bn" else "High humidity promotes fungal spread."
+                "desc": "আবহাওয়ার তথ্য এখন পাওয়া যায়নি, তাই রোগের ঝুঁকি হিসাব করা যায়নি। প্রতিদিন ক্ষেত দেখুন।" if language == "bn" else "Weather data is not available right now, so the disease risk could not be worked out. Check the field daily."
             }
         },
         "hourlyForecast": [],

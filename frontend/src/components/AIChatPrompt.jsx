@@ -5,7 +5,6 @@ import {
   Bot,
   User,
   Volume2,
-  Pause,
   Square,
   Copy,
   Check,
@@ -22,11 +21,14 @@ import {
   Leaf,
   CloudRain,
   Sprout,
-  TrendingUp
+  TrendingUp,
+  Camera
 } from 'lucide-react';
 import onkurLogo from '../assets/onkur-logo.png';
-import { API_BASE_URL, sendAgroChatPrompt, requestAudioTTS, transcribeVoiceAudio } from '../services/api';
+import { sendAgroChatPrompt, transcribeVoiceAudio } from '../services/api';
 import { formatLocationDisplay } from '../data/bangladeshDistricts';
+import { plainText } from '../services/chatFormat';
+import { speak, stopSpeaking } from '../services/speech';
 
 function formatClockTime(date, language) {
   return date.toLocaleTimeString(language === 'bn' ? 'bn-BD' : 'en-US', {
@@ -199,9 +201,8 @@ function AssistantResponseContent({ text }) {
   );
 }
 
-export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }) {
+export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete, onOpenScanner }) {
   const isBn = language === 'bn';
-
   const [messages, setMessages] = useState([]);
   const [inputPrompt, setInputPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -215,8 +216,7 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
 
   // Audio playback state per assistant message index
   const [activeAudioMsgIdx, setActiveAudioMsgIdx] = useState(null);
-  const [audioStatus, setAudioStatus] = useState('idle'); // 'idle' | 'generating' | 'playing' | 'paused'
-  const [audioSourceKind, setAudioSourceKind] = useState(null); // 'server' | 'browser' | null
+  const [audioStatus, setAudioStatus] = useState('idle'); // 'idle' | 'generating' | 'playing'
   const [audioNotice, setAudioNotice] = useState(null);
   const msgCounterRef = useRef(0);
 
@@ -229,10 +229,6 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
   const recordTimerRef = useRef(null);
   const voiceActionModeRef = useRef('finish'); // 'finish' | 'cancel'
   const submitLockRef = useRef(false);
-
-  const audioRef = useRef(null);
-  const audioObjectUrlRef = useRef(null);
-  const speechWatchdogRef = useRef(null);
 
   const locationDisplay = useMemo(() => {
     const formatted = formatLocationDisplay(gpsLocation, language, {
@@ -335,26 +331,8 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
   };
 
   const stopAllAudio = () => {
-    if (speechWatchdogRef.current) {
-      clearTimeout(speechWatchdogRef.current);
-      speechWatchdogRef.current = null;
-    }
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    if (audioObjectUrlRef.current) {
-      URL.revokeObjectURL(audioObjectUrlRef.current);
-      audioObjectUrlRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopSpeaking();
     setAudioStatus('idle');
-    setAudioSourceKind(null);
     setActiveAudioMsgIdx(null);
   };
 
@@ -362,18 +340,7 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
   useEffect(() => {
     return () => {
       cleanupRecordingHandles();
-      if (speechWatchdogRef.current) {
-        clearTimeout(speechWatchdogRef.current);
-      }
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      if (audioObjectUrlRef.current) {
-        URL.revokeObjectURL(audioObjectUrlRef.current);
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopSpeaking();
     };
   }, []);
 
@@ -442,7 +409,10 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
         fallbackBn: 'বাংলাদেশ',
         fallbackEn: 'Bangladesh'
       });
-      const data = await sendAgroChatPrompt(query, language, locParam);
+      const coords = Number.isFinite(gpsLocation?.lat) && Number.isFinite(gpsLocation?.lon)
+        ? { lat: gpsLocation.lat, lon: gpsLocation.lon }
+        : null;
+      const data = await sendAgroChatPrompt(query, language, locParam, coords);
       if (!data || typeof data.response !== 'string' || !data.response.trim()) {
         throw new Error('Empty chat response from backend');
       }
@@ -453,7 +423,10 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
           sender: 'ai',
           text: data.response,
           time: formatClockTime(new Date(), language),
-          isError: false
+          isError: false,
+          suggestScan: Boolean(data.suggest_scan),
+          suggestedCrop: data.suggested_crop || null,
+          clarifyingOptions: Array.isArray(data.clarifying_options) ? data.clarifying_options : [],
         }
       ]);
     } catch (err) {
@@ -758,160 +731,42 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
     }
   };
 
-  const startBrowserSpeech = (text, msgIndex) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  const handleToggleMessageAudio = async (text, msgIndex) => {
+    if (activeAudioMsgIdx === msgIndex && (audioStatus === 'playing' || audioStatus === 'generating')) {
       stopAllAudio();
-      setAudioNotice({
-        bn: 'সার্ভার অডিও পাওয়া যায়নি এবং এই ব্রাউজারে ভয়েস প্লেব্যাক সমর্থিত নয়।',
-        en: 'Audio playback is unavailable because server TTS failed and browser speech is unsupported.'
-      });
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = isBn ? 'bn-BD' : 'en-US';
-    utterance.rate = 0.94;
-    let settled = false;
-
-    const clearWatchdog = () => {
-      if (speechWatchdogRef.current) {
-        clearTimeout(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-    };
-
-    utterance.onstart = () => {
-      settled = true;
-      clearWatchdog();
-      setActiveAudioMsgIdx(msgIndex);
-      setAudioSourceKind('browser');
-      setAudioStatus('playing');
-    };
-
-    utterance.onend = () => {
-      settled = true;
-      clearWatchdog();
-      setAudioStatus('idle');
-      setAudioSourceKind(null);
-      setActiveAudioMsgIdx(null);
-    };
-
-    utterance.onerror = () => {
-      settled = true;
-      clearWatchdog();
-      stopAllAudio();
-      setAudioNotice({
-        bn: 'অডিও চালানো সম্ভব হয়নি।',
-        en: 'Audio playback could not start in this browser.'
-      });
-    };
-
-    speechWatchdogRef.current = setTimeout(() => {
-      if (!settled && !window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-        stopAllAudio();
-        setAudioNotice({
-          bn: 'অডিও প্লেব্যাক শুরু করা যায়নি।',
-          en: 'Could not start audio playback.'
-        });
-      }
-    }, 2500);
-
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const handleToggleMessageAudio = async (text, msgIndex) => {
-    // Same message toggle pause/resume
-    if (activeAudioMsgIdx === msgIndex) {
-      if (audioSourceKind === 'server' && audioRef.current) {
-        if (audioStatus === 'playing') {
-          audioRef.current.pause();
-          setAudioStatus('paused');
-        } else if (audioStatus === 'paused') {
-          audioRef.current
-            .play()
-            .then(() => setAudioStatus('playing'))
-            .catch(() => {
-              stopAllAudio();
-              setAudioNotice(isBn ? 'অডিও পুনরায় চালু করা যায়নি।' : 'Could not resume audio.');
-            });
-        }
-        return;
-      }
-      if (audioSourceKind === 'browser' && 'speechSynthesis' in window) {
-        if (audioStatus === 'playing') {
-          window.speechSynthesis.pause();
-          setAudioStatus('paused');
-        } else if (audioStatus === 'paused') {
-          window.speechSynthesis.resume();
-          setAudioStatus('playing');
-        }
-        return;
-      }
-    }
-
-    // Stop any previous message playback before starting a new one
     stopAllAudio();
     setAudioNotice(null);
     setActiveAudioMsgIdx(msgIndex);
     setAudioStatus('generating');
 
-    const cleanSpeechText = String(text || '').replace(/\*\*/g, '');
+    const cleanSpeechText = plainText(text);
 
     try {
-      const ttsResult = await Promise.race([
-        requestAudioTTS(cleanSpeechText, language),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('TTS timeout')), 15000))
-      ]);
-
-      if (ttsResult?.audio_url) {
-        const audioUrl = ttsResult.audio_url.startsWith('http')
-          ? ttsResult.audio_url
-          : `${API_BASE_URL}${ttsResult.audio_url.startsWith('/') ? '' : '/'}${ttsResult.audio_url}`;
-
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 15000);
-        let probe;
-        try {
-          probe = await fetch(audioUrl, { signal: controller.signal });
-        } finally {
-          clearTimeout(timer);
+      const started = await speak(cleanSpeechText, language, {
+        onEnd: () => {
+          setAudioStatus('idle');
+          setActiveAudioMsgIdx((cur) => (cur === msgIndex ? null : cur));
         }
-
-        const contentLen = Number(probe.headers.get('content-length') || 0);
-        if (!probe.ok || (probe.headers.get('content-length') !== null && contentLen === 0)) {
-          throw new Error('Server returned empty audio');
-        }
-        const audioBlob = await probe.blob();
-        if (!audioBlob || audioBlob.size === 0) {
-          throw new Error('Empty audio payload');
-        }
-
-        const objectAudioUrl = URL.createObjectURL(audioBlob);
-        audioObjectUrlRef.current = objectAudioUrl;
-        const audio = new Audio(objectAudioUrl);
-        audioRef.current = audio;
-        audio.onended = () => stopAllAudio();
-        audio.onerror = () => {
-          stopAllAudio();
-          startBrowserSpeech(cleanSpeechText, msgIndex);
-        };
-
-        await audio.play();
-        setAudioSourceKind('server');
+      });
+      if (started) {
         setAudioStatus('playing');
-        return;
+      } else {
+        stopAllAudio();
       }
-      throw new Error('Missing audio_url');
-    } catch (err) {
-      console.warn('Server TTS unavailable, trying browser speech fallback:', err);
-      startBrowserSpeech(cleanSpeechText, msgIndex);
+    } catch {
+      stopAllAudio();
+      setAudioNotice({
+        bn: 'অডিও এখন পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।',
+        en: 'Audio playback is not available right now. Please try again shortly.'
+      });
     }
   };
 
   const copyToClipboard = async (text, idx) => {
-    const clean = String(text || '');
+    const clean = plainText(text);
     let copied = false;
     if (navigator.clipboard?.writeText) {
       try {
@@ -1048,7 +903,6 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
               const isThisAudio = activeAudioMsgIdx === index;
               const isGeneratingThis = isThisAudio && audioStatus === 'generating';
               const isPlayingThis = isThisAudio && audioStatus === 'playing';
-              const isPausedThis = isThisAudio && audioStatus === 'paused';
 
               return (
                 <div
@@ -1113,50 +967,72 @@ export default function AIChatPrompt({ language, gpsLocation, onIntakeComplete }
                       )}
                     </div>
 
-                    {/* Assistant message toolbar: Audio (Play/Pause/Stop) + Copy */}
+                    {/* Triage Scan & Clarifying Options (when symptom needs visual confirmation) */}
+                    {!isUser && !msg.isError && msg.suggestScan && (
+                      <div className="chat-triage-panel">
+                        {onOpenScanner && (
+                          <button
+                            type="button"
+                            className="btn-triage-scan"
+                            onClick={() => onOpenScanner(msg.suggestedCrop)}
+                          >
+                            <Camera size={15} aria-hidden="true" />
+                            <span>
+                              {isBn
+                                ? (msg.suggestedCrop ? `${msg.suggestedCrop} — ছবি দিয়ে রোগ স্ক্যান করুন` : 'ছবি দিয়ে রোগ স্ক্যান করুন')
+                                : (msg.suggestedCrop ? `${msg.suggestedCrop} — Scan Leaf Photo` : 'Scan Crop Photo')}
+                            </span>
+                          </button>
+                        )}
+                        {Array.isArray(msg.clarifyingOptions) && msg.clarifyingOptions.length > 0 && (
+                          <div className="chat-triage-options">
+                            <span className="chat-triage-hint">
+                              {isBn ? 'অথবা কাছাকাছি লক্ষণ বেছে নিন:' : 'Or tap the symptom that matches:'}
+                            </span>
+                            <div className="chat-triage-chips">
+                              {msg.clarifyingOptions.map((opt, optIdx) => (
+                                <button
+                                  key={optIdx}
+                                  type="button"
+                                  className="chat-triage-chip"
+                                  disabled={loading}
+                                  onClick={() => handleSendPrompt(opt)}
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Assistant message toolbar: Audio (Play/Stop) + Copy */}
                     {!isUser && !msg.isError && (
                       <div className="ai-message-actions">
                         <button
                           type="button"
                           className={`bubble-action-btn ${isPlayingThis ? 'is-active' : ''}`}
                           onClick={() => handleToggleMessageAudio(msg.text, index)}
-                          disabled={isGeneratingThis}
                           aria-label={
                             isGeneratingThis
                               ? isBn ? 'অডিও তৈরি হচ্ছে' : 'Generating audio'
                               : isPlayingThis
-                                ? isBn ? 'অডিও বিরতি দিন' : 'Pause audio'
-                                : isPausedThis
-                                  ? isBn ? 'পুনরায় শুনুন' : 'Resume audio'
-                                  : isBn ? 'অডিও শুনুন' : 'Listen to response'
+                                ? isBn ? 'অডিও বন্ধ করুন' : 'Stop audio'
+                                : isBn ? 'অডিও শুনুন' : 'Listen to response'
                           }
                         >
                           {isGeneratingThis && <RefreshCw size={13} className="spin" aria-hidden="true" />}
-                          {isPlayingThis && <Pause size={13} aria-hidden="true" />}
+                          {isPlayingThis && <Square size={12} aria-hidden="true" />}
                           {!isGeneratingThis && !isPlayingThis && <Volume2 size={13} aria-hidden="true" />}
                           <span>
                             {isGeneratingThis
                               ? isBn ? 'তৈরি হচ্ছে...' : 'Loading...'
                               : isPlayingThis
-                                ? isBn ? 'বিরতি দিন' : 'Pause'
-                                : isPausedThis
-                                  ? isBn ? 'চালু করুন' : 'Resume'
-                                  : isBn ? 'শুনুন' : 'Listen'}
+                                ? isBn ? 'থামান' : 'Stop'
+                                : isBn ? 'শুনুন' : 'Listen'}
                           </span>
                         </button>
-
-                        {(isPlayingThis || isPausedThis) && (
-                          <button
-                            type="button"
-                            className="bubble-action-btn"
-                            onClick={stopAllAudio}
-                            aria-label={isBn ? 'অডিও বন্ধ করুন' : 'Stop audio'}
-                          >
-                            <Square size={12} aria-hidden="true" />
-                            <span>{isBn ? 'থামান' : 'Stop'}</span>
-                          </button>
-                        )}
-
                         <button
                           type="button"
                           className="bubble-action-btn"

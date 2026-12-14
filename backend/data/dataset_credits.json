@@ -1,0 +1,458 @@
+{
+ "note": "Datasets used to train ONKUR's models. Leaf model: 17 Bangladeshi datasets (original photos only, no augmented copies) plus PlantDoc's field photos. Fruit, stem and tuber model: the datasets marked \"model\": \"organ\".",
+ "datasets": [
+  {
+   "key": "veghealth14",
+   "name": "VegHealth14: A Multi-Crop Leaf Disease Image Dataset of 14 Commonly Cultivated Vegetables in Bangladesh",
+   "authors": "Shrikanta Paul et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/c93cpkfb5p.1",
+   "url": "https://doi.org/10.17632/c93cpkfb5p.1",
+   "images_used": 23251,
+   "crops": [
+    "bittergourd",
+    "bottlegourd",
+    "brinjal",
+    "cabbage",
+    "cauliflower",
+    "chilli",
+    "cucumber",
+    "okra",
+    "potato",
+    "radish",
+    "ridgegourd",
+    "snakegourd",
+    "tomato"
+   ]
+  },
+  {
+   "key": "lentil_bd",
+   "name": "Lentil Plant Disease Image Dataset (4 Class)",
+   "authors": "Eram Mahamud et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/7vb77bz2st.2",
+   "url": "https://doi.org/10.17632/7vb77bz2st.2",
+   "images_used": 5453,
+   "crops": [
+    "lentil"
+   ]
+  },
+  {
+   "key": "tea_bd",
+   "name": "TeaLeafDiseaseBD: Annotated smartphone images and lesion-level labels of tea leaf diseases from Bangladesh",
+   "authors": "Mohammad Mehedi Hasan Munna et al.",
+   "institutions": [
+    "Independent University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/jcvxm4gh7d.3",
+   "url": "https://doi.org/10.17632/jcvxm4gh7d.3",
+   "images_used": 4900,
+   "crops": [
+    "tea"
+   ]
+  },
+  {
+   "key": "chapai_bd",
+   "name": "Leaf Image Dataset for Disease Detection in Bitter Gourd, Okra, Pumpkin, and Ridge Gourd.",
+   "authors": "Md Forhadul Isalm et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/2svdj3yyrk.2",
+   "url": "https://doi.org/10.17632/2svdj3yyrk.2",
+   "images_used": 4568,
+   "crops": [
+    "bittergourd",
+    "okra",
+    "pumpkin",
+    "ridgegourd"
+   ]
+  },
+  {
+   "key": "lemon_lld",
+   "name": "LLD: Lemon Leaf Disease Image Dataset for AI-Based Plant Health Detection",
+   "authors": "Md Al Amin",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/9ywvpv3xtg.1",
+   "url": "https://doi.org/10.17632/9ywvpv3xtg.1",
+   "images_used": 4500,
+   "crops": [
+    "lemon"
+   ]
+  },
+  {
+   "key": "mangoleafbd",
+   "name": "MangoLeafBD Dataset",
+   "authors": "Sawkat Ali et al.",
+   "institutions": [
+    "East West University",
+    "University of Dhaka"
+   ],
+   "licence": "CC BY NC 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-nc/3.0",
+   "doi": "10.17632/hxsnvwty3r.1",
+   "url": "https://doi.org/10.17632/hxsnvwty3r.1",
+   "images_used": 3979,
+   "crops": [
+    "mango"
+   ]
+  },
+  {
+   "key": "papaya_bd",
+   "name": "Papaya Leaf Disease Image Dataset",
+   "authors": "Hasan Al Banna et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/3kwgxg4stb.1",
+   "url": "https://doi.org/10.17632/3kwgxg4stb.1",
+   "images_used": 3548,
+   "crops": [
+    "papaya"
+   ]
+  },
+  {
+   "key": "riceleafbd",
+   "name": "RiceLeafDisease-BD5: A Field-Collected Five-Class Image Dataset from Bangladesh",
+   "authors": "Md Nafijul islam et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/sjkptpgv79.2",
+   "url": "https://doi.org/10.17632/sjkptpgv79.2",
+   "images_used": 3147,
+   "crops": [
+    "rice"
+   ]
+  },
+  {
+   "key": "jackfruit_bd",
+   "name": "Comprehensive Multi-Class Image Dataset of Jackfruit (Artocarpus heterophyllus) Leaf Diseases",
+   "authors": "Bishwa Das et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/ymkw8jzb4d.1",
+   "url": "https://doi.org/10.17632/ymkw8jzb4d.1",
+   "images_used": 3000,
+   "crops": [
+    "jackfruit"
+   ]
+  },
+  {
+   "key": "potato_bari",
+   "name": "Potato Leaf Disease Dataset",
+   "authors": "Ayesha Banu et al.",
+   "institutions": [
+    "Chittagong University of Engineering & Technology"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/d5b3fzpw3g.1",
+   "url": "https://doi.org/10.17632/d5b3fzpw3g.1",
+   "images_used": 2339,
+   "crops": [
+    "potato"
+   ]
+  },
+  {
+   "key": "betel_bd",
+   "name": "Comprehensive Betel Leaf Disease Dataset for Advanced Pathology Research ",
+   "authors": "Rashidul Hasan Hridoy et al.",
+   "institutions": [
+    "Daffodil International University",
+    "Independent University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/vpzkntzjty.1",
+   "url": "https://doi.org/10.17632/vpzkntzjty.1",
+   "images_used": 1657,
+   "crops": [
+    "betelleaf"
+   ]
+  },
+  {
+   "key": "wheat_bd",
+   "name": "Disease Dataset of Wheat: Original, Augmented, and Balanced for Deep Learning",
+   "authors": "Md Istiak Rahman Radowan et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/5gc7hwydwg.1",
+   "url": "https://doi.org/10.17632/5gc7hwydwg.1",
+   "images_used": 1603,
+   "crops": [
+    "wheat"
+   ]
+  },
+  {
+   "key": "multi7_bd",
+   "name": "Leaf Image Dataset for Plant disease Classification and Agricultural Analysis",
+   "authors": "Dip Kumar Saha et al.",
+   "institutions": [
+    "Stamford University Bangladesh"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/hgshn2zg3t.1",
+   "url": "https://doi.org/10.17632/hgshn2zg3t.1",
+   "images_used": 1159,
+   "crops": [
+    "bittergourd",
+    "brinjal",
+    "mungbean",
+    "okra",
+    "sesame"
+   ]
+  },
+  {
+   "key": "maize_bd",
+   "name": "An Open-Source Multi-Format Maize Leaf Image Dataset for Disease Detection and Classification",
+   "authors": "Golam Rabbany et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/sb4wwjs8bz.1",
+   "url": "https://doi.org/10.17632/sb4wwjs8bz.1",
+   "images_used": 994,
+   "crops": [
+    "maize"
+   ]
+  },
+  {
+   "key": "bananalsd",
+   "name": "Banana Leaf Spot Diseases (BananaLSD) Dataset for Classification of Banana Leaf Diseases Using Machine Learning",
+   "authors": "Shifat E Arman et al.",
+   "institutions": [
+    "University of Dhaka",
+    "Bangabandhu Sheikh Mujibur Rahman Agricultural University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/9tb7k297ff.1",
+   "url": "https://doi.org/10.17632/9tb7k297ff.1",
+   "images_used": 937,
+   "crops": [
+    "banana"
+   ]
+  },
+  {
+   "key": "jute_bd",
+   "name": "Jute Leaf Disease Classification Dataset",
+   "authors": "Md Rakibul Islam et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/5294gb7b5p.2",
+   "url": "https://doi.org/10.17632/5294gb7b5p.2",
+   "images_used": 900,
+   "crops": [
+    "jute"
+   ]
+  },
+  {
+   "key": "guava_ugv",
+   "name": "UGV - Guava Leaves Disease Dataset Bangladesh",
+   "authors": "Sadib Hassan et al.",
+   "institutions": [
+    "University of Global Village (UGV)"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/cc3rttngdr.3",
+   "url": "https://doi.org/10.17632/cc3rttngdr.3",
+   "images_used": 437,
+   "crops": [
+    "guava"
+   ]
+  },
+  {
+   "key": "plantdoc",
+   "name": "PlantDoc: A Dataset for Visual Plant Disease Detection (train split, field photos)",
+   "authors": "Davinder Singh et al.",
+   "institutions": [
+    "IIT Gandhinagar"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.1145/3371158.3371196",
+   "url": "https://github.com/pratikkayal/PlantDoc-Dataset",
+   "images_used": 1024,
+   "crops": [
+    "potato",
+    "tomato",
+    "maize",
+    "chilli"
+   ]
+  },
+  {
+   "key": "potatocare",
+   "name": "PotatoCare: Deep learning based potato disease dataset",
+   "authors": "Samiul Islam et al.",
+   "institutions": [
+    "East West University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/7vm7xskfg4.2",
+   "url": "https://doi.org/10.17632/7vm7xskfg4.2",
+   "images_used": 3831,
+   "crops": [
+    "potato"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "potato_bogura",
+   "name": "Multi-view RGB image dataset of four potato varieties with visually assessed scab and dry-rot severity",
+   "authors": "Samiul Islam Saif et al.",
+   "institutions": [
+    "American International University-Bangladesh",
+    "Hajee Mohammad Danesh Science and Technology University",
+    "Jahangirnagar University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/rgn2d2jb7f.1",
+   "url": "https://doi.org/10.17632/rgn2d2jb7f.1",
+   "images_used": 8863,
+   "crops": [
+    "potato"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "potato_diu",
+   "name": "Potato Disease Recognition Dataset",
+   "authors": "Md Mafiul Hasan Matin Mafi et al.",
+   "institutions": [
+    "Daffodil International University",
+    "Jahangirnagar University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/pmbc875pr7.1",
+   "url": "https://doi.org/10.17632/pmbc875pr7.1",
+   "images_used": 483,
+   "crops": [
+    "potato"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "tomato_tfdd",
+   "name": "TFDD: Tomato Fruit Disease Detection dataset",
+   "authors": "Shraboni Biswas Naboni et al.",
+   "institutions": [
+    "American International University-Bangladesh",
+    "International University of Business Agriculture and Technology"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/ktfnhjspjn.3",
+   "url": "https://doi.org/10.17632/ktfnhjspjn.3",
+   "images_used": 263,
+   "crops": [
+    "tomato"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "tomato_nku",
+   "name": "Tomato Leaf and Fruit Disease Image Dataset (fruit classes)",
+   "authors": "Foysal Sheikh et al.",
+   "institutions": [
+    "Netrokona University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/9jxvtgh325.1",
+   "url": "https://doi.org/10.17632/9jxvtgh325.1",
+   "images_used": 985,
+   "crops": [
+    "tomato"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "rice_nku",
+   "name": "Rice Disease Image Dataset (stem classes)",
+   "authors": "Nishat Sultana Raki et al.",
+   "institutions": [
+    "Netrokona University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/jw7hp6r5gj.1",
+   "url": "https://doi.org/10.17632/jw7hp6r5gj.1",
+   "images_used": 999,
+   "crops": [
+    "rice"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "brinjal_fruitx",
+   "name": "BrinjalFruitX: A Field-Collected Image Dataset of brinjal fruit diseases",
+   "authors": "Md. Zahid Hasan et al.",
+   "institutions": [
+    "Daffodil International University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/ngc58fsxgd.1",
+   "url": "https://doi.org/10.17632/ngc58fsxgd.1",
+   "images_used": 1741,
+   "crops": [
+    "brinjal"
+   ],
+   "model": "organ"
+  },
+  {
+   "key": "guava_hstu",
+   "name": "Guava Fruit Disease Dataset",
+   "authors": "Md Al Amin et al.",
+   "institutions": [
+    "Hajee Mohammad Danesh Science and Technology University"
+   ],
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0",
+   "doi": "10.17632/bkdkc4n835.1",
+   "url": "https://doi.org/10.17632/bkdkc4n835.1",
+   "images_used": 3784,
+   "crops": [
+    "guava"
+   ],
+   "model": "organ"
+  }
+ ]
+}

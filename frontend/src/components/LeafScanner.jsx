@@ -14,12 +14,18 @@ import {
   FileText,
   ShieldAlert,
   Info,
-  XCircle
+  XCircle,
+  WifiOff,
+  Download,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
-import { diagnoseCropImage } from '../services/api';
+import { diagnoseCropImage, wakeBackend, checkConnectivity } from '../services/api';
+import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
+import MedicinePriceReport from './MedicinePriceReport';
 import { BANGLADESH_CROPS } from '../data/bangladeshCrops';
 
 const POPULAR_CROP_IDS = ['rice', 'potato', 'tomato', 'brinjal', 'chilli', 'mango'];
@@ -136,6 +142,52 @@ export default function LeafScanner({
   const [errorState, setErrorState] = useState(null);
   const [diagnosisResult, setDiagnosisResult] = useState(initialDiagnosis);
   const [reportLanguage, setReportLanguage] = useState(() => inferReportLanguage(initialDiagnosis));
+  // Offline scanning & browser connectivity state
+  const [offlineOk, setOfflineOk] = useState(false);
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+
+  useEffect(() => {
+    let alive = true;
+    const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
+    const syncConnectivity = () => {
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        setIsOnline(true);
+        wakeBackend();
+      } else {
+        // Mobile PWAs often leave navigator.onLine=false after reconnecting; verify with /api/health
+        checkConnectivity(4500).then((reachable) => {
+          if (alive) setIsOnline(reachable);
+          if (reachable) wakeBackend();
+        });
+      }
+    };
+    const goOnline = () => {
+      setIsOnline(true);
+      wakeBackend();
+    };
+    const goOffline = () => {
+      setIsOnline(false);
+    };
+    const onResume = () => {
+      if (document.visibilityState !== 'hidden') syncConnectivity();
+    };
+    check();
+    syncConnectivity();
+    window.addEventListener('onkur-offline-ready', check);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('focus', syncConnectivity);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      alive = false;
+      window.removeEventListener('onkur-offline-ready', check);
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('focus', syncConnectivity);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, []);
 
   const selectedCropObj = useMemo(
     () => BANGLADESH_CROPS.find((c) => c.id === selectedCropId) || null,
@@ -302,6 +354,12 @@ export default function LeafScanner({
       : language;
     const uploadSource = selectedImage || diagnosisResult?.image;
     if (!uploadSource || loading) return;
+    const matchedFromExisting = !selectedCropFormatted && diagnosisResult?.cropType
+      ? matchBangladeshCrop(diagnosisResult.cropType)
+      : null;
+    const existingCropParam = matchedFromExisting
+      ? `${matchedFromExisting.nameEn} (${matchedFromExisting.nameBn})`
+      : (diagnosisResult?.cropType || null);
 
     setLoading(true);
     setErrorState(null);
@@ -309,25 +367,57 @@ export default function LeafScanner({
       const fileToSend = await resolveUploadFile(selectedImage, diagnosisResult?.image);
       if (!fileToSend) return;
 
-      const matchedFromExisting = !selectedCropFormatted && diagnosisResult?.cropType
-        ? matchBangladeshCrop(diagnosisResult.cropType)
-        : null;
-      const existingCropParam = matchedFromExisting
-        ? `${matchedFromExisting.nameEn} (${matchedFromExisting.nameBn})`
-        : (diagnosisResult?.cropType || null);
-
       const unionParam = intakeUnion || 'বাংলাদেশ';
       const effectiveCrop = selectedCropFormatted || existingCropParam || 'Auto-Detect';
       const effectivePart = selectedPart || 'auto';
 
-      const result = await diagnoseCropImage(
-        fileToSend,
-        null,
-        effectiveCrop,
-        unionParam,
-        targetLang,
-        effectivePart
-      );
+      // Online: the server (our models + vision AI + weather). No internet, or the server cannot be
+      // reached: our models run on the phone instead, for the crops and parts they cover.
+      let result = null;
+      const runOfflineFallback = async () => {
+        const r = await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch((e) => {
+          console.warn('Offline diagnosis failed:', e);
+          return null;
+        });
+        if (!r) {
+          const e = new Error('offline-unsupported');
+          e.offlineUnsupported = true;
+          throw e;
+        }
+        return r;
+      };
+
+      // Do not blindly trust stale navigator.onLine on mobile PWAs: if it says offline, probe /api/health first
+      let canReachNetwork = typeof navigator === 'undefined' || navigator.onLine;
+      if (!canReachNetwork) {
+        canReachNetwork = await checkConnectivity(3500);
+        if (canReachNetwork) setIsOnline(true);
+      }
+
+      if (!canReachNetwork) {
+        result = await runOfflineFallback();
+      } else {
+        setIsOnline(true);
+        try {
+          result = await diagnoseCropImage(
+            fileToSend,
+            null,
+            effectiveCrop,
+            unionParam,
+            targetLang,
+            effectivePart
+          );
+        } catch (err) {
+          if (err?.response) throw err;
+          // Server waking up or unreachable while online: use on-device model only if ready & supported;
+          // otherwise throw the original server/timeout error instead of falsely saying "No internet".
+          const offlineBackup = effectiveCrop && effectiveCrop !== 'Auto-Detect'
+            ? await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch(() => null)
+            : null;
+          if (!offlineBackup) throw err;
+          result = offlineBackup;
+        }
+      }
 
       if (!result || typeof result !== 'object' || (!result.name && !result.id && !result.isHealthy)) {
         setErrorState({
@@ -351,21 +441,33 @@ export default function LeafScanner({
       const isTimeout = err?.code === 'ECONNABORTED' || String(err?.message || '').toLowerCase().includes('timeout');
       const isNetwork = err?.code === 'ERR_NETWORK' || !err?.response;
 
-      if (isTimeout) {
+      if (err?.offlineUnsupported) {
+        setErrorState({
+          type: 'offline_unsupported',
+          titleBn: 'ইন্টারনেট ছাড়া এই স্ক্যান করা সম্ভব হয়নি',
+          titleEn: 'Offline Diagnosis Unavailable for This Selection',
+          messageBn: !selectedCropFormatted && !existingCropParam
+            ? 'ইন্টারনেট সংযোগ নেই। ২য় ধাপে অঙ্কুরের মডেলের ফসল বেছে নিয়ে (যেমন ধান, আলু, মরিচ, গম, আম) চেষ্টা করুন — এবং প্রথমবার ইন্টারনেট থাকা অবস্থায় অফলাইন মডেল ডাউনলোড করা থাকতে হবে।'
+            : 'ইন্টারনেট সংযোগ নেই। ইন্টারনেট ছাড়া শুধু অঙ্কুরের মডেলের ফসলগুলোর রোগ নির্ণয় করা যায়, আর তার জন্য আগে একবার ইন্টারনেটসহ সাইটটি খুলে বা অফলাইন মডেল ডাউনলোড করে রাখতে হয়। ইন্টারনেট পেলে আবার চেষ্টা করুন।',
+          messageEn: !selectedCropFormatted && !existingCropParam
+            ? 'No internet connection. Select a supported crop in Step 2 for on-device offline detection (after downloading offline models once while online), or reconnect to the internet.'
+            : 'No internet connection. Without internet only the crops in ONKUR\'s own models can be diagnosed, and offline files must be downloaded once while online. Please try again when you are online.'
+        });
+      } else if (isTimeout) {
         setErrorState({
           type: 'timeout',
-          titleBn: 'বিশ্লেষণে স্বাভাবিকের চেয়ে বেশি সময় লাগছে',
-          titleEn: 'Diagnosis Request Timed Out',
-          messageBn: 'ছবি বিশ্লেষণে সার্ভার সাড়া দিতে দেরি করছে। অনুগ্রহ করে ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
-          messageEn: 'The analysis request timed out. Please check your connection and tap Retry.'
+          titleBn: 'সার্ভার সাড়া দিতে স্বাভাবিকের চেয়ে বেশি সময় নিচ্ছে',
+          titleEn: 'Server Response Timed Out',
+          messageBn: 'ফ্রি সার্ভারটি চালু হতে বা ছবি বিশ্লেষণে একটু বেশি সময় লাগছে (আপনার ইন্টারনেট সচল রয়েছে)। অনুগ্রহ করে "পুনরায় চেষ্টা করুন" চাপুন—দ্বিতীয়বার সাধারণত কয়েক সেকেন্ডেই ফলাফল চলে আসে।',
+          messageEn: 'The server took longer than usual to wake up or analyze the image (your internet is online). Tap Retry—the second attempt usually finishes in a few seconds.'
         });
       } else if (isNetwork) {
         setErrorState({
           type: 'network',
-          titleBn: 'সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি',
-          titleEn: 'Network or Server Unavailable',
-          messageBn: 'ডায়াগনস্টিক সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট চালু আছে কিনা দেখে পুনরায় চেষ্টা করুন।',
-          messageEn: 'Could not reach the diagnostic server. Please verify your internet connection and retry.'
+          titleBn: 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি (সার্ভার চালু হচ্ছে)',
+          titleEn: 'Diagnostic Server Temporarily Unavailable',
+          messageBn: 'আপনার ইন্টারনেট চালু থাকলেও এই মুহূর্তে সার্ভারটি স্লিপ থেকে জেগে উঠছে বা আপডেট হচ্ছে। অনুগ্রহ করে কয়েক সেকেন্ড পর "পুনরায় চেষ্টা করুন" চাপুন।',
+          messageEn: 'Your internet connection is active, but the diagnostic server is waking up or updating. Please wait a few seconds and tap Retry.'
         });
       } else {
         setErrorState({
@@ -499,9 +601,27 @@ export default function LeafScanner({
         </p>
       </div>
 
+      {/* Formal Advisory When Scanning Offline */}
+      {!isOnline && (
+        <div className="ws-alert ws-alert-warning" role="note" aria-live="polite" style={{ marginBottom: '1rem' }}>
+          <WifiOff size={18} aria-hidden="true" />
+          <div>
+            <strong>
+              {language === 'bn'
+                ? 'অফলাইন মোড চালু রয়েছে — অনলাইনে রোগ নির্ণয়ের পরামর্শ'
+                : 'Offline Mode Active — Online Verification Recommended'}
+            </strong>
+            <p style={{ margin: '4px 0 0', fontWeight: 400 }}>
+              {language === 'bn'
+                ? 'ভুল রোগ নির্ণয় এড়াতে এবং সর্বোচ্চ নির্ভুলতা নিশ্চিত করতে ইন্টারনেট সংযোগ থাকা অবস্থায় রোগ নির্ণয় করার জন্য বিশেষভাবে উৎসাহিত করা হচ্ছে। অফলাইন মোডে সার্ভার এআই যাচাই, ক্ষতের পরিমাপ ও আবহাওয়া-ভিত্তিক স্প্রে নির্দেশনা সীমিত থাকে; তাই বালাইনাশক প্রয়োগের আগে ইন্টারনেট পেলে পুনরায় পরীক্ষা করুন অথবা স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর পরামর্শ নিন।'
+                : 'To avoid misdiagnosis and ensure maximum accuracy, running crop diagnosis with an active internet connection is strongly encouraged. Offline scans exclude server vision verification, lesion quantification, and weather-calibrated spray advice—please re-verify once online or consult your local Sub-Assistant Agriculture Officer (SAAO) before applying chemicals.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Diagnostic Workflow Checklist Summary */}
       <div className="scanner-workflow-flow">
-
         {/* STEP 1: Required Photo Upload */}
         <section className="workflow-step-box" aria-labelledby="scanner-step-1-heading">
           <div className="step-header">
@@ -643,6 +763,23 @@ export default function LeafScanner({
                 </div>
               </div>
             )}
+            {/* Photo guidance for single-leaf closeups used by ONKUR's vision models */}
+            <ul className="photo-tips mt-2">
+              {(language === 'bn'
+                ? [
+                    'একটা আক্রান্ত পাতা বা অংশ কাছ থেকে তুলুন, যেন ছবির বেশিরভাগ জুড়ে থাকে',
+                    'দিনের আলোতে তুলুন, ছায়া বা ফ্ল্যাশ এড়িয়ে চলুন',
+                    'দাগ বা ক্ষত যেন স্পষ্ট দেখা যায়, ছবি ঝাপসা না হয়'
+                  ]
+                : [
+                    'Photograph one infected leaf or plant part up close so it fills most of the frame',
+                    'Use natural daylight; avoid deep shade and camera flash',
+                    'Keep spots or lesions in sharp focus'
+                  ]
+              ).map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -800,6 +937,61 @@ export default function LeafScanner({
             )}
           </button>
 
+          {offlineOk ? (
+            <div className="offline-ready-pill mt-2">
+              <WifiOff size={14} aria-hidden="true" />
+              <span>
+                {language === 'bn'
+                  ? 'ইন্টারনেট ছাড়াও কাজ করবে: ২য় ধাপে ফসল বেছে নিলে অঙ্কুরের মডেলের ফসলগুলোর রোগ ফোনেই নির্ণয় হবে'
+                  : 'Works offline too: select a crop in Step 2 for on-device detection without internet'}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="offline-ready-pill offline-download-pill mt-2"
+              disabled={downloadingOffline}
+              onClick={async () => {
+                setDownloadingOffline(true);
+                setErrorState(null);
+                try {
+                  const ok = await prepareOffline({ force: true });
+                  if (ok) {
+                    setOfflineOk(true);
+                    window.dispatchEvent(new Event('onkur-offline-ready'));
+                  } else {
+                    setErrorState({
+                      type: 'offline_download',
+                      titleBn: 'অফলাইন মডেল ডাউনলোড সম্পন্ন হয়নি',
+                      titleEn: 'Offline Download Incomplete',
+                      messageBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
+                      messageEn: 'Offline model download failed. Please check your internet connection and retry.'
+                    });
+                  }
+                } catch {
+                  setErrorState({
+                    type: 'offline_download',
+                    titleBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে',
+                    titleEn: 'Offline Download Failed',
+                    messageBn: 'অফলাইন মডেল ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+                    messageEn: 'Offline download failed. Please check your internet connection.'
+                  });
+                } finally {
+                  setDownloadingOffline(false);
+                }
+              }}
+            >
+              {downloadingOffline ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+              <span>
+                {downloadingOffline
+                  ? (language === 'bn' ? 'অফলাইন মডেল ডাউনলোড হচ্ছে...' : 'Downloading offline models...')
+                  : (language === 'bn'
+                    ? 'ইন্টারনেট ছাড়া পরবর্তীতে রোগ নির্ণয় করতে চাইলে ডাউনলোড করুন'
+                    : 'Download for offline crop diagnosis later without internet')}
+              </span>
+            </button>
+          )}
+
           {!isFormValid && !loading && (
             <div className="action-guidance-pill">
               <Info size={15} aria-hidden="true" />
@@ -948,19 +1140,57 @@ export default function LeafScanner({
               </div>
             )}
 
+            {diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model') && (
+              <div className="model-badge mt-3">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>
+                  {language === 'bn'
+                    ? `অঙ্কুরের নিজস্ব মডেলে শনাক্ত (বাংলাদেশের মাঠের ছবিতে প্রশিক্ষিত)${diagnosisResult.modelConfidence != null ? ` · মডেলের মিলের স্কোর ${toBengaliDigits(Math.round(diagnosisResult.modelConfidence * 100))}%` : ''}`
+                    : `Identified by ONKUR's own model (trained on Bangladeshi field photos)${diagnosisResult.modelConfidence != null ? ` · model score ${Math.round(diagnosisResult.modelConfidence * 100)}%` : ''}`}
+                </span>
+              </div>
+            )}
+
+            {diagnosisResult.offline && (
+              <div className="offline-banner mt-3">
+                <WifiOff size={18} aria-hidden="true" />
+                <span>
+                  {diagnosisResult.offlineUnsure
+                    ? (language === 'bn'
+                      ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে, কিন্তু মডেল নিশ্চিত নয়। ইন্টারনেট পেলে আবার স্ক্যান করুন।'
+                      : 'Analysed on the phone without internet, but the model is not sure. Scan again when you are online.')
+                    : (language === 'bn'
+                      ? 'ইন্টারনেট ছাড়া ফোনেই বিশ্লেষণ করা হয়েছে (অঙ্কুরের নিজস্ব মডেল)। ক্ষতির পরিমাণ, আবহাওয়া আর এআই-এর দ্বিতীয় যাচাই ইন্টারনেট পেলে পাওয়া যাবে।'
+                      : 'Analysed on the phone without internet (ONKUR\'s own model). Damage area, weather and the AI double-check need internet.')}
+                </span>
+              </div>
+            )}
+
             {isUncertainDiagnosis && (
               <div className="unlisted-banner">
                 <ShieldAlert size={18} className="flex-shrink-0" aria-hidden="true" />
                 <div>
                   <strong>
-                    {language === 'bn'
-                      ? 'সতর্কতা: রোগটি অনিশ্চিত বা যাচাইকৃত তালিকায় নেই'
-                      : 'Uncertainty Notice: Unverified or Inconclusive Result'}
+                    {diagnosisResult.careOnly
+                      ? (language === 'bn'
+                        ? 'পরিচর্যা নির্দেশনা: এই সমস্যায় রাসায়নিক স্প্রে প্রয়োজন নেই'
+                        : 'Care Guidance: Chemical Spray Not Needed')
+                      : (language === 'bn'
+                        ? 'সতর্কতা: রোগটি অনিশ্চিত বা যাচাইকৃত তালিকায় নেই'
+                        : 'Uncertainty Notice: Unverified or Inconclusive Result')}
                   </strong>
                   <p>
-                    {language === 'bn'
-                      ? 'এই সমস্যাটি আমাদের যাচাইকৃত রোগ-তালিকায় নিশ্চিতভাবে মেলেনি। অনুমানের ওপর ভিত্তি করে কীটনাশক স্প্রে করবেন না—প্রয়োজনে আক্রান্ত নমুনা নিয়ে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর পরামর্শ নিন।'
-                      : 'This condition could not be matched with certainty in our verified database. Avoid spraying chemicals on a guess and consult your local agriculture officer.'}
+                    {diagnosisResult.careOnly
+                      ? (language === 'bn'
+                        ? 'এই সমস্যায় রাসায়নিক স্প্রে কাজ করে না বা দরকার নেই। নিচের পরিচর্যাগুলো মেনে চলুন; সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                        : 'A chemical spray does not help with this problem. Follow the care steps below; if unsure, ask your local agriculture officer.')
+                      : diagnosisResult.diagnosedBy && diagnosisResult.diagnosedBy.startsWith('onkur-leaf-model')
+                        ? (language === 'bn'
+                          ? 'এই রোগের জন্য যাচাইকৃত নির্দিষ্ট ওষুধ এখনো আমাদের তালিকায় যোগ হয়নি, তাই এই ধরনের রোগের সাধারণ পরামর্শ দেওয়া হলো। স্প্রে করার আগে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।'
+                          : 'A verified disease-specific medicine for this disease is not in our list yet, so guidance for this type of problem is shown. Ask your local agriculture officer before spraying.')
+                        : (language === 'bn'
+                          ? 'এই সমস্যাটি আমাদের যাচাইকৃত রোগ-তালিকায় নিশ্চিতভাবে মেলেনি। অনুমানের ওপর ভিত্তি করে কীটনাশক স্প্রে করবেন না—প্রয়োজনে আক্রান্ত নমুনা নিয়ে স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-এর পরামর্শ নিন।'
+                          : 'This condition could not be matched with certainty in our verified database. Avoid spraying chemicals on a guess and consult your local agriculture officer.')}
                   </p>
                 </div>
               </div>
@@ -1161,6 +1391,33 @@ export default function LeafScanner({
                     <p className="ws-result-paragraph">{diagnosisResult.root_cause}</p>
                   </div>
                 )}
+                {diagnosisResult.gbifOccurrence && (
+                  <div className="data-item full-width">
+                    <span className="data-label">
+                      {language === 'bn'
+                        ? 'আন্তর্জাতিক জীববৈচিত্র্য ও প্যাথোজেন রেকর্ড (GBIF API)'
+                        : 'Global Biodiversity & Pathogen Registry (GBIF API)'}
+                    </span>
+                    <p className="ws-result-paragraph" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.9rem' }}>
+                      <span>
+                        <em>{diagnosisResult.gbifOccurrence.scientificName}</em> —{' '}
+                        {language === 'bn'
+                          ? `বাংলাদেশে নথিভুক্ত: ${formatNumber(diagnosisResult.gbifOccurrence.bdRecords)}টি · বিশ্বব্যাপী নথিভুক্ত: ${formatNumber(diagnosisResult.gbifOccurrence.globalRecords)}টি`
+                          : `Bangladesh records: ${diagnosisResult.gbifOccurrence.bdRecords} · Global records: ${diagnosisResult.gbifOccurrence.globalRecords}`}
+                      </span>
+                      {diagnosisResult.gbifOccurrence.gbifUrl && (
+                        <a
+                          href={diagnosisResult.gbifOccurrence.gbifUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--onkur-brand)', fontWeight: 600, textDecoration: 'underline', fontSize: '0.88rem' }}
+                        >
+                          {language === 'bn' ? 'GBIF-এ দেখুন ↗' : 'View on GBIF ↗'}
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                )}
               </div>
             </section>
           )}
@@ -1286,6 +1543,9 @@ export default function LeafScanner({
                                   </div>
                                 )}
                               </div>
+                              {diagnosisResult.inDatabase !== false && !diagnosisResult.offline && (
+                                <MedicinePriceReport med={med} language={language} district={intakeUnion} />
+                              )}
                             </div>
                           );
                         })}
@@ -1296,6 +1556,16 @@ export default function LeafScanner({
                           <li key={idx}>{pt}</li>
                         ))}
                       </ul>
+                    )}
+                    {diagnosisResult.labelCheck && (
+                      <div className="label-check-note">
+                        <AlertTriangle size={15} aria-hidden="true" />
+                        <span>
+                          {diagnosisResult.labelNote || (language === 'bn'
+                            ? 'ওষুধগুলো এই রোগে কার্যকর সক্রিয় উপাদান দেখে বাছাই করা। কেনার ও স্প্রে করার আগে প্যাকেটের গায়ে আপনার ফসলের নাম ও মাত্রা মিলিয়ে নিন, সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
+                            : 'These medicines were chosen by the active ingredient that works on this disease. Before buying and spraying, check that the pack label lists your crop and its dose; if unsure, ask your local agriculture officer.')}
+                        </span>
+                      </div>
                     )}
                   </div>
                 )}

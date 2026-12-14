@@ -391,7 +391,7 @@ export default function Navbar({
               <img src={onkurLogo} alt="অঙ্কুর" className="drawer-logo-img" />
             </div>
             <div className="drawer-brand-text">
-              <span className="drawer-brand-title font-cinzel">ONKUR ESTATE</span>
+              <span className="drawer-brand-title font-cinzel">ONKUR</span>
               <span className="drawer-brand-sub font-serif-bn">
                 {language === 'bn' ? 'ন্যাভিগেশন মেনু' : 'Navigation Menu'}
               </span>

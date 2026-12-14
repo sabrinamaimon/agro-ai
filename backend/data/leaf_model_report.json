@@ -1,0 +1,1683 @@
+{
+ "arch": "efficientnet_b0.ra_in1k",
+ "input_size": 224,
+ "test_overall": 0.9047,
+ "test_balanced": 0.9105,
+ "images": {
+  "train": 46221,
+  "val": 10275,
+  "test": 9876
+ },
+ "classes": 143,
+ "problems": 114,
+ "crops": 29,
+ "per_crop": {
+  "banana": {
+   "acc": 0.9851,
+   "test_images": 134,
+   "classes": 4,
+   "crop_bn": "কলা",
+   "crop_en": "Banana"
+  },
+  "betelleaf": {
+   "acc": 0.9703,
+   "test_images": 236,
+   "classes": 3,
+   "crop_bn": "পান",
+   "crop_en": "Betel leaf"
+  },
+  "bittergourd": {
+   "acc": 0.8148,
+   "test_images": 648,
+   "classes": 6,
+   "crop_bn": "করলা",
+   "crop_en": "Bitter gourd"
+  },
+  "bottlegourd": {
+   "acc": 0.9791,
+   "test_images": 239,
+   "classes": 3,
+   "crop_bn": "লাউ",
+   "crop_en": "Bottle gourd"
+  },
+  "brinjal": {
+   "acc": 0.6433,
+   "test_images": 485,
+   "classes": 8,
+   "crop_bn": "বেগুন",
+   "crop_en": "Brinjal"
+  },
+  "cabbage": {
+   "acc": 0.7703,
+   "test_images": 296,
+   "classes": 4,
+   "crop_bn": "বাঁধাকপি",
+   "crop_en": "Cabbage"
+  },
+  "cauliflower": {
+   "acc": 0.9941,
+   "test_images": 169,
+   "classes": 3,
+   "crop_bn": "ফুলকপি",
+   "crop_en": "Cauliflower"
+  },
+  "chilli": {
+   "acc": 0.9801,
+   "test_images": 201,
+   "classes": 4,
+   "crop_bn": "মরিচ",
+   "crop_en": "Chilli"
+  },
+  "cucumber": {
+   "acc": 0.9384,
+   "test_images": 276,
+   "classes": 4,
+   "crop_bn": "শসা",
+   "crop_en": "Cucumber"
+  },
+  "guava": {
+   "acc": 0.8769,
+   "test_images": 65,
+   "classes": 6,
+   "crop_bn": "পেয়ারা",
+   "crop_en": "Guava"
+  },
+  "jackfruit": {
+   "acc": 0.9528,
+   "test_images": 445,
+   "classes": 6,
+   "crop_bn": "কাঁঠাল",
+   "crop_en": "Jackfruit"
+  },
+  "jute": {
+   "acc": 0.8361,
+   "test_images": 122,
+   "classes": 3,
+   "crop_bn": "পাট",
+   "crop_en": "Jute"
+  },
+  "lemon": {
+   "acc": 0.9888,
+   "test_images": 715,
+   "classes": 9,
+   "crop_bn": "লেবু",
+   "crop_en": "Lemon"
+  },
+  "lentil": {
+   "acc": 0.8396,
+   "test_images": 798,
+   "classes": 4,
+   "crop_bn": "মসুর",
+   "crop_en": "Lentil"
+  },
+  "maize": {
+   "acc": 0.782,
+   "test_images": 133,
+   "classes": 7,
+   "crop_bn": "ভুট্টা",
+   "crop_en": "Maize"
+  },
+  "mango": {
+   "acc": 1.0,
+   "test_images": 546,
+   "classes": 8,
+   "crop_bn": "আম",
+   "crop_en": "Mango"
+  },
+  "mungbean": {
+   "acc": 1.0,
+   "test_images": 10,
+   "classes": 3,
+   "crop_bn": "মুগ",
+   "crop_en": "Mung bean"
+  },
+  "okra": {
+   "acc": 0.9258,
+   "test_images": 458,
+   "classes": 5,
+   "crop_bn": "ঢ্যাঁড়শ",
+   "crop_en": "Okra"
+  },
+  "papaya": {
+   "acc": 0.8527,
+   "test_images": 482,
+   "classes": 8,
+   "crop_bn": "পেঁপে",
+   "crop_en": "Papaya"
+  },
+  "potato": {
+   "acc": 1.0,
+   "test_images": 582,
+   "classes": 6,
+   "crop_bn": "আলু",
+   "crop_en": "Potato"
+  },
+  "pumpkin": {
+   "acc": 0.9882,
+   "test_images": 170,
+   "classes": 2,
+   "crop_bn": "মিষ্টি কুমড়া",
+   "crop_en": "Pumpkin"
+  },
+  "radish": {
+   "acc": 0.9959,
+   "test_images": 243,
+   "classes": 3,
+   "crop_bn": "মুলা",
+   "crop_en": "Radish"
+  },
+  "rice": {
+   "acc": 0.9376,
+   "test_images": 465,
+   "classes": 5,
+   "crop_bn": "ধান",
+   "crop_en": "Rice"
+  },
+  "ridgegourd": {
+   "acc": 0.9007,
+   "test_images": 292,
+   "classes": 3,
+   "crop_bn": "ঝিঙা",
+   "crop_en": "Ridge gourd"
+  },
+  "sesame": {
+   "acc": 0.9615,
+   "test_images": 26,
+   "classes": 4,
+   "crop_bn": "তিল",
+   "crop_en": "Sesame"
+  },
+  "snakegourd": {
+   "acc": 0.9837,
+   "test_images": 184,
+   "classes": 3,
+   "crop_bn": "চিচিঙ্গা",
+   "crop_en": "Snake gourd"
+  },
+  "tea": {
+   "acc": 0.9796,
+   "test_images": 736,
+   "classes": 7,
+   "crop_bn": "চা",
+   "crop_en": "Tea"
+  },
+  "tomato": {
+   "acc": 0.7077,
+   "test_images": 496,
+   "classes": 7,
+   "crop_bn": "টমেটো",
+   "crop_en": "Tomato"
+  },
+  "wheat": {
+   "acc": 1.0,
+   "test_images": 224,
+   "classes": 5,
+   "crop_bn": "গম",
+   "crop_en": "Wheat"
+  }
+ },
+ "per_class": {
+  "banana-cordana-leaf-spot": {
+   "acc": 0.9565,
+   "test_images": 23,
+   "crop": "banana",
+   "name_bn": "কলার কর্ডানা পাতার দাগ রোগ",
+   "name_en": "Banana Cordana Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "banana-sigatoka": 1
+   }
+  },
+  "banana-healthy": {
+   "acc": 1.0,
+   "test_images": 15,
+   "crop": "banana",
+   "name_bn": "সুস্থ কলা পাতা",
+   "name_en": "Healthy Banana leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "banana-pestalotiopsis": {
+   "acc": 0.96,
+   "test_images": 25,
+   "crop": "banana",
+   "name_bn": "কলার পেস্টালোশিয়া পাতার দাগ",
+   "name_en": "Banana Pestalotiopsis Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "banana-sigatoka": 1
+   }
+  },
+  "banana-sigatoka": {
+   "acc": 1.0,
+   "test_images": 71,
+   "crop": "banana",
+   "name_bn": "কলার সিগাটোকা পাতার দাগ রোগ",
+   "name_en": "Banana Sigatoka Leaf Spot (Pseudocercospora fijiensis)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "betelleaf-foot-and-leaf-rot": {
+   "acc": 0.9767,
+   "test_images": 43,
+   "crop": "betelleaf",
+   "name_bn": "পানের গোড়া পচা ও ডাঁটা পচা রোগ (Foot & Leaf Rot)",
+   "name_en": "Betel Vine Foot & Leaf Rot (Phytophthora parasitica)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "betelleaf-leaf-spot": 1
+   }
+  },
+  "betelleaf-healthy": {
+   "acc": 0.9802,
+   "test_images": 101,
+   "crop": "betelleaf",
+   "name_bn": "সুস্থ পান পাতা",
+   "name_en": "Healthy Betel leaf leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "betelleaf-leaf-spot": 1,
+    "betelleaf-foot-and-leaf-rot": 1
+   }
+  },
+  "betelleaf-leaf-spot": {
+   "acc": 0.9565,
+   "test_images": 92,
+   "crop": "betelleaf",
+   "name_bn": "পানের পাতার দাগ রোগ",
+   "name_en": "Betel Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "betelleaf-healthy": 3,
+    "betelleaf-foot-and-leaf-rot": 1
+   }
+  },
+  "bittergourd-anthracnose": {
+   "acc": 0.9595,
+   "test_images": 74,
+   "crop": "bittergourd",
+   "name_bn": "করলার এ্যানথ্রাকনোজ রোগ",
+   "name_en": "Bitter Gourd Anthracnose",
+   "cause_type": "fungal",
+   "confused_with": {
+    "bittergourd-downy-mildew": 3
+   }
+  },
+  "bittergourd-downy-mildew": {
+   "acc": 0.716,
+   "test_images": 169,
+   "crop": "bittergourd",
+   "name_bn": "করলার ডাউনি মিলডিউ রোগ",
+   "name_en": "Bitter Gourd Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "bittergourd-healthy": 31,
+    "bittergourd-leaf-spot": 9
+   }
+  },
+  "bittergourd-healthy": {
+   "acc": 1.0,
+   "test_images": 126,
+   "crop": "bittergourd",
+   "name_bn": "সুস্থ করলা পাতা",
+   "name_en": "Healthy Bitter gourd leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "bittergourd-jassid": {
+   "acc": 0.7869,
+   "test_images": 122,
+   "crop": "bittergourd",
+   "name_bn": "করলার জ্যাসিড পোকা",
+   "name_en": "Bitter Gourd Jassid (Leafhopper)",
+   "cause_type": "insect",
+   "confused_with": {
+    "bittergourd-healthy": 26
+   }
+  },
+  "bittergourd-leaf-spot": {
+   "acc": 0.6815,
+   "test_images": 135,
+   "crop": "bittergourd",
+   "name_bn": "করলার পাতার দাগ রোগ",
+   "name_en": "Bitter Gourd Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "bittergourd-healthy": 43
+   }
+  },
+  "bittergourd-mosaic-leaf-curl": {
+   "acc": 1.0,
+   "test_images": 22,
+   "crop": "bittergourd",
+   "name_bn": "করলার মোজাইক ও পাতা কোঁকড়ানো রোগ",
+   "name_en": "Bitter Gourd Mosaic / Leaf Curl Virus",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "bottlegourd-anthracnose": {
+   "acc": 0.9351,
+   "test_images": 77,
+   "crop": "bottlegourd",
+   "name_bn": "লাউয়ের এ্যানথ্রাকনোজ ও পাতার ক্ষত রোগ",
+   "name_en": "Bottle Gourd Anthracnose (Colletotrichum lagenarium)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "bottlegourd-downy-mildew": 5
+   }
+  },
+  "bottlegourd-downy-mildew": {
+   "acc": 1.0,
+   "test_images": 74,
+   "crop": "bottlegourd",
+   "name_bn": "লাউয়ের ডাউনি মিলডিউ রোগ",
+   "name_en": "Bottle Gourd Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "bottlegourd-healthy": {
+   "acc": 1.0,
+   "test_images": 88,
+   "crop": "bottlegourd",
+   "name_bn": "সুস্থ লাউ পাতা",
+   "name_en": "Healthy Bottle gourd leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "brinjal-cercospora-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 17,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের সারকোস্পোরা পাতার দাগ রোগ",
+   "name_en": "Brinjal Cercospora Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "brinjal-early-blight": {
+   "acc": 1.0,
+   "test_images": 9,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের আগাম ধসা রোগ",
+   "name_en": "Brinjal Early Blight (Alternaria)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "brinjal-healthy": {
+   "acc": 0.6979,
+   "test_images": 96,
+   "crop": "brinjal",
+   "name_bn": "সুস্থ বেগুন পাতা",
+   "name_en": "Healthy Brinjal leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "brinjal-mosaic-virus": 18,
+    "brinjal-leaf-spot": 9
+   }
+  },
+  "brinjal-leaf-curl": {
+   "acc": 1.0,
+   "test_images": 16,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের পাতা কোঁকড়ানো রোগ",
+   "name_en": "Brinjal Leaf Curl Virus",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "brinjal-leaf-spot": {
+   "acc": 0.6702,
+   "test_images": 94,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের পাতার দাগ রোগ",
+   "name_en": "Brinjal Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "brinjal-healthy": 16,
+    "brinjal-mosaic-virus": 13
+   }
+  },
+  "brinjal-mosaic-virus": {
+   "acc": 0.6023,
+   "test_images": 88,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের মোজাইক ভাইরাস রোগ",
+   "name_en": "Brinjal Mosaic Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "brinjal-leaf-spot": 16,
+    "brinjal-healthy": 15
+   }
+  },
+  "brinjal-white-mold": {
+   "acc": 0.1034,
+   "test_images": 87,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের সাদা ছত্রাক রোগ",
+   "name_en": "Brinjal White Mold",
+   "cause_type": "fungal",
+   "confused_with": {
+    "brinjal-healthy": 70,
+    "brinjal-mosaic-virus": 8
+   }
+  },
+  "brinjal-wilt": {
+   "acc": 1.0,
+   "test_images": 78,
+   "crop": "brinjal",
+   "name_bn": "বেগুনের ঢলে পড়া রোগ",
+   "name_en": "Brinjal Wilt",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "cabbage-alternaria-spot": {
+   "acc": 0.9054,
+   "test_images": 74,
+   "crop": "cabbage",
+   "name_bn": "বাঁধাকপির অল্টারনারিয়া পাতার দাগ",
+   "name_en": "Cabbage Alternaria Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "cabbage-black-rot": 7
+   }
+  },
+  "cabbage-black-rot": {
+   "acc": 0.4487,
+   "test_images": 78,
+   "crop": "cabbage",
+   "name_bn": "কপির কালো পচা রোগ (Black Rot)",
+   "name_en": "Cabbage & Cauliflower Black Rot (Xanthomonas campestris)",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "cabbage-healthy": 23,
+    "cabbage-alternaria-spot": 20
+   }
+  },
+  "cabbage-downy-mildew": {
+   "acc": 0.7465,
+   "test_images": 71,
+   "crop": "cabbage",
+   "name_bn": "বাঁধাকপির ডাউনি মিলডিউ রোগ",
+   "name_en": "Cabbage Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "cabbage-healthy": 18
+   }
+  },
+  "cabbage-healthy": {
+   "acc": 1.0,
+   "test_images": 73,
+   "crop": "cabbage",
+   "name_bn": "সুস্থ বাঁধাকপি পাতা",
+   "name_en": "Healthy Cabbage leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "cauliflower-alternaria-spot": {
+   "acc": 0.9767,
+   "test_images": 43,
+   "crop": "cauliflower",
+   "name_bn": "ফুলকপির অল্টারনারিয়া পাতার দাগ",
+   "name_en": "Cauliflower Alternaria Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "cauliflower-downy-mildew": 1
+   }
+  },
+  "cauliflower-downy-mildew": {
+   "acc": 1.0,
+   "test_images": 68,
+   "crop": "cauliflower",
+   "name_bn": "ফুলকপির ডাউনি মিলডিউ রোগ",
+   "name_en": "Cauliflower Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "cauliflower-healthy": {
+   "acc": 1.0,
+   "test_images": 58,
+   "crop": "cauliflower",
+   "name_bn": "সুস্থ ফুলকপি পাতা",
+   "name_en": "Healthy Cauliflower leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "chilli-bacterial-spot": {
+   "acc": 0.9636,
+   "test_images": 55,
+   "crop": "chilli",
+   "name_bn": "মরিচের ব্যাকটেরিয়াজনিত পাতার দাগ",
+   "name_en": "Chilli / Pepper Bacterial Leaf Spot",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "chilli-cercospora-leaf-spot": 2
+   }
+  },
+  "chilli-cercospora-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 28,
+   "crop": "chilli",
+   "name_bn": "মরিচের সারকোস্পোরা পাতার দাগ",
+   "name_en": "Chilli Cercospora Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "chilli-healthy": {
+   "acc": 0.9623,
+   "test_images": 53,
+   "crop": "chilli",
+   "name_bn": "সুস্থ মরিচ পাতা",
+   "name_en": "Healthy Chilli leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "chilli-leaf-curl-virus": 2
+   }
+  },
+  "chilli-leaf-curl-virus": {
+   "acc": 1.0,
+   "test_images": 65,
+   "crop": "chilli",
+   "name_bn": "মরিচের পাতা কোঁকড়ানো ভাইরাস",
+   "name_en": "Chilli Leaf Curl Virus",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "cucumber-anthracnose": {
+   "acc": 0.8116,
+   "test_images": 69,
+   "crop": "cucumber",
+   "name_bn": "শসার এ্যানথ্রাকনোজ রোগ",
+   "name_en": "Cucumber Anthracnose",
+   "cause_type": "fungal",
+   "confused_with": {
+    "cucumber-downy-mildew": 7,
+    "cucumber-healthy": 6
+   }
+  },
+  "cucumber-bacterial-wilt": {
+   "acc": 1.0,
+   "test_images": 71,
+   "crop": "cucumber",
+   "name_bn": "শসার ব্যাকটেরিয়াজনিত ঢলে পড়া",
+   "name_en": "Cucumber Bacterial Wilt",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "cucumber-downy-mildew": {
+   "acc": 0.9333,
+   "test_images": 60,
+   "crop": "cucumber",
+   "name_bn": "শসার ডাউনি মিলডিউ রোগ",
+   "name_en": "Cucumber Downy Mildew (Pseudoperonospora cubensis)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "cucumber-healthy": 4
+   }
+  },
+  "cucumber-healthy": {
+   "acc": 1.0,
+   "test_images": 76,
+   "crop": "cucumber",
+   "name_bn": "সুস্থ শসা পাতা",
+   "name_en": "Healthy Cucumber leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "guava-canker": {
+   "acc": 0.6667,
+   "test_images": 6,
+   "crop": "guava",
+   "name_bn": "পেয়ারার ক্যাংকার রোগ",
+   "name_en": "Guava Canker",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "guava-leaf-spot": 2
+   }
+  },
+  "guava-healthy": {
+   "acc": 1.0,
+   "test_images": 8,
+   "crop": "guava",
+   "name_bn": "সুস্থ পেয়ারা পাতা",
+   "name_en": "Healthy Guava leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "guava-leaf-curl": {
+   "acc": 0.8,
+   "test_images": 10,
+   "crop": "guava",
+   "name_bn": "পেয়ারার পাতা কোঁকড়ানো",
+   "name_en": "Guava Leaf Curling",
+   "cause_type": "viral",
+   "confused_with": {
+    "guava-leaf-spot": 1,
+    "guava-healthy": 1
+   }
+  },
+  "guava-leaf-spot": {
+   "acc": 0.9167,
+   "test_images": 12,
+   "crop": "guava",
+   "name_bn": "পেয়ারার পাতার দাগ রোগ",
+   "name_en": "Guava Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "guava-nutrient-deficiency": 1
+   }
+  },
+  "guava-nutrient-deficiency": {
+   "acc": 0.9524,
+   "test_images": 21,
+   "crop": "guava",
+   "name_bn": "পেয়ারার পুষ্টির অভাবজনিত সমস্যা",
+   "name_en": "Guava Nutrient Deficiency",
+   "cause_type": "nutrient",
+   "confused_with": {
+    "guava-leaf-spot": 1
+   }
+  },
+  "guava-red-rust": {
+   "acc": 0.75,
+   "test_images": 8,
+   "crop": "guava",
+   "name_bn": "পেয়ারার লাল মরিচা রোগ",
+   "name_en": "Guava Red Rust (algal)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "guava-leaf-spot": 2
+   }
+  },
+  "jackfruit-blight": {
+   "acc": 0.8026,
+   "test_images": 76,
+   "crop": "jackfruit",
+   "name_bn": "কাঁঠাল পাতার ঝলসানো রোগ",
+   "name_en": "Jackfruit Leaf Blight",
+   "cause_type": "fungal",
+   "confused_with": {
+    "jackfruit-pest-damage": 15
+   }
+  },
+  "jackfruit-dried-leaf": {
+   "acc": 1.0,
+   "test_images": 75,
+   "crop": "jackfruit",
+   "name_bn": "কাঁঠালের পাতা শুকিয়ে যাওয়া",
+   "name_en": "Jackfruit Dried Leaf",
+   "cause_type": "physiological",
+   "confused_with": {}
+  },
+  "jackfruit-fungal-spot": {
+   "acc": 1.0,
+   "test_images": 64,
+   "crop": "jackfruit",
+   "name_bn": "কাঁঠাল পাতার ছত্রাকজনিত দাগ",
+   "name_en": "Jackfruit Fungal Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "jackfruit-healthy": {
+   "acc": 1.0,
+   "test_images": 69,
+   "crop": "jackfruit",
+   "name_bn": "সুস্থ কাঁঠাল পাতা",
+   "name_en": "Healthy Jackfruit leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "jackfruit-leaf-miner": {
+   "acc": 1.0,
+   "test_images": 81,
+   "crop": "jackfruit",
+   "name_bn": "কাঁঠালের পাতা সুড়ঙ্গকারী পোকা",
+   "name_en": "Jackfruit Leaf Miner",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "jackfruit-pest-damage": {
+   "acc": 0.925,
+   "test_images": 80,
+   "crop": "jackfruit",
+   "name_bn": "কাঁঠাল পাতায় পোকার আক্রমণ",
+   "name_en": "Jackfruit Pest Damage",
+   "cause_type": "insect",
+   "confused_with": {
+    "jackfruit-blight": 6
+   }
+  },
+  "jute-cercospora-leaf-spot": {
+   "acc": 0.7778,
+   "test_images": 45,
+   "crop": "jute",
+   "name_bn": "পাটের সারকোস্পোরা পাতার দাগ রোগ",
+   "name_en": "Jute Cercospora Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "jute-golden-mosaic": 9,
+    "jute-healthy": 1
+   }
+  },
+  "jute-golden-mosaic": {
+   "acc": 0.7959,
+   "test_images": 49,
+   "crop": "jute",
+   "name_bn": "পাটের সোনালি মোজাইক ভাইরাস রোগ",
+   "name_en": "Jute Golden Mosaic Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "jute-cercospora-leaf-spot": 10
+   }
+  },
+  "jute-healthy": {
+   "acc": 1.0,
+   "test_images": 28,
+   "crop": "jute",
+   "name_bn": "সুস্থ পাট পাতা",
+   "name_en": "Healthy Jute leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "lemon-algal-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 69,
+   "crop": "lemon",
+   "name_bn": "লেবুর শৈবালজনিত পাতার দাগ",
+   "name_en": "Lemon Algal Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "lemon-black-spot": {
+   "acc": 0.9434,
+   "test_images": 106,
+   "crop": "lemon",
+   "name_bn": "লেবুর কালো দাগ রোগ",
+   "name_en": "Citrus Black Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "lemon-citrus-canker": 6
+   }
+  },
+  "lemon-citrus-canker": {
+   "acc": 1.0,
+   "test_images": 166,
+   "crop": "lemon",
+   "name_bn": "লেবুর ক্যানকার রোগ (Citrus Canker)",
+   "name_en": "Citrus Canker (Xanthomonas axonopodis pv. citri)",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "lemon-greening": {
+   "acc": 1.0,
+   "test_images": 57,
+   "crop": "lemon",
+   "name_bn": "লেবুর গ্রিনিং রোগ",
+   "name_en": "Citrus Greening (HLB)",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "lemon-healthy": {
+   "acc": 1.0,
+   "test_images": 61,
+   "crop": "lemon",
+   "name_bn": "সুস্থ লেবু পাতা",
+   "name_en": "Healthy Lemon leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "lemon-leaf-curl": {
+   "acc": 1.0,
+   "test_images": 43,
+   "crop": "lemon",
+   "name_bn": "লেবুর পাতা কোঁকড়ানো",
+   "name_en": "Lemon Leaf Curl",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "lemon-pest-damage": {
+   "acc": 0.9828,
+   "test_images": 116,
+   "crop": "lemon",
+   "name_bn": "লেবু পাতায় পোকার আক্রমণ",
+   "name_en": "Citrus Pest Damage",
+   "cause_type": "insect",
+   "confused_with": {
+    "lemon-citrus-canker": 2
+   }
+  },
+  "lemon-scab": {
+   "acc": 1.0,
+   "test_images": 27,
+   "crop": "lemon",
+   "name_bn": "লেবুর স্ক্যাব রোগ",
+   "name_en": "Citrus Scab",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "lemon-yellow-spot": {
+   "acc": 1.0,
+   "test_images": 70,
+   "crop": "lemon",
+   "name_bn": "লেবুর হলুদ দাগ রোগ",
+   "name_en": "Citrus Yellow (Greasy) Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "lentil-ascochyta-blight": {
+   "acc": 0.807,
+   "test_images": 171,
+   "crop": "lentil",
+   "name_bn": "মসুরের এসকোকাইটা ব্লাইট রোগ",
+   "name_en": "Lentil Ascochyta Blight",
+   "cause_type": "fungal",
+   "confused_with": {
+    "lentil-healthy": 25,
+    "lentil-rust": 5
+   }
+  },
+  "lentil-healthy": {
+   "acc": 0.8205,
+   "test_images": 234,
+   "crop": "lentil",
+   "name_bn": "সুস্থ মসুর পাতা",
+   "name_en": "Healthy Lentil leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "lentil-ascochyta-blight": 20,
+    "lentil-powdery-mildew": 14
+   }
+  },
+  "lentil-powdery-mildew": {
+   "acc": 0.8429,
+   "test_images": 210,
+   "crop": "lentil",
+   "name_bn": "মসুরের পাউডারি মিলডিউ রোগ",
+   "name_en": "Lentil Powdery Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "lentil-healthy": 27,
+    "lentil-ascochyta-blight": 6
+   }
+  },
+  "lentil-rust": {
+   "acc": 0.8907,
+   "test_images": 183,
+   "crop": "lentil",
+   "name_bn": "মসুরের মরিচা রোগ",
+   "name_en": "Lentil Rust",
+   "cause_type": "fungal",
+   "confused_with": {
+    "lentil-healthy": 12,
+    "lentil-powdery-mildew": 4
+   }
+  },
+  "maize-bacterial-leaf-streak": {
+   "acc": 0.4545,
+   "test_images": 11,
+   "crop": "maize",
+   "name_bn": "ভুট্টার ব্যাকটেরিয়াজনিত পাতার রেখা",
+   "name_en": "Maize Bacterial Leaf Streak",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "maize-leaf-blight": 5,
+    "maize-streak-virus": 1
+   }
+  },
+  "maize-common-rust": {
+   "acc": 1.0,
+   "test_images": 13,
+   "crop": "maize",
+   "name_bn": "ভুট্টার মরিচা রোগ",
+   "name_en": "Maize Common Rust",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "maize-eyespot": {
+   "acc": 1.0,
+   "test_images": 29,
+   "crop": "maize",
+   "name_bn": "ভুট্টার আইস্পট রোগ",
+   "name_en": "Maize Eyespot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "maize-gray-leaf-spot": {
+   "acc": 0.6667,
+   "test_images": 15,
+   "crop": "maize",
+   "name_bn": "ভুট্টার ধূসর পাতার দাগ রোগ",
+   "name_en": "Maize Gray Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "maize-leaf-blight": 5
+   }
+  },
+  "maize-healthy": {
+   "acc": 1.0,
+   "test_images": 14,
+   "crop": "maize",
+   "name_bn": "সুস্থ ভুট্টা পাতা",
+   "name_en": "Healthy Maize leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "maize-leaf-blight": {
+   "acc": 0.4348,
+   "test_images": 23,
+   "crop": "maize",
+   "name_bn": "ভুট্টার পাতা ঝলসানো রোগ",
+   "name_en": "Maize Leaf Blight",
+   "cause_type": "fungal",
+   "confused_with": {
+    "maize-gray-leaf-spot": 8,
+    "maize-bacterial-leaf-streak": 5
+   }
+  },
+  "maize-streak-virus": {
+   "acc": 0.8214,
+   "test_images": 28,
+   "crop": "maize",
+   "name_bn": "ভুট্টার স্ট্রিক ভাইরাস",
+   "name_en": "Maize Streak Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "maize-common-rust": 5
+   }
+  },
+  "mango-anthracnose": {
+   "acc": 1.0,
+   "test_images": 67,
+   "crop": "mango",
+   "name_bn": "আমের এ্যানথ্রাকনোজ ও ফল পচা রোগ",
+   "name_en": "Mango Anthracnose (Colletotrichum gloeosporioides)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "mango-bacterial-canker": {
+   "acc": 1.0,
+   "test_images": 67,
+   "crop": "mango",
+   "name_bn": "আমের ব্যাকটেরিয়াজনিত ক্যাংকার রোগ",
+   "name_en": "Mango Bacterial Canker",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "mango-cutting-weevil": {
+   "acc": 1.0,
+   "test_images": 68,
+   "crop": "mango",
+   "name_bn": "আমের পাতা কাটা উইভিল পোকা",
+   "name_en": "Mango Leaf Cutting Weevil",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "mango-dieback": {
+   "acc": 1.0,
+   "test_images": 74,
+   "crop": "mango",
+   "name_bn": "আমের ডাইব্যাক বা ডাল শুকিয়ে যাওয়া",
+   "name_en": "Mango Dieback (Lasiodiplodia theobromae)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "mango-gall-midge": {
+   "acc": 1.0,
+   "test_images": 57,
+   "crop": "mango",
+   "name_bn": "আমের পাতার গল মাছি",
+   "name_en": "Mango Leaf Gall Midge",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "mango-healthy": {
+   "acc": 1.0,
+   "test_images": 63,
+   "crop": "mango",
+   "name_bn": "সুস্থ আম পাতা",
+   "name_en": "Healthy Mango leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "mango-powdery-mildew": {
+   "acc": 1.0,
+   "test_images": 66,
+   "crop": "mango",
+   "name_bn": "আমের পাউডারি মিলডিউ রোগ",
+   "name_en": "Mango Powdery Mildew (Oidium mangiferae)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "mango-sooty-mould": {
+   "acc": 1.0,
+   "test_images": 84,
+   "crop": "mango",
+   "name_bn": "আমের শুটি মোল্ড বা কালো ছত্রাক",
+   "name_en": "Mango Sooty Mould",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "mungbean-caterpillar": {
+   "acc": 1.0,
+   "test_images": 2,
+   "crop": "mungbean",
+   "name_bn": "মুগের পাতা খেকো শুঁয়োপোকা",
+   "name_en": "Mung Bean Leaf-eating Caterpillar",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "mungbean-healthy": {
+   "acc": 1.0,
+   "test_images": 3,
+   "crop": "mungbean",
+   "name_bn": "সুস্থ মুগ পাতা",
+   "name_en": "Healthy Mung bean leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "mungbean-leaf-curl": {
+   "acc": 1.0,
+   "test_images": 5,
+   "crop": "mungbean",
+   "name_bn": "মুগের পাতা কোঁকড়ানো রোগ",
+   "name_en": "Mung Bean Leaf Curl",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "okra-cercospora-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 94,
+   "crop": "okra",
+   "name_bn": "ঢ্যাঁড়শের সারকোস্পোরা পাতার দাগ রোগ",
+   "name_en": "Okra Cercospora Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "okra-downy-mildew": {
+   "acc": 0.8125,
+   "test_images": 64,
+   "crop": "okra",
+   "name_bn": "ঢ্যাঁড়শের ডাউনি মিলডিউ রোগ",
+   "name_en": "Okra Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "okra-healthy": 12
+   }
+  },
+  "okra-healthy": {
+   "acc": 0.9903,
+   "test_images": 207,
+   "crop": "okra",
+   "name_bn": "সুস্থ ঢ্যাঁড়শ পাতা",
+   "name_en": "Healthy Okra leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "okra-yellow-vein-mosaic": 2
+   }
+  },
+  "okra-leaf-curl": {
+   "acc": 0.7468,
+   "test_images": 79,
+   "crop": "okra",
+   "name_bn": "ঢ্যাঁড়শের পাতা কোঁকড়ানো রোগ",
+   "name_en": "Okra Leaf Curl Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "okra-downy-mildew": 20
+   }
+  },
+  "okra-yellow-vein-mosaic": {
+   "acc": 1.0,
+   "test_images": 14,
+   "crop": "okra",
+   "name_bn": "ঢ্যাঁড়শের হলুদ শিরা মোজাইক ভাইরাস (YVMV)",
+   "name_en": "Okra Yellow Vein Mosaic Virus (Bhendi YVMV)",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "papaya-anthracnose": {
+   "acc": 0.75,
+   "test_images": 40,
+   "crop": "papaya",
+   "name_bn": "পেঁপের এ্যানথ্রাকনোজ ও ফল পচা রোগ",
+   "name_en": "Papaya Anthracnose (Colletotrichum gloeosporioides)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "papaya-healthy": 5,
+    "papaya-leaf-curl": 5
+   }
+  },
+  "papaya-bacterial-spot": {
+   "acc": 1.0,
+   "test_images": 31,
+   "crop": "papaya",
+   "name_bn": "পেঁপের ব্যাকটেরিয়াজনিত পাতার দাগ",
+   "name_en": "Papaya Bacterial Leaf Spot",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "papaya-healthy": {
+   "acc": 0.7857,
+   "test_images": 70,
+   "crop": "papaya",
+   "name_bn": "সুস্থ পেঁপে পাতা",
+   "name_en": "Healthy Papaya leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "papaya-mosaic": 10,
+    "papaya-ringspot-virus": 3
+   }
+  },
+  "papaya-leaf-curl": {
+   "acc": 0.8828,
+   "test_images": 128,
+   "crop": "papaya",
+   "name_bn": "পেঁপের পাতা কোঁকড়ানো ভাইরাস",
+   "name_en": "Papaya Leaf Curl Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "papaya-mosaic": 11,
+    "papaya-healthy": 2
+   }
+  },
+  "papaya-mealybug": {
+   "acc": 1.0,
+   "test_images": 14,
+   "crop": "papaya",
+   "name_bn": "পেঁপের ছাতরা পোকা",
+   "name_en": "Papaya Mealybug",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "papaya-mite": {
+   "acc": 0.8929,
+   "test_images": 56,
+   "crop": "papaya",
+   "name_bn": "পেঁপের মাকড়",
+   "name_en": "Papaya Mite",
+   "cause_type": "mite",
+   "confused_with": {
+    "papaya-mosaic": 2,
+    "papaya-ringspot-virus": 2
+   }
+  },
+  "papaya-mosaic": {
+   "acc": 0.8352,
+   "test_images": 91,
+   "crop": "papaya",
+   "name_bn": "পেঁপের মোজাইক রোগ",
+   "name_en": "Papaya Mosaic Virus",
+   "cause_type": "viral",
+   "confused_with": {
+    "papaya-mite": 8,
+    "papaya-leaf-curl": 4
+   }
+  },
+  "papaya-ringspot-virus": {
+   "acc": 0.8077,
+   "test_images": 52,
+   "crop": "papaya",
+   "name_bn": "পেঁপের রিং স্পট ভাইরাস রোগ (PRSV)",
+   "name_en": "Papaya Ringspot Virus (PRSV)",
+   "cause_type": "viral",
+   "confused_with": {
+    "papaya-healthy": 4,
+    "papaya-mosaic": 4
+   }
+  },
+  "potato-early-blight": {
+   "acc": 1.0,
+   "test_images": 101,
+   "crop": "potato",
+   "name_bn": "আলুর আগাম ধসা / আর্লি ব্লাইট",
+   "name_en": "Potato Early Blight (Alternaria solani)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "potato-healthy": {
+   "acc": 1.0,
+   "test_images": 113,
+   "crop": "potato",
+   "name_bn": "সুস্থ আলু পাতা",
+   "name_en": "Healthy Potato leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "potato-late-blight": {
+   "acc": 1.0,
+   "test_images": 159,
+   "crop": "potato",
+   "name_bn": "আলুর নাবি ধসা / লেইট ব্লাইট রোগ",
+   "name_en": "Potato Late Blight (Phytophthora infestans)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "potato-leaf-roll": {
+   "acc": 1.0,
+   "test_images": 69,
+   "crop": "potato",
+   "name_bn": "আলুর পাতা মোড়ানো ভাইরাস রোগ",
+   "name_en": "Potato Leaf Roll Virus (PLRV)",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "potato-mosaic-virus": {
+   "acc": 1.0,
+   "test_images": 89,
+   "crop": "potato",
+   "name_bn": "আলুর মোজাইক ভাইরাস রোগ",
+   "name_en": "Potato Mosaic Virus (PVX / PVY)",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "potato-soft-rot": {
+   "acc": 1.0,
+   "test_images": 51,
+   "crop": "potato",
+   "name_bn": "আলুর নরম পচা রোগ",
+   "name_en": "Potato Bacterial Soft Rot (Pectobacterium)",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "pumpkin-downy-mildew": {
+   "acc": 0.9775,
+   "test_images": 89,
+   "crop": "pumpkin",
+   "name_bn": "মিষ্টি কুমড়ার ডাউনি মিলডিউ",
+   "name_en": "Pumpkin Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "pumpkin-healthy": 2
+   }
+  },
+  "pumpkin-healthy": {
+   "acc": 1.0,
+   "test_images": 81,
+   "crop": "pumpkin",
+   "name_bn": "সুস্থ মিষ্টি কুমড়া পাতা",
+   "name_en": "Healthy Pumpkin leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "radish-black-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 68,
+   "crop": "radish",
+   "name_bn": "মুলার কালো পাতার দাগ",
+   "name_en": "Radish Black Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "radish-downy-mildew": {
+   "acc": 0.988,
+   "test_images": 83,
+   "crop": "radish",
+   "name_bn": "মুলার ডাউনি মিলডিউ রোগ",
+   "name_en": "Radish Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {
+    "radish-black-leaf-spot": 1
+   }
+  },
+  "radish-healthy": {
+   "acc": 1.0,
+   "test_images": 92,
+   "crop": "radish",
+   "name_bn": "সুস্থ মুলা পাতা",
+   "name_en": "Healthy Radish leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "rice-blast": {
+   "acc": 0.9901,
+   "test_images": 101,
+   "crop": "rice",
+   "name_bn": "ধানের ব্লাস্ট রোগ (পাতা ও শীষ ব্লাস্ট)",
+   "name_en": "Rice Blast (Pyricularia oryzae)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "rice-tungro": 1
+   }
+  },
+  "rice-healthy": {
+   "acc": 0.9308,
+   "test_images": 130,
+   "crop": "rice",
+   "name_bn": "সুস্থ ধান পাতা",
+   "name_en": "Healthy Rice leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "rice-narrow-brown-spot": 7,
+    "rice-blast": 2
+   }
+  },
+  "rice-narrow-brown-spot": {
+   "acc": 0.7714,
+   "test_images": 70,
+   "crop": "rice",
+   "name_bn": "ধানের সরু বাদামী দাগ রোগ",
+   "name_en": "Rice Narrow Brown Leaf Spot (Cercospora janseana)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "rice-healthy": 15,
+    "rice-blast": 1
+   }
+  },
+  "rice-sheath-blight": {
+   "acc": 0.9677,
+   "test_images": 93,
+   "crop": "rice",
+   "name_bn": "ধানের খোল পচা বা শীথ ব্লাইট রোগ",
+   "name_en": "Sheath Blight (Rhizoctonia solani)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "rice-blast": 1,
+    "rice-narrow-brown-spot": 1
+   }
+  },
+  "rice-tungro": {
+   "acc": 1.0,
+   "test_images": 71,
+   "crop": "rice",
+   "name_bn": "ধানের টুংরো ভাইরাস রোগ",
+   "name_en": "Rice Tungro Virus",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "ridgegourd-downy-mildew": {
+   "acc": 1.0,
+   "test_images": 82,
+   "crop": "ridgegourd",
+   "name_bn": "ঝিঙার ডাউনি মিলডিউ রোগ",
+   "name_en": "Ridge Gourd Downy Mildew",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "ridgegourd-healthy": {
+   "acc": 0.7563,
+   "test_images": 119,
+   "crop": "ridgegourd",
+   "name_bn": "সুস্থ ঝিঙা পাতা",
+   "name_en": "Healthy Ridge gourd leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "ridgegourd-leaf-eating-insect": 29
+   }
+  },
+  "ridgegourd-leaf-eating-insect": {
+   "acc": 1.0,
+   "test_images": 91,
+   "crop": "ridgegourd",
+   "name_bn": "ঝিঙার পাতা খেকো পোকা",
+   "name_en": "Ridge Gourd Leaf-eating Insect",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "sesame-bacterial-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 4,
+   "crop": "sesame",
+   "name_bn": "তিলের ব্যাকটেরিয়াজনিত পাতার দাগ",
+   "name_en": "Sesame Bacterial Leaf Spot (Pseudomonas sesami)",
+   "cause_type": "bacterial",
+   "confused_with": {}
+  },
+  "sesame-caterpillar": {
+   "acc": 1.0,
+   "test_images": 10,
+   "crop": "sesame",
+   "name_bn": "তিলের পাতা খেকো শুঁয়োপোকা",
+   "name_en": "Sesame Leaf-eating Caterpillar",
+   "cause_type": "insect",
+   "confused_with": {}
+  },
+  "sesame-healthy": {
+   "acc": 0.8,
+   "test_images": 5,
+   "crop": "sesame",
+   "name_bn": "সুস্থ তিল পাতা",
+   "name_en": "Healthy Sesame leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "sesame-caterpillar": 1
+   }
+  },
+  "sesame-leaf-curl": {
+   "acc": 1.0,
+   "test_images": 7,
+   "crop": "sesame",
+   "name_bn": "তিলের পাতা কোঁকড়ানো রোগ",
+   "name_en": "Sesame Leaf Curl",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "snakegourd-anthracnose": {
+   "acc": 0.9455,
+   "test_images": 55,
+   "crop": "snakegourd",
+   "name_bn": "চিচিঙ্গার এ্যানথ্রাকনোজ রোগ",
+   "name_en": "Snake Gourd Anthracnose",
+   "cause_type": "fungal",
+   "confused_with": {
+    "snakegourd-yellow-mosaic": 3
+   }
+  },
+  "snakegourd-healthy": {
+   "acc": 1.0,
+   "test_images": 63,
+   "crop": "snakegourd",
+   "name_bn": "সুস্থ চিচিঙ্গা পাতা",
+   "name_en": "Healthy Snake gourd leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "snakegourd-yellow-mosaic": {
+   "acc": 1.0,
+   "test_images": 66,
+   "crop": "snakegourd",
+   "name_bn": "চিচিঙ্গার হলুদ মোজাইক ভাইরাস",
+   "name_en": "Snake Gourd Yellow Mosaic Virus",
+   "cause_type": "viral",
+   "confused_with": {}
+  },
+  "tea-algal-leaf-spot": {
+   "acc": 0.9623,
+   "test_images": 106,
+   "crop": "tea",
+   "name_bn": "চায়ের শৈবালজনিত পাতার দাগ",
+   "name_en": "Tea Algal Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tea-healthy": 2,
+    "tea-mosquito-bug": 1
+   }
+  },
+  "tea-brown-blight": {
+   "acc": 1.0,
+   "test_images": 112,
+   "crop": "tea",
+   "name_bn": "চায়ের বাদামী ঝলসানো রোগ",
+   "name_en": "Tea Brown Blight",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "tea-gray-blight": {
+   "acc": 0.9902,
+   "test_images": 102,
+   "crop": "tea",
+   "name_bn": "চায়ের ধূসর ঝলসানো রোগ",
+   "name_en": "Tea Gray Blight",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tea-red-spider-mite": 1
+   }
+  },
+  "tea-healthy": {
+   "acc": 1.0,
+   "test_images": 106,
+   "crop": "tea",
+   "name_bn": "সুস্থ চা পাতা",
+   "name_en": "Healthy Tea leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "tea-mosquito-bug": {
+   "acc": 0.9898,
+   "test_images": 98,
+   "crop": "tea",
+   "name_bn": "চা মশা বা হেলোপেলটিস পোকা (Tea Mosquito Bug)",
+   "name_en": "Tea Mosquito Bug (Helopeltis theivora)",
+   "cause_type": "insect",
+   "confused_with": {
+    "tea-red-rust": 1
+   }
+  },
+  "tea-red-rust": {
+   "acc": 0.9804,
+   "test_images": 102,
+   "crop": "tea",
+   "name_bn": "চা গাছের লাল মরিচা রোগ (Red Rust)",
+   "name_en": "Tea Red Rust (Cephaleuros virescens)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tea-red-spider-mite": 1,
+    "tea-mosquito-bug": 1
+   }
+  },
+  "tea-red-spider-mite": {
+   "acc": 0.9364,
+   "test_images": 110,
+   "crop": "tea",
+   "name_bn": "চায়ের লাল মাকড়",
+   "name_en": "Tea Red Spider Mite",
+   "cause_type": "mite",
+   "confused_with": {
+    "tea-algal-leaf-spot": 3,
+    "tea-mosquito-bug": 2
+   }
+  },
+  "tomato-bacterial-spot": {
+   "acc": 0.5769,
+   "test_images": 78,
+   "crop": "tomato",
+   "name_bn": "টমেটোর ব্যাকটেরিয়াজনিত দাগ রোগ",
+   "name_en": "Tomato Bacterial Spot",
+   "cause_type": "bacterial",
+   "confused_with": {
+    "tomato-leaf-mold": 17,
+    "tomato-septoria-leaf-spot": 11
+   }
+  },
+  "tomato-early-blight": {
+   "acc": 0.5672,
+   "test_images": 67,
+   "crop": "tomato",
+   "name_bn": "টমেটোর আগাম ধসা বা আর্লি ব্লাইট রোগ",
+   "name_en": "Tomato Early Blight (Alternaria solani)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-leaf-mold": 17,
+    "tomato-healthy": 7
+   }
+  },
+  "tomato-healthy": {
+   "acc": 0.6197,
+   "test_images": 71,
+   "crop": "tomato",
+   "name_bn": "সুস্থ টমেটো পাতা",
+   "name_en": "Healthy Tomato leaf",
+   "cause_type": "healthy",
+   "confused_with": {
+    "tomato-leaf-mold": 10,
+    "tomato-early-blight": 9
+   }
+  },
+  "tomato-late-blight": {
+   "acc": 0.6618,
+   "test_images": 68,
+   "crop": "tomato",
+   "name_bn": "টমেটোর নাবি ধসা (Late Blight)",
+   "name_en": "Tomato Late Blight (Phytophthora infestans)",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-healthy": 9,
+    "tomato-bacterial-spot": 8
+   }
+  },
+  "tomato-leaf-curl": {
+   "acc": 0.8,
+   "test_images": 70,
+   "crop": "tomato",
+   "name_bn": "টমেটোর পাতা কোঁকড়ানো ভাইরাস রোগ",
+   "name_en": "Tomato Leaf Curl Virus (ToLCV)",
+   "cause_type": "viral",
+   "confused_with": {
+    "tomato-late-blight": 8,
+    "tomato-leaf-mold": 6
+   }
+  },
+  "tomato-leaf-mold": {
+   "acc": 0.7031,
+   "test_images": 64,
+   "crop": "tomato",
+   "name_bn": "টমেটোর পাতার ছাতা রোগ",
+   "name_en": "Tomato Leaf Mold",
+   "cause_type": "fungal",
+   "confused_with": {
+    "tomato-early-blight": 8,
+    "tomato-bacterial-spot": 5
+   }
+  },
+  "tomato-septoria-leaf-spot": {
+   "acc": 1.0,
+   "test_images": 78,
+   "crop": "tomato",
+   "name_bn": "টমেটোর সেপটোরিয়া পাতার দাগ রোগ",
+   "name_en": "Tomato Septoria Leaf Spot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "wheat-black-point": {
+   "acc": 1.0,
+   "test_images": 53,
+   "crop": "wheat",
+   "name_bn": "গমের কালো দানা (ব্ল্যাক পয়েন্ট) রোগ",
+   "name_en": "Wheat Black Point",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "wheat-blast": {
+   "acc": 1.0,
+   "test_images": 50,
+   "crop": "wheat",
+   "name_bn": "গমের ব্লাস্ট রোগ (Wheat Blast)",
+   "name_en": "Wheat Blast (Magnaporthe oryzae pathotype Triticum)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "wheat-fusarium-foot-rot": {
+   "acc": 1.0,
+   "test_images": 34,
+   "crop": "wheat",
+   "name_bn": "গমের গোড়া পচা রোগ",
+   "name_en": "Wheat Fusarium Foot Rot",
+   "cause_type": "fungal",
+   "confused_with": {}
+  },
+  "wheat-healthy": {
+   "acc": 1.0,
+   "test_images": 35,
+   "crop": "wheat",
+   "name_bn": "সুস্থ গম পাতা",
+   "name_en": "Healthy Wheat leaf",
+   "cause_type": "healthy",
+   "confused_with": {}
+  },
+  "wheat-leaf-blight": {
+   "acc": 1.0,
+   "test_images": 52,
+   "crop": "wheat",
+   "name_bn": "গমের পাতা ঝলসানো রোগ",
+   "name_en": "Wheat Leaf Blight (Spot Blotch)",
+   "cause_type": "fungal",
+   "confused_with": {}
+  }
+ }
+}

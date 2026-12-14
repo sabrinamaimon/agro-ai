@@ -1,7 +1,6 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Volume2,
-  Pause,
   Square,
   Download,
   Share2,
@@ -18,12 +17,12 @@ import {
 import html2pdf from 'html2pdf.js';
 import QRCode from 'qrcode';
 import onkurLogo from '../assets/onkur-logo.png';
-import { API_BASE_URL, requestAudioTTS, generateCropPassport } from '../services/api';
+import { generateCropPassport } from '../services/api';
+import { speak, stopSpeaking } from '../services/speech';
 import { formatLocationDisplay } from '../data/bangladeshDistricts';
 
 // Persists stable client-side passport IDs & issue dates per unique record fingerprint across renders/tabs/languages
 const PASSPORT_RECORD_CACHE = new Map();
-
 function toBnDigits(value) {
   if (value === null || value === undefined) return '';
   const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -105,12 +104,7 @@ export default function CropPassport({
   const formatNum = (v) => (isBn ? toBnDigits(v) : String(v));
 
   // Audio briefing state
-  const [audioStatus, setAudioStatus] = useState('idle'); // 'idle' | 'generating' | 'playing' | 'paused'
-  const [audioSourceKind, setAudioSourceKind] = useState(null); // 'server' | 'browser' | null
-  const audioRef = useRef(null);
-  const audioObjectUrlRef = useRef(null);
-  const speechWatchdogRef = useRef(null);
-
+  const [audioStatus, setAudioStatus] = useState('idle'); // 'idle' | 'generating' | 'playing'
   // PDF, server sync, share & inline status notices
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isRegisteringServer, setIsRegisteringServer] = useState(false);
@@ -160,23 +154,7 @@ export default function CropPassport({
   // Clean up any active audio when unmounting or switching records
   useEffect(() => {
     return () => {
-      if (speechWatchdogRef.current) {
-        clearTimeout(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-      if (audioRef.current) {
-        audioRef.current.onended = null;
-        audioRef.current.onerror = null;
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (audioObjectUrlRef.current) {
-        URL.revokeObjectURL(audioObjectUrlRef.current);
-        audioObjectUrlRef.current = null;
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopSpeaking();
     };
   }, [recordFingerprint]);
 
@@ -297,56 +275,8 @@ export default function CropPassport({
   }
 
   const stopAllAudio = () => {
-    if (speechWatchdogRef.current) {
-      clearTimeout(speechWatchdogRef.current);
-      speechWatchdogRef.current = null;
-    }
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    if (audioObjectUrlRef.current) {
-      URL.revokeObjectURL(audioObjectUrlRef.current);
-      audioObjectUrlRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopSpeaking();
     setAudioStatus('idle');
-    setAudioSourceKind(null);
-  };
-
-  const togglePauseAudio = () => {
-    if (audioSourceKind === 'server' && audioRef.current) {
-      if (audioStatus === 'playing') {
-        audioRef.current.pause();
-        setAudioStatus('paused');
-      } else if (audioStatus === 'paused') {
-        audioRef.current
-          .play()
-          .then(() => setAudioStatus('playing'))
-          .catch(() => {
-            stopAllAudio();
-            setFeedbackNotice({
-              type: 'warning',
-              text: isBn ? 'অডিও পুনরায় চালু করা যায়নি।' : 'Could not resume audio playback.'
-            });
-          });
-      }
-      return;
-    }
-    if (audioSourceKind === 'browser' && 'speechSynthesis' in window) {
-      if (audioStatus === 'playing') {
-        window.speechSynthesis.pause();
-        setAudioStatus('paused');
-      } else if (audioStatus === 'paused') {
-        window.speechSynthesis.resume();
-        setAudioStatus('playing');
-      }
-    }
   };
 
   const buildNarrationScript = () => {
@@ -364,74 +294,9 @@ export default function CropPassport({
       : `Onkur Digital Crop Passport summary. Crop: ${cropDisplay}. Identified condition: ${diseaseDisplay}. ${diagnosis.damagePercentage !== undefined ? `Estimated affected area: ${diagnosis.damagePercentage}%.` : ''} ${remedyText ? `Guidance: ${remedyText}.` : ''} ${diagnosis.sprayAdvice || ''} ${phiClause}`;
   };
 
-  const startBrowserSpeech = (text) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setAudioStatus('idle');
-      setAudioSourceKind(null);
-      setFeedbackNotice({
-        type: 'warning',
-        text: isBn
-          ? 'এই ব্রাউজারে অডিও ভয়েস প্লেব্যাক সমর্থিত নয় এবং সার্ভার অডিও পাওয়া যায়নি।'
-          : 'Audio narration is unavailable right now because server TTS failed and browser speech synthesis is unsupported.'
-      });
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = isBn ? 'bn-BD' : 'en-US';
-    utterance.rate = 0.92;
-    let settled = false;
-
-    const clearWatchdog = () => {
-      if (speechWatchdogRef.current) {
-        clearTimeout(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-    };
-
-    utterance.onstart = () => {
-      settled = true;
-      clearWatchdog();
-      setAudioSourceKind('browser');
-      setAudioStatus('playing');
-    };
-    utterance.onend = () => {
-      settled = true;
-      clearWatchdog();
-      setAudioStatus('idle');
-      setAudioSourceKind(null);
-    };
-    utterance.onerror = () => {
-      settled = true;
-      clearWatchdog();
-      setAudioStatus('idle');
-      setAudioSourceKind(null);
-      setFeedbackNotice({
-        type: 'warning',
-        text: isBn ? 'অডিও চালানো সম্ভব হয়নি।' : 'Audio playback could not start in this browser.'
-      });
-    };
-
-    // Guard against browsers where speak() silently fails without firing onstart/onerror
-    speechWatchdogRef.current = setTimeout(() => {
-      if (!settled && !window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-        setAudioStatus('idle');
-        setAudioSourceKind(null);
-        setFeedbackNotice({
-          type: 'warning',
-          text: isBn ? 'অডিও প্লেব্যাক শুরু করা যায়নি।' : 'Could not start audio playback.'
-        });
-      }
-    }, 2500);
-
-    window.speechSynthesis.speak(utterance);
-  };
-
   const handlePlayAudio = async () => {
-    if (audioStatus === 'playing' || audioStatus === 'paused') {
-      togglePauseAudio();
+    if (audioStatus === 'playing' || audioStatus === 'generating') {
+      stopAllAudio();
       return;
     }
 
@@ -440,53 +305,18 @@ export default function CropPassport({
     setAudioStatus('generating');
 
     try {
-      const ttsResult = await Promise.race([
-        requestAudioTTS(script, language),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('TTS request timeout')), 15000))
-      ]);
-      if (ttsResult?.audio_url) {
-        const audioUrl = ttsResult.audio_url.startsWith('http')
-          ? ttsResult.audio_url
-          : `${API_BASE_URL}${ttsResult.audio_url.startsWith('/') ? '' : '/'}${ttsResult.audio_url}`;
-
-        // Verify audio endpoint serves non-empty audio within 15s (backend writes 0 bytes if edge-tts fails)
-        const probeController = new AbortController();
-        const probeTimer = setTimeout(() => probeController.abort(), 15000);
-        let probe;
-        try {
-          probe = await fetch(audioUrl, { signal: probeController.signal });
-        } finally {
-          clearTimeout(probeTimer);
-        }
-        const contentLen = Number(probe.headers.get('content-length') || 0);
-        if (!probe.ok || (probe.headers.get('content-length') !== null && contentLen === 0)) {
-          throw new Error('Server returned empty audio');
-        }
-        const audioBlob = await probe.blob();
-        if (!audioBlob || audioBlob.size === 0) {
-          throw new Error('Empty TTS audio payload');
-        }
-
-        const objectAudioUrl = URL.createObjectURL(audioBlob);
-        audioObjectUrlRef.current = objectAudioUrl;
-        const audio = new Audio(objectAudioUrl);
-        audioRef.current = audio;
-        audio.onended = () => {
-          stopAllAudio();
-        };
-        audio.onerror = () => {
-          stopAllAudio();
-          startBrowserSpeech(script);
-        };
-        await audio.play();
-        setAudioSourceKind('server');
-        setAudioStatus('playing');
-        return;
-      }
-      throw new Error('Missing audio_url from server');
-    } catch (err) {
-      console.warn('Server TTS unavailable, falling back to browser speech:', err);
-      startBrowserSpeech(script);
+      const started = await speak(script, language, {
+        onEnd: () => setAudioStatus('idle')
+      });
+      setAudioStatus(started ? 'playing' : 'idle');
+    } catch {
+      setAudioStatus('idle');
+      setFeedbackNotice({
+        type: 'warning',
+        text: isBn
+          ? 'অডিও এখন পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।'
+          : 'Audio narration is unavailable right now. Please try again shortly.'
+      });
     }
   };
 
@@ -768,33 +598,18 @@ export default function CropPassport({
             type="button"
             className="btn btn-primary"
             onClick={handlePlayAudio}
-            disabled={audioStatus === 'generating'}
           >
             {audioStatus === 'generating' && <RefreshCw size={16} className="spin" aria-hidden="true" />}
-            {audioStatus === 'playing' && <Pause size={16} aria-hidden="true" />}
-            {(audioStatus === 'idle' || audioStatus === 'paused') && <Volume2 size={16} aria-hidden="true" />}
+            {audioStatus === 'playing' && <Square size={15} aria-hidden="true" />}
+            {audioStatus === 'idle' && <Volume2 size={16} aria-hidden="true" />}
             <span>
               {audioStatus === 'generating'
                 ? (isBn ? 'অডিও তৈরি হচ্ছে...' : 'Generating Audio...')
                 : audioStatus === 'playing'
-                  ? (isBn ? 'বিরতি দিন' : 'Pause Audio')
-                  : audioStatus === 'paused'
-                    ? (isBn ? 'পুনরায় শুনুন' : 'Resume Audio')
-                    : (isBn ? 'ভয়েস ব্রিফিং শুনুন' : 'Listen Voice Briefing')}
+                  ? (isBn ? 'থামান' : 'Stop Audio')
+                  : (isBn ? 'ভয়েস ব্রিফিং শুনুন' : 'Listen Voice Briefing')}
             </span>
           </button>
-
-          {(audioStatus === 'playing' || audioStatus === 'paused') && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={stopAllAudio}
-              aria-label={isBn ? 'অডিও বন্ধ করুন' : 'Stop audio'}
-            >
-              <Square size={14} aria-hidden="true" />
-              <span>{isBn ? 'থামান' : 'Stop'}</span>
-            </button>
-          )}
         </div>
 
         <div className="passport-doc-actions">

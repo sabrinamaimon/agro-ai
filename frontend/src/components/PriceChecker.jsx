@@ -193,7 +193,6 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
       setBenchmarksLoading(false);
     }
   };
-
   useEffect(() => {
     let active = true;
     fetchMarketBenchmarks(language)
@@ -438,6 +437,8 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
     activeBenchmark?.updatedDate ||
     activeBenchmark?.updated_date ||
     activeBenchmark?.lastUpdated ||
+    activeBenchmark?.retailDate ||
+    activeBenchmark?.manualDate ||
     null;
   const benchmarkUpdateFreq =
     activeBenchmark?.updateFrequency ||
@@ -596,9 +597,13 @@ export default function PriceChecker({ language, cropType, onPriceCheckComplete 
                     <div className="spotlight-stat-cell">
                       <span className="stat-label">{isBn ? 'খুচরা রেফারেন্স দর' : 'Consumer Retail Ref.'}</span>
                       <strong className="stat-value is-retail">
-                        {activeBenchmark.retailPrice
-                          ? `৳${fmtNum(activeBenchmark.retailPrice)} / ${activeUnitLabel}`
-                          : (isBn ? 'তথ্য নেই' : 'Unavailable')}
+                        {activeBenchmark.retailMin != null && activeBenchmark.retailMax != null
+                          ? activeBenchmark.retailMin === activeBenchmark.retailMax
+                            ? `৳${fmtNum(activeBenchmark.retailMin)} / ${activeUnitLabel}`
+                            : `৳${fmtNum(activeBenchmark.retailMin)}–${fmtNum(activeBenchmark.retailMax)} / ${activeUnitLabel}`
+                          : activeBenchmark.retailPrice
+                            ? `৳${fmtNum(activeBenchmark.retailPrice)} / ${activeUnitLabel}`
+                            : (isBn ? 'তথ্য নেই' : 'Unavailable')}
                       </strong>
                       <span className="stat-subsource">
                         {isBn ? 'উৎস: ' : 'Source: '}

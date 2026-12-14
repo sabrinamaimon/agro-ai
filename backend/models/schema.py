@@ -95,3 +95,34 @@ class CropPassport(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     diagnosis = relationship("DiagnosisRecord", back_populates="passport")
+
+
+class MedicinePriceReport(Base):
+    """A price a farmer or dealer reports paying for a medicine (used as a median, last 30 days)."""
+    __tablename__ = "medicine_price_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brand = Column(String(120), index=True, nullable=False)
+    pack = Column(String(60), nullable=True)
+    pack_amount = Column(Float, nullable=True)  # grams or millilitres
+    price = Column(Float, nullable=False)
+    district = Column(String(100), nullable=True)
+    reporter = Column(String(20), default="farmer")  # farmer | dealer
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
+
+
+class PushSubscription(Base):
+    """A phone that asked for disease alerts: where its field is and what it was last told."""
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    endpoint = Column(Text, unique=True, nullable=False)
+    p256dh = Column(String(200), nullable=False)
+    auth = Column(String(100), nullable=False)
+    lat = Column(Float, nullable=False)
+    lon = Column(Float, nullable=False)
+    area = Column(String(200), nullable=True)
+    language = Column(String(5), default="bn")
+    last_alert_key = Column(String(100), nullable=True)   # e.g. "potato-late-blight:2026-12-13:high"
+    last_alert_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
