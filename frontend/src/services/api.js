@@ -64,6 +64,24 @@ export const diagnoseCropImage = async (imageFile, sampleId = null, cropType = n
 // Warm up the backend quietly when the user opens the scanner so diagnosis starts fast
 export const wakeBackend = () => api.get('/api/leaf-model', { timeout: 25000 }).catch(() => {});
 
+// Real connectivity check (does not trust stale navigator.onLine on mobile PWAs)
+export const checkConnectivity = async (timeoutMs = 4000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/health`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return res.status > 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export const fetchWeatherAdvisory = async (unionName = 'Rangpur Sadar', language = 'bn', lat = null, lon = null) => {
   let url = `/api/weather-advisory?union=${encodeURIComponent(unionName || 'Rangpur Sadar')}&language=${encodeURIComponent(language)}`;
   if (lat !== null && lat !== undefined && lon !== null && lon !== undefined) {

@@ -13,7 +13,11 @@ createRoot(document.getElementById('root')).render(
 /* global __ONKUR_BUILD__ */
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`/sw.js?v=${__ONKUR_BUILD__}`).catch((e) => console.warn('Service worker:', e))
+    navigator.serviceWorker.register(`/sw.js?v=${__ONKUR_BUILD__}`).then((reg) => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {})
+      })
+    }).catch((e) => console.warn('Service worker:', e))
     // Then save the offline scanner's models and result cards in the background (the page is settled by then)
     const prepare = () => import('./services/offlineScan.js')
       .then((m) => m.prepareOffline())

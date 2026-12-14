@@ -35,18 +35,18 @@ export default function MedicinePriceReport({ med, language, district }) {
   };
 
   return (
-    <div className="price-report text-xs mt-1.5">
+    <div className="price-report text-xs mt-1.5" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px' }}>
       <span className="text-gray-600">
         {med.price_is_live || med.approx_price_bdt
           ? <>{bn ? 'দামের উৎস: ' : 'Price source: '}{source}{checked ? ` · ${checked}` : ''}</>
           : (bn ? 'দাম এখনো জানা নেই' : 'Price not known yet')}
       </span>
       {state === 'done' ? (
-        <span className="ml-2 text-green-700 font-semibold">
+        <span className="text-green-700 font-semibold">
           {bn ? 'ধন্যবাদ! আপনার জানানো দাম অন্য কৃষকদের কাজে লাগবে।' : 'Thank you! Your price helps other farmers.'}
         </span>
       ) : !open ? (
-        <button type="button" className="price-report-link ml-2" onClick={() => setOpen(true)}>
+        <button type="button" className="price-report-link" onClick={() => setOpen(true)}>
           {bn ? 'আপনি কত দামে কিনলেন?' : 'What did you pay?'}
         </button>
       ) : (

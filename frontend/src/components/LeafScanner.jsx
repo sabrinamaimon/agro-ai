@@ -20,7 +20,7 @@ import {
   Loader2,
   AlertTriangle
 } from 'lucide-react';
-import { diagnoseCropImage, wakeBackend } from '../services/api';
+import { diagnoseCropImage, wakeBackend, checkConnectivity } from '../services/api';
 import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
@@ -150,23 +150,42 @@ export default function LeafScanner({
   useEffect(() => {
     let alive = true;
     const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
+    const syncConnectivity = () => {
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        setIsOnline(true);
+        wakeBackend();
+      } else {
+        // Mobile PWAs often leave navigator.onLine=false after reconnecting; verify with /api/health
+        checkConnectivity(4500).then((reachable) => {
+          if (alive) setIsOnline(reachable);
+          if (reachable) wakeBackend();
+        });
+      }
+    };
     const goOnline = () => {
       setIsOnline(true);
       wakeBackend();
     };
-    const goOffline = () => setIsOnline(false);
+    const goOffline = () => {
+      setIsOnline(false);
+    };
+    const onResume = () => {
+      if (document.visibilityState !== 'hidden') syncConnectivity();
+    };
     check();
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      wakeBackend();
-    }
+    syncConnectivity();
     window.addEventListener('onkur-offline-ready', check);
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
+    window.addEventListener('focus', syncConnectivity);
+    document.addEventListener('visibilitychange', onResume);
     return () => {
       alive = false;
       window.removeEventListener('onkur-offline-ready', check);
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
+      window.removeEventListener('focus', syncConnectivity);
+      document.removeEventListener('visibilitychange', onResume);
     };
   }, []);
 
@@ -369,9 +388,17 @@ export default function LeafScanner({
         return r;
       };
 
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      // Do not blindly trust stale navigator.onLine on mobile PWAs: if it says offline, probe /api/health first
+      let canReachNetwork = typeof navigator === 'undefined' || navigator.onLine;
+      if (!canReachNetwork) {
+        canReachNetwork = await checkConnectivity(3500);
+        if (canReachNetwork) setIsOnline(true);
+      }
+
+      if (!canReachNetwork) {
         result = await runOfflineFallback();
       } else {
+        setIsOnline(true);
         try {
           result = await diagnoseCropImage(
             fileToSend,
