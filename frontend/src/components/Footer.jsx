@@ -30,6 +30,16 @@ export default function Footer({ language = 'bn', activeTab = 'home', setActiveT
 
   const serviceLinks = [
     {
+      labelBn: 'হোম ও মাঠ পরিচিতি',
+      labelEn: 'Home & Estate Overview',
+      action: () => {
+        if (activeTab !== 'home' && setActiveTab) {
+          setActiveTab('home');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    {
       labelBn: 'ভয়েস ও এআই কৃষি পরামর্শ',
       labelEn: 'AI Agricultural Chat',
       action: () => setActiveTab && setActiveTab('aichat')
