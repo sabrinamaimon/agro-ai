@@ -61,6 +61,9 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     resetAutoSlideTimer();
   };
 
+  const [isSectionVisible, setIsSectionVisible] = useState(false);
+  const isSectionVisibleRef = useRef(false);
+
   const startAutoSlide = () => {
     if (autoSlideTimerRef.current) clearInterval(autoSlideTimerRef.current);
     autoSlideTimerRef.current = setInterval(() => {
@@ -77,14 +80,20 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
 
   const resetAutoSlideTimer = () => {
     stopAutoSlide();
-    startAutoSlide();
+    if (isSectionVisibleRef.current) startAutoSlide();
   };
 
-  // Auto-Slide Lifecycle
+  // Auto-Slide Lifecycle: only advance once the user actually scrolls to this section
+  // so it always starts cleanly on Menu 02 instead of ticking past it while on the Hero.
   useEffect(() => {
-    startAutoSlide();
+    isSectionVisibleRef.current = isSectionVisible;
+    if (isSectionVisible) {
+      startAutoSlide();
+    } else {
+      stopAutoSlide();
+    }
     return () => stopAutoSlide();
-  }, []);
+  }, [isSectionVisible]);
 
   // Touch Swipe Handlers
   const handleTouchStart = (e) => {
@@ -136,7 +145,21 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     const elements = sectionRef.current?.querySelectorAll('.reveal-focus');
     elements?.forEach((el) => observer.observe(el));
 
-    return () => observer.disconnect();
+    const sectionEl = sectionRef.current;
+    const visibilityObserver = sectionEl
+      ? new IntersectionObserver(
+          ([entry]) => setIsSectionVisible(Boolean(entry?.isIntersecting)),
+          { threshold: 0.25 }
+        )
+      : null;
+    if (sectionEl && visibilityObserver) {
+      visibilityObserver.observe(sectionEl);
+    }
+
+    return () => {
+      observer.disconnect();
+      visibilityObserver?.disconnect();
+    };
   }, []);
 
   return (
