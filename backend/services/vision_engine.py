@@ -313,6 +313,8 @@ def analyze_crop_image(
         raise ValueError("Could not decode image from provided bytes.")
 
     h, w, _ = img.shape
+    if h < 32 or w < 32:
+        raise ValueError(f"Image resolution is too small ({w}x{h}). Minimum supported size is 32x32 pixels.")
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
     part_key, organ_name_bn = resolve_plant_part_label(plant_part)
@@ -329,8 +331,12 @@ def analyze_crop_image(
     # 4% safe inner bounding box for foreground initialization
     rect = (int(sw * 0.04), int(sh * 0.04), int(sw * 0.92), int(sh * 0.92))
     cv2.setRNGSeed(42)  # GrabCut's k-means is random: fix it so the same photo gives the same result
-    cv2.grabCut(small_img, mask, rect, bgdModel, fgdModel, 2, cv2.GC_INIT_WITH_RECT)
-    small_organ_mask = np.where((mask == 1) | (mask == 3), 255, 0).astype('uint8')
+    try:
+        cv2.grabCut(small_img, mask, rect, bgdModel, fgdModel, 2, cv2.GC_INIT_WITH_RECT)
+        small_organ_mask = np.where((mask == 1) | (mask == 3), 255, 0).astype('uint8')
+    except cv2.error as exc:
+        logger.warning("GrabCut skipped (%s); falling back to central organ mask.", exc)
+        small_organ_mask = np.zeros(small_img.shape[:2], np.uint8)
 
     # Fill internal holes to retain solid leaf lamina (lesions GrabCut left out), but keep
     # holes that look like the backdrop (gaps between leaflets / blades) as background

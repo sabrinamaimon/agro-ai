@@ -126,7 +126,7 @@ export default function Hero({ language, setActiveTab }) {
       {/* Fullscreen Sliding Track */}
       <div 
         className="hero-slide-track"
-        style={{ transform: `translateX(-${currentSlide * 100}vw)` }}
+        style={{ transform: `translateX(-${currentSlide * 20}%)` }}
       >
         {cropsData.map((crop, idx) => (
           <div 
