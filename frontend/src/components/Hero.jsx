@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Camera, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
 import onkurCalligraphy from '../assets/onkur-calligraphy-gold.png';
 
@@ -95,20 +95,20 @@ export default function Hero({ language, setActiveTab }) {
 
   const totalSlides = cropsData.length;
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  };
+  }, [totalSlides]);
 
-  const prevSlide = () => {
+  const prevSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-  };
+  }, [totalSlides]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       nextSlide();
-    }, 6500);
+    }, 4000);
     return () => clearInterval(timer);
-  }, [totalSlides]);
+  }, [nextSlide]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -117,7 +117,7 @@ export default function Hero({ language, setActiveTab }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [nextSlide, prevSlide]);
 
   const activeCrop = cropsData[currentSlide];
 
