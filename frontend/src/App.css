@@ -8483,7 +8483,7 @@ body:has(.app-container-home) {
 .app-main-footer {
   background: linear-gradient(180deg, #0d241a 0%, #081610 100%);
   border-top: 2px solid rgba(212, 185, 140, 0.42);
-  padding: 1.35rem 1.5rem 0.95rem;
+  padding: clamp(2.5rem, 4vw, 3.25rem) clamp(1.25rem, 4vw, 2.5rem) clamp(1.5rem, 3vw, 2rem);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -8492,13 +8492,13 @@ body:has(.app-container-home) {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 2rem;
 }
 
 .footer-columns-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 2.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 2.5rem 3.5rem;
   align-items: start;
 }
 
@@ -8512,7 +8512,7 @@ body:has(.app-container-home) {
 .footer-col-identity {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.85rem;
 }
 
 .footer-brand-header {
@@ -8547,10 +8547,10 @@ body:has(.app-container-home) {
 }
 
 .footer-about-text {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   color: #CBD5E1;
-  line-height: 1.5;
-  max-width: 460px;
+  line-height: 1.65;
+  max-width: 480px;
 }
 
 .footer-contact-details {
@@ -8592,18 +8592,19 @@ body:has(.app-container-home) {
 .footer-col-links {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.9rem;
 }
 
 .footer-section-title {
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: #FFFFFF;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  min-height: 42px;
   border-bottom: 1px solid rgba(197, 168, 128, 0.24);
-  padding-bottom: 0.42rem;
+  padding-bottom: 0.5rem;
 }
 
 .footer-section-icon {
@@ -8622,37 +8623,39 @@ body:has(.app-container-home) {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.1rem 1.25rem;
+  gap: 0.35rem 1.5rem;
 }
 
 @media (max-width: 640px) {
   .footer-links-list {
     grid-template-columns: 1fr;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 }
 
 .footer-nav-link {
-  background: none;
-  border: none;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(197, 168, 128, 0.12);
   color: #E2E8F0;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   width: 100%;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
+  min-height: 38px;
+  padding: 0.42rem 0.7rem;
+  border-radius: 9px;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .footer-nav-link:hover,
 .footer-nav-link:focus-visible {
   color: #FFFFFF;
-  background: rgba(197, 168, 128, 0.12);
+  background: rgba(197, 168, 128, 0.14);
+  border-color: rgba(197, 168, 128, 0.38);
 }
 
 .link-arrow {
@@ -8670,11 +8673,11 @@ body:has(.app-container-home) {
 .footer-bottom-section {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 1.15rem;
 }
 
 .footer-helpline-card {
-  padding: 0.55rem 0.95rem;
+  padding: 0.95rem 1.25rem;
   border-radius: 12px;
   background: rgba(9, 17, 11, 0.88);
   border: 1px solid rgba(197, 168, 128, 0.3);
@@ -8682,7 +8685,7 @@ body:has(.app-container-home) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.85rem 1.25rem;
 }
 
 .helpline-card-left {
@@ -8750,7 +8753,7 @@ body:has(.app-container-home) {
 
 .footer-bottom-bar {
   border-top: 1px solid rgba(197, 168, 128, 0.22);
-  padding-top: 0.65rem;
+  padding-top: 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
