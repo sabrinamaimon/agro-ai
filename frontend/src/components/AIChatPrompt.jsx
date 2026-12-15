@@ -50,13 +50,27 @@ function formatRecordingTimer(seconds, language) {
 
 function renderInlineFormatting(text) {
   if (!text) return null;
-  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+  const src = String(text);
+  const re = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\s][^*]*\*)/g;
+  const parts = [];
+  let last = 0;
+  let m;
+  let idx = 0;
+  while ((m = re.exec(src)) !== null) {
+    if (m.index > last) parts.push(src.slice(last, m.index));
+    const tok = m[0];
+    const key = `fmt-${idx++}`;
+    if ((tok.startsWith('**') && tok.endsWith('**')) || (tok.startsWith('__') && tok.endsWith('__'))) {
+      parts.push(<strong key={key}>{tok.slice(2, -2)}</strong>);
+    } else if (tok.startsWith('`') && tok.endsWith('`')) {
+      parts.push(<code key={key} className="chat-code">{tok.slice(1, -1)}</code>);
+    } else {
+      parts.push(<em key={key}>{tok.slice(1, -1)}</em>);
     }
-    return part;
-  });
+    last = m.index + tok.length;
+  }
+  if (last < src.length) parts.push(src.slice(last));
+  return parts.length ? parts : src;
 }
 
 function pickNoticeText(notice, isBn) {

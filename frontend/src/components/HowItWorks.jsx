@@ -129,8 +129,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
         }
       });
     }, { 
-      threshold: 0.12,
-      rootMargin: '0px 0px -40px 0px' 
+      threshold: 0.05,
+      rootMargin: '0px 0px -20px 0px' 
     });
 
     const elements = sectionRef.current?.querySelectorAll('.reveal-focus');
@@ -196,9 +196,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০১</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০২' : 'Menu 02'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'ভয়েস ও এআই প্রম্পট' : 'Voice & AI Prompt'}
+                    {language === 'bn' ? 'ভয়েস ও এআই চ্যাট' : 'Voice & AI Chat'}
                   </span>
                 </div>
 
@@ -240,8 +242,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? 'মেন্যু থেকে "এআই প্রম্পট" চাপুন। মাইকে কথা বলুন বা লিখুন।'
-                      : 'Click "AI Prompt" in menu. Speak into mic or type your question.'}
+                      ? 'মেন্যু থেকে "ভয়েস ও এআই চ্যাট" (০২) চাপুন। মাইকে কথা বলুন বা লিখুন।'
+                      : 'Open "Voice & AI Chat" (02) in Menu. Speak into mic or type your question.'}
                   </p>
                 </div>
                 <button 
@@ -262,9 +264,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০২</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০৩' : 'Menu 03'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'পাতার রোগ স্ক্যানার' : 'Leaf Pathology Scanner'}
+                    {language === 'bn' ? 'এআই রোগ নির্ণয়' : 'Disease Scan'}
                   </span>
                 </div>
 
@@ -309,8 +313,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? '"পাতার রোগ স্ক্যানার" ট্যাবে যান। ক্যামেরা দিয়ে সরাসরি ছবি তুলুন।'
-                      : 'Go to "Leaf Scanner". Tap camera button or upload a photo.'}
+                      ? 'মেন্যু থেকে "এআই রোগ নির্ণয়" (০৩) ট্যাবে যান। ক্যামেরা দিয়ে সরাসরি ছবি তুলুন।'
+                      : 'Open "Disease Scan" (03) in Menu. Tap camera or upload a leaf photo.'}
                   </p>
                 </div>
                 <button 
@@ -331,9 +335,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০৩</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০৪' : 'Menu 04'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'আবহাওয়া ও স্প্রে সতর্কতা' : 'Weather & Spray Safety'}
+                    {language === 'bn' ? 'আবহাওয়া ও স্প্রে' : 'Weather & Spray'}
                   </span>
                 </div>
 
@@ -379,8 +385,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? '"আবহাওয়া ও স্প্রে" ট্যাবে ক্লিক করুন। বর্তমান স্প্রে সতর্কতা নির্দেশক দেখুন।'
-                      : 'Click "Weather & Spray" tab to review spray suitability guidance.'}
+                      ? 'মেন্যু থেকে "আবহাওয়া ও স্প্রে" (০৪) ট্যাবে ক্লিক করে স্প্রে সতর্কতা দেখুন।'
+                      : 'Open "Weather & Spray" (04) in Menu to review spray suitability guidance.'}
                   </p>
                 </div>
                 <button 
@@ -401,9 +407,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০৪</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০৫' : 'Menu 05'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'পাইকারি বাজার দর' : 'Mandi Market Prices'}
+                    {language === 'bn' ? '৳ শস্যের বাজার দর' : '৳ Market Prices'}
                   </span>
                 </div>
 
@@ -428,7 +436,9 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                       <span className="font-serif-bn text-muted-sub block text-xs">
                         {language === 'bn' ? 'ব্রি-২৮ ধান (প্রতি মণ):' : 'BR-28 Paddy (per maund):'}
                       </span>
-                      <strong className="font-mono text-gold text-base">৳ ১,৩২০ - ১,৩৭০</strong>
+                      <strong className="font-mono text-gold text-base">
+                        {language === 'bn' ? '৳ ১,৩২০ - ১,৩৭০' : '৳ 1,320 - 1,370'}
+                      </strong>
                     </div>
                     <span className="mock-demand-tag font-serif-bn">
                       {language === 'bn' ? 'চাহিদা বেশি ↑' : 'High Demand ↑'}
@@ -449,8 +459,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? '"বাজার দর" ট্যাবে ক্লিক করে আপনার জেলা ও ফসল নির্বাচন করুন।'
-                      : 'Click "Market Prices" tab. Select your district and crop.'}
+                      ? 'মেন্যু থেকে "শস্যের বাজার দর" (০৫) ট্যাবে গিয়ে আপনার জেলা ও ফসল দেখুন।'
+                      : 'Open "Market Prices" (05) in Menu. Select your district and crop.'}
                   </p>
                 </div>
                 <button 
@@ -471,9 +481,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০৫</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০৬' : 'Menu 06'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'সার ক্যালকুলেটর' : 'Fertilizer Calculator'}
+                    {language === 'bn' ? 'সার ক্যালকুলেটর' : 'Fertilizer Calc'}
                   </span>
                 </div>
 
@@ -495,15 +507,15 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   <div className="mock-fert-grid font-mono">
                     <div className="mock-fert-col">
                       <span className="font-serif-bn">{language === 'bn' ? 'ইউরিয়া' : 'Urea'}</span>
-                      <strong>৩৫ কেজি</strong>
+                      <strong>{language === 'bn' ? '৩৫ কেজি' : '35 kg'}</strong>
                     </div>
                     <div className="mock-fert-col">
                       <span className="font-serif-bn">{language === 'bn' ? 'টিএসপি' : 'TSP'}</span>
-                      <strong>১৮ কেজি</strong>
+                      <strong>{language === 'bn' ? '১৮ কেজি' : '18 kg'}</strong>
                     </div>
                     <div className="mock-fert-col">
                       <span className="font-serif-bn">{language === 'bn' ? 'এমওপি' : 'MoP'}</span>
-                      <strong>২০ কেজি</strong>
+                      <strong>{language === 'bn' ? '২০ কেজি' : '20 kg'}</strong>
                     </div>
                   </div>
                   <div className="mock-fert-note font-serif-bn text-emerald-status">
@@ -519,8 +531,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? '"সার ক্যালকুলেটর"-এ গিয়ে জমির শতাংশ লিখে হিসাব বোতাম চাপুন।'
-                      : 'Open "Fertilizer Calculator", enter decimals, and tap calculate.'}
+                      ? '"সার ক্যালকুলেটর" (০৬)-এ গিয়ে জমির শতাংশ লিখে হিসাব বোতাম চাপুন।'
+                      : 'Open "Fertilizer Calc" (06), enter decimals, and tap calculate.'}
                   </p>
                 </div>
                 <button 
@@ -541,9 +553,11 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
             >
               <div className="card-top-content">
                 <div className="card-header-tag">
-                  <span className="card-step-badge font-mono">মেন্যু ০৬</span>
+                  <span className="card-step-badge font-mono">
+                    {language === 'bn' ? 'মেন্যু ০৭' : 'Menu 07'}
+                  </span>
                   <span className="card-menu-label font-serif-bn">
-                    {language === 'bn' ? 'ডিজিটাল ক্রপ পাসপোর্ট' : 'Digital Crop Passport'}
+                    {language === 'bn' ? 'ডিজিটাল ক্রপ পাসপোর্ট' : 'Crop Passport'}
                   </span>
                 </div>
 
@@ -587,8 +601,8 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
                   </strong>
                   <p className="font-serif-bn">
                     {language === 'bn' 
-                      ? 'ন্যাভবারে "ডিজিটাল ক্রপ পাসপোর্ট" চাপুন। এক ক্লিকেই সারাংশ PDF ডাউনলোড করুন।'
-                      : 'Click "Crop Passport". Download a portable summary PDF in 1 click.'}
+                      ? 'মেন্যু থেকে "ডিজিটাল ক্রপ পাসপোর্ট" (০৭) চাপুন। এক ক্লিকেই সারাংশ PDF ডাউনলোড করুন।'
+                      : 'Open "Crop Passport" (07) in Menu. Download a summary PDF in 1 click.'}
                   </p>
                 </div>
                 <button 

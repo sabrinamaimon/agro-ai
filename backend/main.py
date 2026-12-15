@@ -1,6 +1,8 @@
+import logging
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from backend.config import STATIC_DIR
 from backend.database import engine, Base
@@ -24,6 +26,8 @@ app = FastAPI(
     version="1.0.0"
 )
 
+logger = logging.getLogger(__name__)
+
 # Enable CORS for frontend Vite development server (localhost:5173)
 app.add_middleware(
     CORSMiddleware,
@@ -32,6 +36,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Return a structured JSON 500 inside CORSMiddleware so CORS headers are preserved."""
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred. Please try again."},
+    )
 
 # Mount static folder for images and audio files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

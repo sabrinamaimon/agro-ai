@@ -99,6 +99,48 @@ function inferReportLanguage(dx) {
   return null;
 }
 
+const MIN_IMAGE_DIM = 64;
+
+/**
+ * Checks whether an uploaded image has sufficient resolution and visual texture
+ * (rejects 1x1 placeholders and flat solid-color squares before server inference).
+ */
+async function inspectImageQuality(file) {
+  if (typeof createImageBitmap !== 'function') return { ok: true };
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    return { ok: false, reason: 'corrupt' };
+  }
+  try {
+    if (bmp.width < MIN_IMAGE_DIM || bmp.height < MIN_IMAGE_DIM) {
+      return { ok: false, reason: 'too_small', width: bmp.width, height: bmp.height };
+    }
+    const sampleSize = 32;
+    const canvas = typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(sampleSize, sampleSize)
+      : Object.assign(document.createElement('canvas'), { width: sampleSize, height: sampleSize });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return { ok: true };
+    ctx.drawImage(bmp, 0, 0, sampleSize, sampleSize);
+    const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+    let minV = 255;
+    let maxV = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      if (lum < minV) minV = lum;
+      if (lum > maxV) maxV = lum;
+    }
+    if (maxV - minV < 6) {
+      return { ok: false, reason: 'uniform' };
+    }
+    return { ok: true };
+  } finally {
+    bmp.close?.();
+  }
+}
+
 async function resolveUploadFile(fileObj, fallbackDataUrl) {
   if (fileObj) return fileObj;
   if (!fallbackDataUrl) return null;
@@ -233,7 +275,7 @@ export default function LeafScanner({
     [language]
   );
 
-  const validateAndApplyFile = useCallback((file) => {
+  const validateAndApplyFile = useCallback(async (file) => {
     if (!file) return;
 
     const hasValidMime = file.type && ALLOWED_MIME_TYPES.has(file.type.toLowerCase());
@@ -269,6 +311,36 @@ export default function LeafScanner({
         messageBn: 'দয়া করে ১০ মেগাবাইটের কম আকারের একটি ছবি আপলোড করুন।',
         messageEn: 'Please upload an image smaller than 10 MB.'
       });
+      return;
+    }
+
+    const quality = await inspectImageQuality(file);
+    if (!quality.ok) {
+      if (quality.reason === 'too_small') {
+        setErrorState({
+          type: 'invalid_file',
+          titleBn: 'ছবির রেজোলিউশন খুব ছোট',
+          titleEn: 'Image Resolution Too Small',
+          messageBn: `ছবিটি খুব ছোট (${quality.width}×${quality.height})। অনুগ্রহ করে অন্তত ${MIN_IMAGE_DIM}×${MIN_IMAGE_DIM} পিক্সেলের স্পষ্ট ফসলের ছবি আপলোড করুন।`,
+          messageEn: `Image is too small (${quality.width}×${quality.height}). Please upload a clear crop photo at least ${MIN_IMAGE_DIM}×${MIN_IMAGE_DIM} pixels.`
+        });
+      } else if (quality.reason === 'uniform') {
+        setErrorState({
+          type: 'invalid_file',
+          titleBn: 'পাতা বা ফসলের দৃশ্য পাওয়া যায়নি',
+          titleEn: 'No Plant Specimen Detected',
+          messageBn: 'ছবিটি একরঙা হওয়ায় ফসলের কোনো পাতা বা অংশ শনাক্ত করা যায়নি। অনুগ্রহ করে আক্রান্ত পাতা, ফল বা কাণ্ডের কাছ থেকে তোলা ছবি দিন।',
+          messageEn: 'This appears to be a uniform solid-color image with no plant texture. Please upload a clear photo of a crop leaf, fruit, or stem.'
+        });
+      } else {
+        setErrorState({
+          type: 'invalid_file',
+          titleBn: 'ছবিটি পড়া যাচ্ছে না',
+          titleEn: 'Unreadable Image File',
+          messageBn: 'নির্বাচিত ফাইলটি ডিকোড করা যায়নি। অনুগ্রহ করে অন্য একটি JPG বা PNG ছবি দিন।',
+          messageEn: 'The selected image could not be decoded. Please choose another valid JPG or PNG photo.'
+        });
+      }
       return;
     }
 
@@ -408,8 +480,8 @@ export default function LeafScanner({
             effectivePart
           );
         } catch (err) {
-          if (err?.response) throw err;
-          // Server waking up or unreachable while online: use on-device model only if ready & supported;
+          if (err?.response && err.response.status < 500) throw err;
+          // Server waking up, 5xx, or unreachable while online: use on-device model if ready & supported;
           // otherwise throw the original server/timeout error instead of falsely saying "No internet".
           const offlineBackup = effectiveCrop && effectiveCrop !== 'Auto-Detect'
             ? await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch(() => null)
@@ -461,13 +533,18 @@ export default function LeafScanner({
           messageBn: 'ফ্রি সার্ভারটি চালু হতে বা ছবি বিশ্লেষণে একটু বেশি সময় লাগছে (আপনার ইন্টারনেট সচল রয়েছে)। অনুগ্রহ করে "পুনরায় চেষ্টা করুন" চাপুন—দ্বিতীয়বার সাধারণত কয়েক সেকেন্ডেই ফলাফল চলে আসে।',
           messageEn: 'The server took longer than usual to wake up or analyze the image (your internet is online). Tap Retry—the second attempt usually finishes in a few seconds.'
         });
-      } else if (isNetwork) {
+      } else if (isNetwork || err?.response?.status >= 500) {
+        const needsCropSelection = !selectedCropFormatted && !existingCropParam && offlineOk;
         setErrorState({
           type: 'network',
           titleBn: 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি (সার্ভার চালু হচ্ছে)',
           titleEn: 'Diagnostic Server Temporarily Unavailable',
-          messageBn: 'আপনার ইন্টারনেট চালু থাকলেও এই মুহূর্তে সার্ভারটি স্লিপ থেকে জেগে উঠছে বা আপডেট হচ্ছে। অনুগ্রহ করে কয়েক সেকেন্ড পর "পুনরায় চেষ্টা করুন" চাপুন।',
-          messageEn: 'Your internet connection is active, but the diagnostic server is waking up or updating. Please wait a few seconds and tap Retry.'
+          messageBn: needsCropSelection
+            ? 'এই মুহূর্তে সার্ভারটি চালু হচ্ছে। ২য় ধাপে আপনার ফসলটি (যেমন: ধান, আলু, মরিচ, আম) বেছে নিলে ইন্টারনেট ছাড়াই ফোনে সাথে সাথে পরীক্ষা করা যাবে, অথবা কয়েক সেকেন্ড পর "পুনরায় চেষ্টা করুন" চাপুন।'
+            : 'আপনার ইন্টারনেট চালু থাকলেও এই মুহূর্তে সার্ভারটি স্লিপ থেকে জেগে উঠছে বা আপডেট হচ্ছে। অনুগ্রহ করে কয়েক সেকেন্ড পর "পুনরায় চেষ্টা করুন" চাপুন।',
+          messageEn: needsCropSelection
+            ? 'The diagnostic server is waking up. Select your specific crop in Step 2 to run instant on-device diagnosis right away, or wait a few seconds and tap Retry.'
+            : 'Your internet connection is active, but the diagnostic server is waking up or updating. Please wait a few seconds and tap Retry.'
         });
       } else {
         setErrorState({

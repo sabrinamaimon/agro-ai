@@ -3,7 +3,7 @@ import shutil
 import uuid
 from typing import Optional
 from pathlib import Path
-from fastapi import APIRouter, Depends, UploadFile, File, Form
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.schema import DiagnosisRecord, AdvisoryPlan
@@ -37,6 +37,8 @@ async def diagnose_leaf_image_endpoint(
             ext = ".jpg"
         filename = f"{uuid.uuid4().hex}{ext}"
         image_bytes = await image.read()
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
         saved_file = UPLOADS_DIR / filename
         with open(saved_file, "wb") as f:
             f.write(image_bytes)
@@ -65,8 +67,14 @@ async def diagnose_leaf_image_endpoint(
         if not cropType:
             cropType = "Potato (আলু)"
 
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="No image provided for diagnosis.")
+
     # 2. Run Physical Computer Vision Pipeline (OpenCV)
-    cv_result = analyze_crop_image(image_bytes, filename=filename, plant_part=plantPart or "auto")
+    try:
+        cv_result = analyze_crop_image(image_bytes, filename=filename, plant_part=plantPart or "auto")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # 3. Fetch Live Hyperlocal Weather (Open-Meteo)
     target_union = union or "Rangpur Sadar"
