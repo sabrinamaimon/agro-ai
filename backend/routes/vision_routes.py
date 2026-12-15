@@ -15,6 +15,25 @@ from backend.config import UPLOADS_DIR, DATA_DIR
 
 router = APIRouter(prefix="/api", tags=["Task 2: Visual CV Disease Detection"])
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB upload cap
+
+
+def _prune_old_uploads(keep: int = 60, exclude: Optional[Path] = None) -> None:
+    """Keep the newest uploaded images so disk usage stays bounded on ephemeral/free hosts."""
+    try:
+        files = [
+            p for p in UPLOADS_DIR.iterdir()
+            if p.is_file() and p.name != ".gitkeep" and p != exclude
+        ]
+        if len(files) <= keep:
+            return
+        files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in files[keep:]:
+            old.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
 @router.post("/diagnose-vision")
 async def diagnose_leaf_image_endpoint(
     image: Optional[UploadFile] = File(None),
@@ -23,6 +42,8 @@ async def diagnose_leaf_image_endpoint(
     plantPart: Optional[str] = Form("auto"),
     union: Optional[str] = Form("Rangpur Sadar"),
     language: Optional[str] = Form("bn"),
+    offeredPrice: Optional[float] = Form(None),
+    plantingDate: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     filename = "uploaded_crop_leaf.jpg"
@@ -36,12 +57,15 @@ async def diagnose_leaf_image_endpoint(
         if ext not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
             ext = ".jpg"
         filename = f"{uuid.uuid4().hex}{ext}"
-        image_bytes = await image.read()
+        image_bytes = await image.read(MAX_UPLOAD_BYTES + 1)
         if not image_bytes:
             raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+        if len(image_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded image exceeds the 10 MB limit.")
         saved_file = UPLOADS_DIR / filename
         with open(saved_file, "wb") as f:
             f.write(image_bytes)
+        _prune_old_uploads(keep=60, exclude=saved_file)
     elif sampleId and "rice" in str(sampleId).lower():
         filename = "rice_blast.jpg"
         sample_path = DATA_DIR / "samples" / filename
@@ -51,11 +75,15 @@ async def diagnose_leaf_image_endpoint(
         if not cropType:
             cropType = "Rice / Paddy (ধান)"
     elif sampleId and "mango" in str(sampleId).lower():
-        filename = "potato_late_blight.jpg"
-        sample_path = DATA_DIR / "samples" / filename
-        if sample_path.exists():
-            with open(sample_path, "rb") as f:
-                image_bytes = f.read()
+        sample_path = DATA_DIR / "samples" / "mango_sample.jpg"
+        if not sample_path.exists():
+            raise HTTPException(
+                status_code=400,
+                detail="No built-in mango sample image is bundled; please upload a mango crop photo.",
+            )
+        filename = "mango_sample.jpg"
+        with open(sample_path, "rb") as f:
+            image_bytes = f.read()
         if not cropType:
             cropType = "Mango (আম)"
     else:
@@ -70,15 +98,17 @@ async def diagnose_leaf_image_endpoint(
     if not image_bytes:
         raise HTTPException(status_code=400, detail="No image provided for diagnosis.")
 
-    # 2. Run Physical Computer Vision Pipeline (OpenCV)
+    # 2. Run Physical Computer Vision Pipeline (OpenCV) without blocking event loop
     try:
-        cv_result = analyze_crop_image(image_bytes, filename=filename, plant_part=plantPart or "auto")
+        cv_result = await asyncio.to_thread(
+            analyze_crop_image, image_bytes, filename=filename, plant_part=plantPart or "auto"
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    # 3. Fetch Live Hyperlocal Weather (Open-Meteo)
+    # 3. Fetch Live Hyperlocal Weather (Open-Meteo) without blocking event loop
     target_union = union or "Rangpur Sadar"
-    weather = fetch_weather(target_union, language=language or "bn")
+    weather = await asyncio.to_thread(fetch_weather, target_union, language or "bn")
 
     # 4. Crop-Enforced Precision AI Pathology & Agronomic Reasoning (Groq 120B)
     diagnosis = await diagnose_pathology_with_ai(
@@ -91,8 +121,14 @@ async def diagnose_leaf_image_endpoint(
         image_bytes=image_bytes,
     )
 
-    # 5. Market Price Anomaly Check & Optional GBIF Biodiversity Occurrence Record
-    market = analyze_price_anomaly(diagnosis.get("cropType", "Potato"), 20.0, language=language or "bn")
+    # 5. Market Price Anomaly Check (when offeredPrice provided) & Optional GBIF Record
+    market = (
+        await asyncio.to_thread(
+            analyze_price_anomaly, diagnosis.get("cropType", "Potato"), float(offeredPrice), language or "bn"
+        )
+        if offeredPrice is not None
+        else None
+    )
     gbif_occurrence = None
     if not diagnosis.get("isHealthy") and diagnosis.get("pathogen"):
         try:
@@ -144,7 +180,7 @@ async def diagnose_leaf_image_endpoint(
         "isHealthy": bool(diagnosis.get("isHealthy", False)),
         "damagePercentage": cv_result.get("damagePercentage"),
         "union": target_union,
-        "plantingDate": "15 days ago",
+        "plantingDate": plantingDate or "",
         "description": diagnosis.get("description"),
         "root_cause": diagnosis.get("root_cause"),
         "image": f"/static/uploads/{filename}",

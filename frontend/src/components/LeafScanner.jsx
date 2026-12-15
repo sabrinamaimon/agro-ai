@@ -21,7 +21,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { diagnoseCropImage, wakeBackend, checkConnectivity } from '../services/api';
-import { diagnoseOffline, offlineReady, prepareOffline } from '../services/offlineScan';
 import CropCategoryDropdown from './CropCategoryDropdown';
 import CropSearchDropdown from './CropSearchDropdown';
 import PlantPartDropdown from './PlantPartDropdown';
@@ -191,7 +190,11 @@ export default function LeafScanner({
 
   useEffect(() => {
     let alive = true;
-    const check = () => offlineReady().then((ok) => alive && setOfflineOk(ok)).catch(() => {});
+    const check = () =>
+      import('../services/offlineScan')
+        .then(({ offlineReady }) => offlineReady())
+        .then((ok) => alive && setOfflineOk(ok))
+        .catch(() => {});
     const syncConnectivity = () => {
       if (typeof navigator === 'undefined' || navigator.onLine) {
         setIsOnline(true);
@@ -447,7 +450,9 @@ export default function LeafScanner({
       // reached: our models run on the phone instead, for the crops and parts they cover.
       let result = null;
       const runOfflineFallback = async () => {
-        const r = await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch((e) => {
+        const r = await import('../services/offlineScan')
+          .then(({ diagnoseOffline }) => diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang))
+          .catch((e) => {
           console.warn('Offline diagnosis failed:', e);
           return null;
         });
@@ -484,7 +489,9 @@ export default function LeafScanner({
           // Server waking up, 5xx, or unreachable while online: use on-device model if ready & supported;
           // otherwise throw the original server/timeout error instead of falsely saying "No internet".
           const offlineBackup = effectiveCrop && effectiveCrop !== 'Auto-Detect'
-            ? await diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang).catch(() => null)
+            ? await import('../services/offlineScan')
+                .then(({ diagnoseOffline }) => diagnoseOffline(fileToSend, effectiveCrop, effectivePart, targetLang))
+                .catch(() => null)
             : null;
           if (!offlineBackup) throw err;
           result = offlineBackup;
@@ -1040,6 +1047,7 @@ export default function LeafScanner({
                 setDownloadingOffline(true);
                 setErrorState(null);
                 try {
+                  const { prepareOffline } = await import('../services/offlineScan');
                   const ok = await prepareOffline({ force: true });
                   if (ok) {
                     setOfflineOk(true);

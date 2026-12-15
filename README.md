@@ -523,8 +523,8 @@ venv/bin/python tests/tcb_ocr/build_templates.py --check
 ### 1. Why Onkur Has SaaS-Grade Unit Economics (Hybrid Edge-AI vs. Cloud-Only AI)
 
 > [!IMPORTANT]
-> **Why Onkur Wins on Unit Economics:** Because both `EfficientNet-B0` ONNX models run directly inside the farmer's browser via WebAssembly (`$0` server GPU inference cost), serving costs stay at **~৳3.0–৳3.5 (~$0.03) / farmer / month**—enabling **~66–90% projected institutional gross margins** while keeping access **৳0 / free forever** for farmers.
-A typical agri-chatbot that sends every photo and voice query to heavyweight commercial vision APIs (e.g., frontier cloud VLMs) burns **~৳12–৳25+ ($0.10–$0.20) per active farmer/month** and stops working offline. Onkur reverses that cost curve by running both **`EfficientNet-B0` ONNX models on the farmer's browser via WebAssembly (`৳0` GPU cost)** and calling cloud AI only when needed:
+> **Why Onkur Wins on Unit Economics:** Because both `EfficientNet-B0` ONNX models require **zero GPU servers**—running **on-device in the browser via WebAssembly** offline and on **lightweight CPU-only ONNX + OpenCV** online (calling cloud AI only for uncertain tie-breaks/RAG)—serving costs stay at **~৳3.0–৳3.5 (~$0.03) / farmer / month**, enabling **~66–90% projected institutional gross margins** while keeping access **৳0 / free forever** for farmers.
+A typical agri-chatbot that sends every photo and voice query to heavyweight commercial vision APIs (e.g., frontier cloud VLMs) burns **~৳12–৳25+ ($0.10–$0.20) per active farmer/month** and stops working offline. Onkur reverses that cost curve by running **`EfficientNet-B0` ONNX inference on CPU/WASM (`৳0` GPU cost)**—on the farmer's browser offline and lightweight CPU workers online—and calling cloud VLM (`qwen3.8-27b`) only when confidence is below threshold:
 
 | Architecture / Serving Tier *(4 scans + 4 chats/mo)* | Monthly Cost / Farmer | 10,000 Farmers / Mo | Gross Margin @ ৳35 ($0.29) B2G Seat |
 |---|---|---|---|
@@ -550,7 +550,7 @@ Because institutional buyers (agricultural agencies, NGOs, MFIs, insurers) pay p
 | Revenue Stream | Buyer | Projected Pricing | Value Delivered |
 |---|---|---|---|
 | 🌱 **Regional Extension & Outbreak License** | NGOs, DAE Projects, Agri-Enterprises | ![৳35/mo](https://img.shields.io/badge/%E0%A7%B335_%2F_Farmer_%2F_Mo-059669?style=flat-square) *($0.29 USD)* | Union-level multi-crop alerts, SAAO triage analytics, Bengali crop advisory |
-| 📄 **Crop Passport Verification API** | MFIs, Agri-Banks, Crop Insurers | ![৳15/passport](https://img.shields.io/badge/%E0%A7%B315_%2F_Passport-2563EB?style=flat-square) | Tamper-evident QR inspection record, spray/PHI compliance, loss-risk data for underwriting |
+| 📄 **Crop Passport Verification API** | MFIs, Agri-Banks, Crop Insurers | ![৳15/passport](https://img.shields.io/badge/%E0%A7%B315_%2F_Passport-2563EB?style=flat-square) | HMAC-SHA256 signed QR inspection record (`GET /api/verify-passport/{id}`), spray/PHI compliance, loss-risk data for underwriting |
 | 🌍 **Cross-Border White-Label SaaS** | Regional Ministries / Co-ops | ![$1.5k-$3k/mo](https://img.shields.io/badge/%241.5k--%243k_%2F_Region_%2F_Mo-7C3AED?style=flat-square) | Localized language voice, national registered pesticide table & market scraper |
 
 * **Projected Profitability Benchmark:** Sponsoring a cohort of **50,000 smallholder farmers** at ৳35/farmer/month yields **৳17.5 lakh (~$14,500 USD) MRR** against ~৳1.5–৳5.5 lakh total serving cost (across both Groq and commercial enterprise LLM SLAs), leaving **>70–90% gross margin** to fund local agronomy validation and platform expansion.
@@ -575,7 +575,7 @@ Agriculture across South Asia, Southeast Asia, and East Africa shares identical 
 ## 🌍 Scalability, Standards & NRB Collaboration
 
 ### Technical & Operational Scalability
-* **Zero GPU Bottleneck at Scale:** By compiling float16 ONNX models (`8.4 MB` leaf, `8.1 MB` organ) to run client-side via `onnxruntime-web`, 100,000 farmers scanning simultaneously create zero ML compute load on the backend.
+* **Zero GPU Bottleneck at Scale:** Float16 ONNX models (`8.4 MB` leaf, `8.1 MB` organ) run directly on the farmer's phone via `onnxruntime-web` offline and on lightweight CPU-only ONNX workers online (**`৳0` GPU server cost**), allowing online pre-screening to shift effortlessly to browser WASM at scale without provisioning GPUs.
 * **Stateless Cloud Deployment:** Frontend served globally over Vercel Edge CDN with Service Worker offline caching; FastAPI backend uses SQLAlchemy ORM so switching from SQLite (`agro_ai.db`) to managed PostgreSQL requires changing only `DATABASE_URL`.
 * **Automated Resilience:** `.github/workflows/` keep-awake pings, 5x-daily disease alert dispatches, daily TCB market price OCR sync (`refresh-prices.yml`), and automatic Open-Meteo → MET Norway weather failover keep reliability high even on low-cost infrastructure.
 
@@ -597,7 +597,7 @@ Onkur is intentionally structured so **NRB AI researchers, diaspora agronomists,
 ## 🛡️ Responsible AI & Safety
 
 * **Only registered pesticides:** chemical advice comes from the DAE list of registered pesticides, always with the dose, the pre-harvest interval and an organic alternative.
-* **Careful with chemicals:** low-confidence results are double-checked by a vision model; on the phone, an unsure result shows the closest matches and no spray; problems a spray cannot cure get care advice only.
+* **Careful with chemicals:** low-confidence results are double-checked by a vision model; whenever neither ONNX nor the vision check can confirm (both offline and online), Onkur returns closest matches and care guidance only (`careOnly`) with zero chemical spray prescriptions.
 * **Rain-aware spraying:** the spray window helps keep chemicals from being washed into canals and rivers by rain.
 * **Grounded chat:** the AI chat gets the real date, season and forecast, and is told not to make up weather, doses or mixing ratios.
 * **Calm alerts:** a phone hears about a disease risk at most once a day and never at night (9 pm to 7 am); every alert says what to do, not just that there is a risk.

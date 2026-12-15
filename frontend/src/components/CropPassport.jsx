@@ -14,7 +14,6 @@ import {
   SlidersHorizontal,
   Server
 } from 'lucide-react';
-import html2pdf from 'html2pdf.js';
 import QRCode from 'qrcode';
 import onkurLogo from '../assets/onkur-logo.png';
 import { generateCropPassport } from '../services/api';
@@ -425,6 +424,7 @@ export default function CropPassport({
         pagebreak: { mode: ['css', 'legacy'] }
       };
 
+      const { default: html2pdf } = await import('html2pdf.js');
       await html2pdf().set(opt).from(element).save();
 
       setFeedbackNotice({

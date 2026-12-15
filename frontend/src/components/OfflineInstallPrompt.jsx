@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Download, CheckCircle2, WifiOff, Loader2, X, Smartphone } from 'lucide-react';
-import { offlineReady, prepareOffline } from '../services/offlineScan';
 
 const DISMISS_KEY = 'onkur_offline_prompt_dismissed';
 
@@ -26,7 +25,9 @@ export default function OfflineInstallPrompt({ language }) {
 
     let alive = true;
     const evaluate = async () => {
-      const cached = await offlineReady().catch(() => false);
+      const cached = await import('../services/offlineScan')
+        .then(({ offlineReady }) => offlineReady())
+        .catch(() => false);
       if (!alive) return;
       setIsOfflineReady(cached);
       const hasInstall = Boolean(window.__onkurDeferredInstallPrompt);
@@ -109,6 +110,7 @@ export default function OfflineInstallPrompt({ language }) {
 
     setBusy(true);
     try {
+      const { prepareOffline } = await import('../services/offlineScan');
       const [installed, ok] = await Promise.all([
         promptPromise,
         isOfflineReady ? Promise.resolve(true) : prepareOffline({ force: true }),
@@ -124,7 +126,9 @@ export default function OfflineInstallPrompt({ language }) {
       setError('');
       localStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      const stillReady = await offlineReady().catch(() => false);
+      const stillReady = await import('../services/offlineScan')
+        .then(({ offlineReady }) => offlineReady())
+        .catch(() => false);
       if (stillReady) {
         setIsOfflineReady(true);
         setDone(true);

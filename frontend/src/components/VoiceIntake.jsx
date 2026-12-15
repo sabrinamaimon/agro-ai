@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Mic, MicOff, Send, Sparkles, CheckCircle2, MessageCircle, MapPin, AlertCircle } from 'lucide-react';
 import { processVoiceIntake } from '../services/api';
 
@@ -24,7 +24,7 @@ export default function VoiceIntake({ language, gpsLocation, onIntakeComplete })
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
-        } catch (e) {}
+        } catch { /* ignore unmount abort errors */ }
       }
     };
   }, []);

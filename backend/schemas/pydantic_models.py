@@ -107,3 +107,5 @@ class CropPassportResponse(BaseModel):
     spray_schedule: str
     audio_briefing_url: Optional[str] = None
     whatsapp_share_url: Optional[str] = None
+    signature: Optional[str] = None
+    verify_url: Optional[str] = None

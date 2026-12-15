@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import HowItWorks from './components/HowItWorks';
 import OurVision from './components/OurVision';
-import VoiceIntake from './components/VoiceIntake';
 import LeafScanner from './components/LeafScanner';
 import AdvisoryPanel from './components/AdvisoryPanel';
 import PriceChecker from './components/PriceChecker';
@@ -124,10 +123,6 @@ export default function App() {
       console.warn('History replaceState error:', e);
     }
 
-    if (initialTab !== activeTab) {
-      setActiveTabState(initialTab);
-    }
-
     const handlePopState = (event) => {
       const poppedTab = event.state?.tab || getTabFromUrl() || 'home';
       setActiveTabState(poppedTab);
@@ -161,7 +156,7 @@ export default function App() {
         return parsed;
       }
       return null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
@@ -172,7 +167,7 @@ export default function App() {
       const saved = localStorage.getItem('agro_gps_location');
       const dismissed = sessionStorage.getItem('agro_gps_dismissed');
       return !saved && !dismissed;
-    } catch (e) {
+    } catch {
       return true;
     }
   });

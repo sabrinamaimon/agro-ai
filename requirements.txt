@@ -14,3 +14,4 @@ python-dotenv>=1.0.0
 aiofiles>=23.2.1
 pywebpush>=2.0.0  # disease alerts as phone notifications (web push)
 onnxruntime>=1.18.0  # ONKUR's own leaf-disease model (backend/models/onkur_leaf.onnx)
+psycopg2-binary>=2.9.9  # PostgreSQL support when DATABASE_URL points to Postgres (Neon/Supabase/Render)

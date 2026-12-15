@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect, text
 from backend.config import STATIC_DIR
 from backend.database import engine, Base
 from backend.routes.intake_routes import router as intake_router
@@ -19,6 +20,25 @@ import os
 
 # Initialize Database tables
 Base.metadata.create_all(bind=engine)
+
+
+def _ensure_passport_columns():
+    """Safely add HMAC columns to pre-existing crop_passports tables without dropping data."""
+    try:
+        insp = inspect(engine)
+        if "crop_passports" not in insp.get_table_names():
+            return
+        cols = {c["name"] for c in insp.get_columns("crop_passports")}
+        with engine.begin() as conn:
+            if "signature" not in cols:
+                conn.execute(text("ALTER TABLE crop_passports ADD COLUMN signature VARCHAR(128)"))
+            if "signed_payload" not in cols:
+                conn.execute(text("ALTER TABLE crop_passports ADD COLUMN signed_payload TEXT"))
+    except Exception:
+        pass
+
+
+_ensure_passport_columns()
 
 app = FastAPI(
     title="Onkur (অঙ্কুর) API",

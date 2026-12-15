@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Search, X, Check, Sprout, Filter } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Search, X, Check, Sprout } from 'lucide-react';
 import { BANGLADESH_CROPS, CROP_CATEGORIES, POPULAR_BANGLADESH_CROPS } from '../data/bangladeshCrops';
 
 export default function CropSearchSelect({ language, selectedCrop, onSelectCrop }) {
@@ -28,11 +28,6 @@ export default function CropSearchSelect({ language, selectedCrop, onSelectCrop 
     const formatted = `${crop.nameEn} (${crop.nameBn})`;
     onSelectCrop(formatted, crop);
     setIsOpen(false);
-  };
-
-  const handleClearSelection = (e) => {
-    e.stopPropagation();
-    onSelectCrop(null, null);
   };
 
   return (

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import farmerVisionImg from '../assets/farmer-vision.jpg';
 
 export default function OurVision({ language = 'bn' }) {

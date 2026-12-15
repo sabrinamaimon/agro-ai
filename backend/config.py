@@ -17,7 +17,7 @@ for d in [DATA_DIR, STATIC_DIR, UPLOADS_DIR, ANNOTATED_DIR, AUDIO_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 
 # Database
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'agro_ai.db'}")
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'agro_ai.db'}"
 
 # Groq API Configuration
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")

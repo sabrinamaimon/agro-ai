@@ -76,7 +76,7 @@ self.addEventListener('fetch', (event) => {
 /* Disease alerts: the server sends a notification when the weather favours a disease in the
    farmer's area (see backend/routes/alert_routes.py). Tapping it opens the weather tab. */
 self.addEventListener('push', (event) => {
-  let data = {};
+  let data;
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(data.title || 'অঙ্কুর সতর্কবার্তা', {
     body: data.body || '',

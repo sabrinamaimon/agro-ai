@@ -92,6 +92,8 @@ class CropPassport(Base):
     pdf_path = Column(String(255), nullable=True)
     audio_path = Column(String(255), nullable=True)
     share_text = Column(Text, nullable=True)
+    signature = Column(String(128), nullable=True)
+    signed_payload = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     diagnosis = relationship("DiagnosisRecord", back_populates="passport")

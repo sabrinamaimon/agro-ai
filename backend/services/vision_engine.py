@@ -797,6 +797,86 @@ async def build_unlisted_result(choice: Dict[str, Any], target_crop: str, organ_
     }
 
 
+def _build_uncertain_care_result(
+    possible: List[Dict[str, Any]],
+    target_crop: str,
+    organ_name_bn: str,
+    part_key: str,
+    severity: str,
+    damage_pct: float,
+    temp: float,
+    humidity: float,
+    language: str,
+    model_pred: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Safe Responsible-AI result when neither ONKUR's ONNX models (above threshold) nor Groq Vision
+    could confirm a diagnosis: shows closest matches and sanitation care only, never guessing chemicals.
+    """
+    bn = language == "bn"
+    crop_display = target_crop if target_crop != "Auto-Deduce from Visual Profile" else ("অজানা ফসল" if bn else "Unknown crop")
+    top_names = ", ".join(p["name"] for p in possible[:2] if p.get("name"))
+    name = (
+        f"নিশ্চিত রোগ শনাক্ত হয়নি — সম্ভাব্য: {possible[0]['name']}"
+        if bn and possible
+        else ("রোগটি নিশ্চিতভাবে চেনা যায়নি (Unidentified)" if bn
+              else f"Uncertain diagnosis — closest: {possible[0]['name']}" if possible
+              else "Uncertain diagnosis (নিশ্চিত হওয়া যায়নি)")
+    )
+    closest_note_bn = f" সবচেয়ে কাছাকাছি সম্ভাব্য লক্ষণ: {top_names}।" if top_names else ""
+    closest_note_en = f" Closest possible matches: {top_names}." if top_names else ""
+    description = (
+        f"ছবিটি থেকে আমাদের রোগ-শনাক্তকরণ মডেল বা ভিশন এআই নিশ্চিতভাবে কোনো একক রোগ আলাদা করতে পারেনি ({damage_pct}% দাগ/ক্ষতি দৃশ্যমান)।{closest_note_bn} অনুমানের ওপর ভিত্তি করে রাসায়নিক কীটনাশক স্প্রে করা নিরাপদ নয়।"
+        if bn else
+        f"Neither our disease model nor the vision verifier could confirm a single diagnosis with high confidence ({damage_pct}% surface damage observed).{closest_note_en} Guessing a chemical spray is unsafe."
+    )
+    organic = (
+        "আক্রান্ত পাতা বা অংশ সাবধানে আলাদা করে ধ্বংস করুন যাতে রোগ না ছড়ায়। গাছের গোড়ায় পরিমিত সেচ দিন, জমিতে পানি জমতে দেবেন না এবং ভালো আলো-বাতাসের ব্যবস্থা রাখুন। চূড়ান্ত শনাক্তকরণের জন্য আক্রান্ত নমুনা স্থানীয় উপসহকারী কৃষি কর্মকর্তা (SAAO)-কে দেখান।"
+        if bn else
+        "Carefully remove heavily affected leaves or plant parts to slow spread. Irrigate at the root zone rather than overhead, prevent waterlogging, and maintain airflow. Show a fresh sample to your local agriculture officer (SAAO) before applying any treatment."
+    )
+    chemical = (
+        "রোগ নিশ্চিত না হয়ে অনুমানে কোনো রাসায়নিক ছত্রাকনাশক বা কীটনাশক স্প্রে করবেন না। স্পষ্ট দিনের আলোয় কাছ থেকে আরেকটি ছবি তুলে আবার স্ক্যান করুন অথবা কৃষি কর্মকর্তার পরামর্শ নিন।"
+        if bn else
+        "Do not spray any fungicide or pesticide on a guess. Retake a clear close-up photo in daylight and scan again, or consult your local agriculture officer."
+    )
+    spray = (
+        "রোগ নিশ্চিত না হওয়া পর্যন্ত স্প্রে স্থগিত রাখুন।"
+        if bn else
+        "Hold chemical spraying until diagnosis is confirmed."
+    )
+    root_cause = (
+        f"বর্তমান আবহাওয়া ({temp}°C, {humidity}% আর্দ্রতা) ও পাতার দাগ পর্যবেক্ষণ করা হয়েছে, তবে নিশ্চিত রোগ নির্ণয়ের জন্য আরও স্পষ্ট ছবি বা মাঠ-পরীক্ষা প্রয়োজন।"
+        if bn else
+        f"Current conditions ({temp}°C, {humidity}% humidity) and surface lesions were recorded, but a clearer photo or field inspection is needed for confirmation."
+    )
+    res = {
+        "id": "uncertain",
+        "name": name,
+        "cropType": crop_display,
+        "plantPart": organ_name_bn if bn else f"{part_key.capitalize()} ({organ_name_bn})",
+        "pathogen": "",
+        "severity": severity,
+        "damagePercentage": damage_pct,
+        "description": description,
+        "root_cause": root_cause,
+        "organicRemedy": organic,
+        "chemicalRemedy": chemical,
+        "commercialMedicines": [],
+        "phiDays": 0,
+        "sprayAdvice": spray,
+        "possibleDiseases": possible,
+        "visibleSymptoms": "",
+        "inDatabase": False,
+        "causeType": "unknown",
+        "careOnly": True,
+        "diagnosedBy": "symptom-fallback-unsure",
+    }
+    if model_pred:
+        res.update(_model_fields(model_pred))
+    return res
+
+
 def _image_data_url(image_bytes: bytes, max_side: int = 768) -> Optional[str]:
     img = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
@@ -954,7 +1034,13 @@ async def diagnose_pathology_with_ai(
     # Our own leaf model first (crops it was trained on); it decides healthy vs. which disease
     model_pred = await run_leaf_model(image_bytes, crop_hint, part_key, target_crop, organ_name_bn)
     model_top = model_pred["top"][0] if model_pred else None
-    if model_top and model_top.get("cause_type") == "healthy":
+    model_confirmed = bool(model_pred) and (
+        model_pred.get("decided_by") == "model+vision"
+        or float(model_pred.get("confidence", 0.0)) >= leaf_model.tie_break_below(
+            model_pred.get("crop"), model_pred.get("model", "leaf")
+        )
+    )
+    if model_top and model_confirmed and model_top.get("cause_type") == "healthy":
         res = build_healthy_result(target_crop=target_crop, organ_name_bn=organ_name_bn, part_key=part_key,
                                    damage_pct=damage_pct, temp=temp, humidity=humidity, language=language)
         res.update(_model_fields(model_pred))
@@ -981,7 +1067,7 @@ async def diagnose_pathology_with_ai(
         max_results=6 if target_crop == "Auto-Deduce from Visual Profile" else 50,
         visual_traits=color_profile
     )
-    if model_top:
+    if model_top and model_confirmed:
         db_entry = (next((d for d in load_pathology_db() if d.get("id") == model_top.get("db_id")), None)
                     or model_class_entry(model_top["id"], model_top))
         if not db_entry:
@@ -1022,6 +1108,21 @@ async def diagnose_pathology_with_ai(
     if choice:
         picked = next(c for c in candidates if c["id"] == choice["ranked"][0]["id"])
         candidates = [picked] + [c for c in candidates if c is not picked]
+    elif not model_confirmed:
+        # Neither an ONNX classifier above threshold nor Groq Vision confirmed a disease:
+        # return closest matches and safe care guidance instead of guessing chemicals.
+        return _build_uncertain_care_result(
+            possible=possible,
+            target_crop=target_crop,
+            organ_name_bn=organ_name_bn,
+            part_key=part_key,
+            severity=severity,
+            damage_pct=damage_pct,
+            temp=temp,
+            humidity=humidity,
+            language=language,
+            model_pred=model_pred,
+        )
     candidates = candidates[:4]
     ground_truth_block = format_ground_truth_for_prompt(candidates) if candidates else "No specific match; use recognized BARI / BRRI guidelines."
 

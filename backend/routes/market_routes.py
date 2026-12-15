@@ -1,4 +1,5 @@
 import asyncio
+import time
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from backend.database import get_db
@@ -8,6 +9,8 @@ from backend.services.anomaly_detector import analyze_price_anomaly, load_dam_ma
 from backend.services.market_prices import date_label, refresh_from_tcb
 
 router = APIRouter(prefix="/api", tags=["Task 4: Market Price Anomaly Detection"])
+_last_refresh = {"at": 0.0}
+REFRESH_COOLDOWN_SECONDS = 600
 
 @router.post("/price-anomaly", response_model=PriceAnomalyResponse)
 async def check_price_anomaly_endpoint(payload: PriceAnomalyRequest, db: Session = Depends(get_db)):
@@ -77,7 +80,16 @@ async def get_market_benchmarks(language: str = "bn"):
 
 @router.post("/market-benchmarks/refresh")
 async def refresh_market_benchmarks():
-    """Fetch and OCR the newest retail/wholesale price reports from TCB on demand."""
+    """Fetch and OCR the newest retail/wholesale price reports from TCB on demand (10-min cooldown)."""
+    now = time.time()
+    elapsed = now - _last_refresh["at"]
+    if _last_refresh["at"] > 0 and elapsed < REFRESH_COOLDOWN_SECONDS:
+        return {
+            "status": "skipped",
+            "reason": "refreshed less than 10 minutes ago",
+            "retry_after_seconds": int(REFRESH_COOLDOWN_SECONDS - elapsed),
+        }
+    _last_refresh["at"] = now
     snap = await asyncio.to_thread(refresh_from_tcb)
     return {
         "status": "ok",
