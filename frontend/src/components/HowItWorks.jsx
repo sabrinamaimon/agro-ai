@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { CloudSun, ChevronLeft, ChevronRight } from 'lucide-react';
 import howItWorksBg from '../assets/how-it-works-bg.png';
 
@@ -48,52 +48,62 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     }
   ];
 
-  const nextStep = () => {
-    setCurrentStep((prev) => (prev + 1) % totalSteps);
-  };
+  const [isSectionVisible, setIsSectionVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const isSectionVisibleRef = useRef(isSectionVisible);
+  const isHoveredRef = useRef(false);
+  const stageRef = useRef(null);
 
-  const prevStep = () => {
+  const stopAutoSlide = useCallback(() => {
+    if (autoSlideTimerRef.current) {
+      clearInterval(autoSlideTimerRef.current);
+      autoSlideTimerRef.current = null;
+    }
+  }, []);
+
+  const startAutoSlide = useCallback(() => {
+    if (autoSlideTimerRef.current) clearInterval(autoSlideTimerRef.current);
+    autoSlideTimerRef.current = setInterval(() => {
+      setCurrentStep((prev) => (prev + 1) % totalSteps);
+    }, SLIDE_DURATION);
+  }, [totalSteps]);
+
+  const syncAutoSlide = useCallback(() => {
+    if (isSectionVisibleRef.current && !isHoveredRef.current) {
+      if (!autoSlideTimerRef.current) {
+        startAutoSlide();
+      }
+    } else {
+      stopAutoSlide();
+    }
+  }, [startAutoSlide, stopAutoSlide]);
+
+  const resetAutoSlideTimer = useCallback(() => {
+    stopAutoSlide();
+    if (isSectionVisibleRef.current && !isHoveredRef.current) {
+      startAutoSlide();
+    }
+  }, [startAutoSlide, stopAutoSlide]);
+
+  const nextStep = useCallback(() => {
+    setCurrentStep((prev) => (prev + 1) % totalSteps);
+  }, [totalSteps]);
+
+  const prevStep = useCallback(() => {
     setCurrentStep((prev) => (prev - 1 + totalSteps) % totalSteps);
-  };
+  }, [totalSteps]);
 
   const goToStep = (idx) => {
     setCurrentStep(idx);
     resetAutoSlideTimer();
   };
 
-  const [isSectionVisible, setIsSectionVisible] = useState(false);
-  const isSectionVisibleRef = useRef(false);
-
-  const startAutoSlide = () => {
-    if (autoSlideTimerRef.current) clearInterval(autoSlideTimerRef.current);
-    autoSlideTimerRef.current = setInterval(() => {
-      setCurrentStep((prev) => (prev + 1) % totalSteps);
-    }, SLIDE_DURATION);
-  };
-
-  const stopAutoSlide = () => {
-    if (autoSlideTimerRef.current) {
-      clearInterval(autoSlideTimerRef.current);
-      autoSlideTimerRef.current = null;
-    }
-  };
-
-  const resetAutoSlideTimer = () => {
-    stopAutoSlide();
-    if (isSectionVisibleRef.current) startAutoSlide();
-  };
-
-  // Auto-Slide Lifecycle: only advance once the user actually scrolls to this section
-  // so it always starts cleanly on Menu 02 instead of ticking past it while on the Hero.
+  // Auto-Slide Lifecycle: only advance once the cards scroll into view
+  // so it always begins cleanly on Menu 02 instead of advancing while on the Hero.
   useEffect(() => {
     isSectionVisibleRef.current = isSectionVisible;
-    if (isSectionVisible) {
-      startAutoSlide();
-    } else {
-      stopAutoSlide();
-    }
+    syncAutoSlide();
     return () => stopAutoSlide();
-  }, [isSectionVisible]);
+  }, [isSectionVisible, syncAutoSlide, stopAutoSlide]);
 
   // Touch Swipe Handlers
   const handleTouchStart = (e) => {
@@ -124,7 +134,7 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [nextStep, prevStep, resetAutoSlideTimer]);
 
   // IntersectionObserver for soft-focus scroll reveal
   const sectionRef = useRef(null);
@@ -145,15 +155,15 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
     const elements = sectionRef.current?.querySelectorAll('.reveal-focus');
     elements?.forEach((el) => observer.observe(el));
 
-    const sectionEl = sectionRef.current;
-    const visibilityObserver = sectionEl
+    const stageEl = stageRef.current;
+    const visibilityObserver = stageEl && typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(
           ([entry]) => setIsSectionVisible(Boolean(entry?.isIntersecting)),
-          { threshold: 0.25 }
+          { threshold: 0.15 }
         )
       : null;
-    if (sectionEl && visibilityObserver) {
-      visibilityObserver.observe(sectionEl);
+    if (stageEl && visibilityObserver) {
+      visibilityObserver.observe(stageEl);
     }
 
     return () => {
@@ -205,11 +215,25 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
         {/* 3D Coverflow Stage (Reveals from Below into Focus) */}
         <div className="reveal-focus hiw-coverflow-wrapper">
           <div 
+            ref={stageRef}
             className="coverflow-stage" 
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            onMouseEnter={stopAutoSlide}
-            onMouseLeave={startAutoSlide}
+            onPointerOver={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              if (e.target instanceof Element && e.target.closest('.coverflow-card')) {
+                isHoveredRef.current = true;
+                stopAutoSlide();
+              }
+            }}
+            onPointerOut={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              const related = e.relatedTarget;
+              if (!(related instanceof Element) || !related.closest('.coverflow-card')) {
+                isHoveredRef.current = false;
+                syncAutoSlide();
+              }
+            }}
           >
             
             {/* ================= CARD 1: Voice & AI Prompt ================= */}
@@ -647,7 +671,10 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
           <button 
             type="button" 
             className="btn-hiw-nav" 
-            onClick={prevStep}
+            onClick={() => {
+              prevStep();
+              resetAutoSlideTimer();
+            }}
             aria-label="Previous Feature"
             title={language === 'bn' ? 'পূর্ববর্তী ফিচার' : 'Previous Feature'}
           >
@@ -670,7 +697,10 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
           <button 
             type="button" 
             className="btn-hiw-nav" 
-            onClick={nextStep}
+            onClick={() => {
+              nextStep();
+              resetAutoSlideTimer();
+            }}
             aria-label="Next Feature"
             title={language === 'bn' ? 'পরবর্তী ফিচার' : 'Next Feature'}
           >
