@@ -7,6 +7,9 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
   const [currentStep, setCurrentStep] = useState(0);
   const touchStartX = useRef(0);
   const autoSlideTimerRef = useRef(null);
+  const initialDelayTimerRef = useRef(null);
+  const hasStartedAutoSlideRef = useRef(false);
+  const INITIAL_SLIDE_DELAY = 5000; // 5s before the first slide after scrolling into view
   const SLIDE_DURATION = 3800; // 3.8s per card ultra-smooth transition
 
   const stepDescriptions = [
@@ -54,22 +57,41 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
   const stageRef = useRef(null);
 
   const stopAutoSlide = useCallback(() => {
+    if (initialDelayTimerRef.current) {
+      clearTimeout(initialDelayTimerRef.current);
+      initialDelayTimerRef.current = null;
+    }
     if (autoSlideTimerRef.current) {
       clearInterval(autoSlideTimerRef.current);
       autoSlideTimerRef.current = null;
     }
   }, []);
 
-  const startAutoSlide = useCallback(() => {
+  const startInterval = useCallback(() => {
     if (autoSlideTimerRef.current) clearInterval(autoSlideTimerRef.current);
     autoSlideTimerRef.current = setInterval(() => {
       setCurrentStep((prev) => (prev + 1) % totalSteps);
     }, SLIDE_DURATION);
   }, [totalSteps]);
 
+  const startAutoSlide = useCallback(() => {
+    stopAutoSlide();
+    if (!hasStartedAutoSlideRef.current) {
+      initialDelayTimerRef.current = setTimeout(() => {
+        initialDelayTimerRef.current = null;
+        if (!isSectionVisibleRef.current || isHoveredRef.current) return;
+        hasStartedAutoSlideRef.current = true;
+        setCurrentStep((prev) => (prev + 1) % totalSteps);
+        startInterval();
+      }, INITIAL_SLIDE_DELAY);
+    } else {
+      startInterval();
+    }
+  }, [stopAutoSlide, startInterval, totalSteps]);
+
   const syncAutoSlide = useCallback(() => {
     if (isSectionVisibleRef.current && !isHoveredRef.current) {
-      if (!autoSlideTimerRef.current) {
+      if (!autoSlideTimerRef.current && !initialDelayTimerRef.current) {
         startAutoSlide();
       }
     } else {
@@ -78,11 +100,12 @@ export default function HowItWorks({ language = 'bn', setActiveTab }) {
   }, [startAutoSlide, stopAutoSlide]);
 
   const resetAutoSlideTimer = useCallback(() => {
+    hasStartedAutoSlideRef.current = true;
     stopAutoSlide();
     if (isSectionVisibleRef.current && !isHoveredRef.current) {
-      startAutoSlide();
+      startInterval();
     }
-  }, [startAutoSlide, stopAutoSlide]);
+  }, [stopAutoSlide, startInterval]);
 
   const nextStep = useCallback(() => {
     setCurrentStep((prev) => (prev + 1) % totalSteps);
