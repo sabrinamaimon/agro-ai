@@ -106,7 +106,7 @@ export default function Hero({ language, setActiveTab }) {
   useEffect(() => {
     const timer = setInterval(() => {
       nextSlide();
-    }, 3700);
+    }, 4300);
     return () => clearInterval(timer);
   }, [nextSlide]);
 
