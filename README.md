@@ -11,7 +11,7 @@
 [![Live Web App](https://img.shields.io/badge/Live%20Demo-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
 [![API Docs](https://img.shields.io/badge/API%20Docs-Swagger%20%2Fdocs-009688?style=for-the-badge&logo=fastapi)](https://agro-ai-backend-5uto.onrender.com/docs)
 [![Docs Hub](https://img.shields.io/badge/Docs%20Hub-docs%2FREADME.md-334155?style=for-the-badge)](docs/README.md)
-[![Video Demo](https://img.shields.io/badge/Video%20(Earlier%20UI)-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/3Jpmkqd7Ddc)
+[![Video Demo](https://img.shields.io/badge/Video%20Demo-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/2sl0mWZPtYY)
 [![Model Card](https://img.shields.io/badge/Model%20Card-2%20Own%20Models-6366f1?style=for-the-badge)](docs/MODEL_CARD.md)
 [![Works Offline](https://img.shields.io/badge/Offline%20WASM-ONNX%20Runtime-0ea5e9?style=for-the-badge)](#7-offline-diagnosis-on-the-phone)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
@@ -26,7 +26,7 @@
 Built by **Team Gray Metrics** for the *International AI Builders Congress: Idea to Unicorn* (**Crop Guardian** track).
 
 > [!NOTE]
-> The live web app ([agro-ai-sooty.vercel.app](https://agro-ai-sooty.vercel.app)) features our latest UI/UX redesign, offline WebAssembly ONNX models, Multi-Crop Epidemiological Alerts, NASA POWER & GBIF open-science telemetry, responsible symptom triage, and daily TCB OCR; the YouTube video badge above links to an earlier Phase-1 UI walkthrough.
+> The live web app ([agro-ai-sooty.vercel.app](https://agro-ai-sooty.vercel.app)) and [YouTube Video Demo](https://youtu.be/2sl0mWZPtYY) cover our full Crop Guardian experience—including the redesigned Bengali-first UI/UX, dual custom ONNX models, offline WebAssembly diagnosis, Multi-Crop Epidemiological Alerts, NASA POWER & GBIF telemetry, anti-hallucination symptom triage, daily TCB OCR, and BARC FRG-2024 dosage engine.
 
 </div>
 

@@ -2,6 +2,7 @@
 
 [![Live Web App](https://img.shields.io/badge/Live%20Web%20App-agro--ai--sooty.vercel.app-10b981?style=for-the-badge&logo=vercel)](https://agro-ai-sooty.vercel.app)
 [![Interactive API Docs](https://img.shields.io/badge/FastAPI%20Swagger-%2Fdocs-009688?style=for-the-badge&logo=fastapi)](https://agro-ai-backend-5uto.onrender.com/docs)
+[![Video Demo](https://img.shields.io/badge/Video%20Demo-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtu.be/2sl0mWZPtYY)
 [![API Health](https://img.shields.io/badge/API%20Status-%2Fapi%2Fhealth-16a34a?style=for-the-badge)](https://agro-ai-backend-5uto.onrender.com/api/health)
 [![Main README](https://img.shields.io/badge/Repository-README.md-1f2937?style=for-the-badge&logo=github)](../README.md)
 
@@ -16,6 +17,7 @@ Official documentation index for **Onkur (অঙ্কুর)** — built by **T
 | 🌐 **Live Application** | Production PWA (Vercel Edge CDN + Offline WASM ONNX) | [`https://agro-ai-sooty.vercel.app`](https://agro-ai-sooty.vercel.app) |
 | 📖 **Live API Docs (`/docs`)** | Interactive FastAPI Swagger / OpenAPI 3 specification | [`https://agro-ai-backend-5uto.onrender.com/docs`](https://agro-ai-backend-5uto.onrender.com/docs) |
 | 💚 **Backend Health Check** | Live service status & supported pipeline check | [`https://agro-ai-backend-5uto.onrender.com/api/health`](https://agro-ai-backend-5uto.onrender.com/api/health) |
+| 🎬 **Video Demo** | Full ~3-min walkthrough & feature demo (YouTube) | [`https://youtu.be/2sl0mWZPtYY`](https://youtu.be/2sl0mWZPtYY) |
 | 🏠 **Main Overview** | Full architecture, datasets, benchmarks & business model | [`../README.md`](../README.md) |
 
 ---
