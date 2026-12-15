@@ -494,25 +494,25 @@ body:has(.workspace-page) {
 }
 
 #footer-section.app-main-footer {
-  padding: clamp(2.5rem, 4vw, 3.25rem) var(--workspace-px, clamp(1.25rem, 4vw, 2.5rem)) clamp(1.5rem, 3vw, 2rem);
+  padding: 28px var(--workspace-px, 28px) 20px;
 }
 
 #footer-section.app-main-footer .footer-inner-container {
-  gap: 2rem;
+  gap: 18px;
 }
 
 #footer-section.app-main-footer .footer-col-identity {
-  gap: 14px;
+  gap: 10px;
 }
 
 #footer-section.app-main-footer .footer-brand-logo-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
 }
 
 #footer-section.app-main-footer .footer-brand-title {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: normal;
@@ -526,35 +526,35 @@ body:has(.workspace-page) {
 }
 
 #footer-section.app-main-footer .footer-section-title {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: normal;
-  min-height: 40px;
-  padding-bottom: 10px;
+  min-height: 36px;
+  padding-bottom: 6px;
 }
 
 #footer-section.app-main-footer .footer-col-links {
-  gap: 14px;
+  gap: 10px;
 }
 
 #footer-section.app-main-footer .footer-links-list {
-  gap: 8px 20px;
+  gap: 5px 14px;
 }
 
 #footer-section.app-main-footer .footer-nav-link {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.4;
   letter-spacing: normal;
-  min-height: 38px;
-  padding: 7px 11px;
+  min-height: 31px;
+  padding: 4px 10px;
 }
 
 #footer-section.app-main-footer .footer-about-text {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 1.65;
+  line-height: 1.55;
   letter-spacing: normal;
   max-width: 480px;
 }
@@ -563,7 +563,7 @@ body:has(.workspace-page) {
 @media (min-width: 901px) {
   #footer-section.app-main-footer .footer-columns-grid {
     align-items: start;
-    gap: 36px 52px;
+    gap: 24px 40px;
   }
 }
 
@@ -573,14 +573,14 @@ body:has(.workspace-page) {
   gap: 10px;
   margin: 2px 0 0;
   max-width: 480px;
-  padding: 12px 14px;
+  padding: 9px 12px;
   border-radius: 10px;
   border-left: 2px solid rgba(197, 164, 91, 0.7);
   background: rgba(255, 255, 255, 0.045);
   color: #E2E8F0;
-  font-size: 12.5px;
+  font-size: 12.2px;
   font-weight: 400;
-  line-height: 1.58;
+  line-height: 1.52;
   letter-spacing: normal;
 }
 
@@ -591,12 +591,12 @@ body:has(.workspace-page) {
 }
 
 #footer-section.app-main-footer .footer-bottom-section {
-  gap: 18px;
+  gap: 12px;
 }
 
 #footer-section.app-main-footer .footer-helpline-card {
-  padding: 15px 18px;
-  gap: 12px 18px;
+  padding: 10px 14px;
+  gap: 10px 14px;
 }
 
 #footer-section.app-main-footer .helpline-title-inline {
@@ -629,8 +629,8 @@ body:has(.workspace-page) {
 }
 
 #footer-section.app-main-footer .footer-bottom-bar {
-  padding-top: 16px;
-  font-size: 12.5px;
+  padding-top: 11px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 1.5;
   letter-spacing: normal;
@@ -648,11 +648,11 @@ body:has(.workspace-page) {
 
 @media (max-width: 640px) {
   #footer-section.app-main-footer {
-    padding: 32px var(--workspace-px, 16px) 24px;
+    padding: 22px var(--workspace-px, 16px) 18px;
   }
 
   #footer-section.app-main-footer .footer-helpline-card {
-    padding: 14px;
+    padding: 11px 13px;
   }
 }
 
