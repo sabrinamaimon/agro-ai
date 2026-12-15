@@ -87,6 +87,10 @@ export async function offlineSupports(cropText, partKey) {
 // Shorter side -> size, centre crop, as the server's _preprocess; returns [original, mirrored] as one batch
 async function toTensor(ort, file, size, mean, std) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  if (Math.min(bmp.width, bmp.height) < 32) {
+    bmp.close?.();
+    throw new Error('image-too-small');
+  }
   const side = Math.min(bmp.width, bmp.height);
   const sx = (bmp.width - side) / 2;
   const sy = (bmp.height - side) / 2;
@@ -110,6 +114,20 @@ async function toTensor(ort, file, size, mean, std) {
   bmp.close?.();
   const { data } = ctx.getImageData(0, 0, size, size);
   const plane = size * size;
+  let sum = 0;
+  let sumSq = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    sum += luma;
+    sumSq += luma * luma;
+  }
+  const meanLuma = sum / plane;
+  const variance = Math.max(0, sumSq / plane - meanLuma * meanLuma);
+  if (Math.sqrt(variance) < 4.5) {
+    const err = new Error('uniform-non-leaf');
+    err.uniformImage = true;
+    throw err;
+  }
   const out = new Float32Array(2 * 3 * plane);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -172,7 +190,38 @@ export async function diagnoseOffline(file, cropText, partKey, language = 'bn') 
   if (!crop) return null;
   const runs = plan(meta, crop, partKey);
   if (!runs.length) return null;
-  const preds = (await Promise.all(runs.map(([which, parts]) => runModel(which, file, crop, parts, meta)))).filter(Boolean);
+  let preds;
+  try {
+    preds = (await Promise.all(runs.map(([which, parts]) => runModel(which, file, crop, parts, meta)))).filter(Boolean);
+  } catch (err) {
+    if (err?.uniformImage) {
+      const bn = language === 'bn';
+      return {
+        id: 'offline-unsure',
+        name: bn ? 'অস্পষ্ট বা একরঙা ছবি — যাচাইযোগ্য নয়' : 'Uniform / non-leaf image',
+        cropType: cropText,
+        plantPart: partLabel(partKey, bn),
+        pathogen: '',
+        severity: null,
+        isHealthy: false,
+        offlineUnsure: true,
+        offline: true,
+        inDatabase: true,
+        damagePercentage: null,
+        bounding_boxes: [],
+        possibleDiseases: [],
+        description: bn
+          ? 'ছবিটি একরঙা বা পাতার স্পষ্ট বৈশিষ্ট্যহীন মনে হচ্ছে। অনুগ্রহ করে আক্রান্ত ফসলের স্পষ্ট কাছের ছবি তুলে আবার চেষ্টা করুন।'
+          : 'The image appears blank, uniform, or lacks leaf detail. Please take a clear close-up crop photo.',
+        organicRemedy: '',
+        chemicalRemedy: bn ? 'স্পষ্ট ছবি ছাড়া কোনো রাসায়নিক স্প্রে করবেন না।' : 'Do not apply chemicals without a valid photo.',
+        commercialMedicines: [],
+        phiDays: 0,
+        sprayAdvice: '',
+      };
+    }
+    throw err;
+  }
   if (!preds.length) return null;
   const pred = preds.reduce((a, b) => (b.top[0].confidence > a.top[0].confidence ? b : a));
   const best = pred.top[0];

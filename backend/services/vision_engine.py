@@ -315,6 +315,20 @@ def analyze_crop_image(
     h, w, _ = img.shape
     if h < 32 or w < 32:
         raise ValueError(f"Image resolution is too small ({w}x{h}). Minimum supported size is 32x32 pixels.")
+
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    hist = np.bincount(gray.ravel(), minlength=256).astype(np.float64)
+    hist /= max(1.0, float(hist.sum()))
+    nz = hist[hist > 0]
+    entropy = float(-np.sum(nz * np.log2(nz)))
+    gray_std = float(gray.std())
+    lap_var = float(cv2.Laplacian(gray, cv2.CV_32F).var())
+    if entropy < 1.5 or (gray_std < 5.0 and lap_var < 3.0):
+        raise ValueError(
+            "Uploaded image appears uniform, blank, or too low-detail to be a crop specimen photo. "
+            "Please upload a clear close-up photo of an affected leaf, fruit, stem, or root."
+        )
+
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
     part_key, organ_name_bn = resolve_plant_part_label(plant_part)

@@ -321,40 +321,86 @@ def fetch_weather(
 
             wmo_info = get_wmo_info(curr_code, language)
 
-            # Analyze next 6-8 hours for rain risk
+            # Analyze next 24 hours (especially 6h spray window) for rain/drizzle risk
             hourly = data.get("hourly", {})
-            rain_probs = hourly.get("precipitation_probability", [])[:8]
-            precip_rates = hourly.get("precipitation", [])[:8]
+            rain_probs_24 = hourly.get("precipitation_probability", [])[:24]
+            precip_rates_24 = hourly.get("precipitation", [])[:24]
+            daily = data.get("daily", {})
+            daily_precip_sums = daily.get("precipitation_sum", [0.0, 0.0])
+            today_precip_sum = float(daily_precip_sums[0]) if daily_precip_sums else 0.0
 
             rain_in_hours = 0
             rain_chance_peak = 0
-            for i, (prob, p) in enumerate(zip(rain_probs, precip_rates)):
+            for i, (prob, p) in enumerate(zip(rain_probs_24[:8], precip_rates_24[:8])):
                 if prob > rain_chance_peak:
                     rain_chance_peak = prob
                 if (prob >= 40 or p >= 0.2) and rain_in_hours == 0:
                     rain_in_hours = i + 1
 
+            rain_in_24h = 0
+            rain_peak_24h = 0
+            for i, (prob, p) in enumerate(zip(rain_probs_24, precip_rates_24)):
+                if prob > rain_peak_24h:
+                    rain_peak_24h = prob
+                if (prob >= 40 or p >= 0.2) and rain_in_24h == 0:
+                    rain_in_24h = i + 1
+
+            wet_codes = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
+            currently_wet = curr_precip >= 0.1 or curr_code in wet_codes
+
             # 1. Spray Safety Advisory
-            if rain_in_hours > 0 and rain_in_hours <= 6:
+            if currently_wet:
+                cond_label = wmo_info.get("condition", "গুঁড়িগুঁড়ি বৃষ্টি" if language == "bn" else "Drizzle / Rain")
+                spray_status = "danger"
+                spray_safety = (
+                    f"সতর্কতা: বর্তমানে {cond_label} চলছে (বৃষ্টিপাত {curr_precip} মিমি)। এখন স্প্রে করা থেকে বিরত থাকুন!"
+                    if language == "bn" else
+                    f"Avoid Spraying: Currently {cond_label.lower()} ({curr_precip} mm). Wait for dry foliage!"
+                )
+                rain_forecast = (
+                    f"বর্তমানে {cond_label} ({rain_peak_24h}% সম্ভাবনা)"
+                    if language == "bn" else
+                    f"Currently {cond_label.lower()} (24h peak {rain_peak_24h}%)"
+                )
+            elif rain_in_hours > 0 and rain_in_hours <= 6:
                 spray_status = "danger"
                 spray_safety = (
                     f"সতর্কতা: আগামী {rain_in_hours} ঘণ্টার মধ্যে বৃষ্টির সম্ভাবনা রয়েছে ({rain_chance_peak}%)। স্প্রে স্থগিত রাখুন!"
                     if language == "bn" else
-                    f"Warning: Rain expected in {rain_in_hours} hours ({rain_chance_peak}%). Abort spray!"
+                    f"Avoid Spraying: Rain expected in {rain_in_hours} hours ({rain_chance_peak}%). Abort spray!"
                 )
                 rain_forecast = (
                     f"আগামী {rain_in_hours} ঘণ্টার মধ্যে বৃষ্টির সম্ভাবনা"
                     if language == "bn" else
-                    f"Rain expected in {rain_in_hours} hours"
+                    f"Rain expected in {rain_in_hours} hours ({rain_chance_peak}%)"
                 )
             elif wind_speed > 15:
                 spray_status = "warning"
                 spray_safety = (
                     f"সতর্কতা: বাতাসের গতিবেগ বেশি ({wind_speed} কিমি/ঘণ্টা), স্প্রে বাতাসে উড়ে অপচয় হতে পারে।"
                     if language == "bn" else
-                    f"Warning: High wind speed ({wind_speed} km/h) will cause spray drift."
+                    f"Avoid Spraying: High wind speed ({wind_speed} km/h) will cause spray drift."
                 )
-                rain_forecast = "আকাশ পরিষ্কার, দমকা বাতাস" if language == "bn" else "Clear skies, windy"
+                if rain_in_24h > 0:
+                    rain_forecast = (
+                        f"দমকা বাতাস; প্রায় {rain_in_24h} ঘণ্টায় বৃষ্টির সম্ভাবনা ({rain_peak_24h}%)"
+                        if language == "bn" else
+                        f"Windy; rain possible in ~{rain_in_24h} hours ({rain_peak_24h}%)"
+                    )
+                else:
+                    rain_forecast = "আকাশ পরিষ্কার, দমকা বাতাস" if language == "bn" else "Dry skies, high wind drift risk"
+            elif rain_in_24h > 0 or today_precip_sum >= 0.5:
+                spray_status = "safe"
+                spray_safety = (
+                    "আগামী ৬ ঘণ্টা স্প্রে করার জন্য অনুকূল ও শুষ্ক (পরে ২৪ ঘণ্টার মধ্যে হালকা বৃষ্টির সম্ভাবনা আছে)।"
+                    if language == "bn" else
+                    "Safe to spray for next 6 hours (calm winds; later rain possible within 24h)."
+                )
+                rain_forecast = (
+                    f"আগামী ৬ ঘণ্টা শুষ্ক; প্রায় {rain_in_24h or 12} ঘণ্টায় বৃষ্টির সম্ভাবনা ({max(rain_peak_24h, rain_chance_peak)}%)"
+                    if language == "bn" else
+                    f"Dry next 6h; rain possible in ~{rain_in_24h or 12}h ({max(rain_peak_24h, rain_chance_peak)}%)"
+                )
             else:
                 spray_status = "safe"
                 spray_safety = (
@@ -369,8 +415,6 @@ def fetch_weather(
                 )
 
             # 2. Irrigation Advisory (next 48h rain sum)
-            daily = data.get("daily", {})
-            daily_precip_sums = daily.get("precipitation_sum", [0.0, 0.0])
             next_48h_rain = sum(daily_precip_sums[:2])
 
             if next_48h_rain >= 8.0:

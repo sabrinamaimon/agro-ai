@@ -546,6 +546,14 @@ export default function LeafScanner({
             ? 'The diagnostic server is waking up. Select your specific crop in Step 2 to run instant on-device diagnosis right away, or wait a few seconds and tap Retry.'
             : 'Your internet connection is active, but the diagnostic server is waking up or updating. Please wait a few seconds and tap Retry.'
         });
+      } else if (err?.response?.status === 400 && err?.response?.data?.detail) {
+        setErrorState({
+          type: 'invalid_file',
+          titleBn: 'ছবিটি ফসলের নমুনা হিসেবে যাচাইযোগ্য নয়',
+          titleEn: 'Image Could Not Be Validated',
+          messageBn: String(err.response.data.detail),
+          messageEn: String(err.response.data.detail)
+        });
       } else {
         setErrorState({
           type: 'server',

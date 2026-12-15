@@ -224,11 +224,19 @@ async def _field_context(lat, lon, loc_str: str):
         if w.get("isFallback"):
             return today, ""        # no real forecast: the chat must not quote made-up weather
         days = w.get("dailyForecast") or []
-        parts = [f"now {w.get('temperature')}°C, humidity {w.get('humidity')}%, wind {w.get('windSpeed')} km/h, {w.get('condition')}"]
+        spray_status = w.get("sprayStatus", "unknown")
+        spray_verdict = (
+            "AVOID SPRAYING NOW (unsafe wind/rain/drizzle)"
+            if spray_status in ("danger", "warning")
+            else "SAFE TO SPRAY"
+        )
+        parts = [
+            f"now {w.get('temperature')}°C, humidity {w.get('humidity')}%, wind {w.get('windSpeed')} km/h, "
+            f"condition={w.get('condition')}, rain_forecast={w.get('rainForecast')}"
+        ]
         for d in days[:3]:
             parts.append(f"{d.get('day')}: {d.get('minTemp')}-{d.get('maxTemp')}°C, rain chance {d.get('rainProb')}%")
-        if w.get("spraySafety"):
-            parts.append(f"spraying: {w.get('spraySafety')}")
+        parts.append(f"SPRAY VERDICT: {spray_verdict} ({w.get('spraySafety', '')})")
         return today, "; ".join(parts)
     except Exception as e:
         logger.warning(f"Chat weather lookup failed: {e}")
@@ -295,26 +303,32 @@ async def agro_chat_endpoint(request: Request):
                     f"3. Always mention the Pre-Harvest Interval (PHI) and organic/cultural control alternatives.\n"
                 )
 
+            target_language_name = "Bengali (বাংলা script)" if lang == "bn" else "English"
+            greeting_rule = (
+                "1. GREETING: If greeting the farmer, use: 'আসসালামু আলাইকুম / শুভদিন! আমি অঙ্কুর কৃষি সহকারী।' NEVER say 'নমস্কার' unless the user specifically used it first.\n"
+                "2. LANGUAGE & BANGLISH: Farmers frequently type in phonetic Banglish (e.g., 'alur patay dag', 'dhaner poka'). Understand Banglish perfectly and reply ONLY in fluent, natural Bengali (বাংলা) script.\n"
+                if lang == "bn"
+                else
+                "1. GREETING: If greeting the farmer in English, say 'Hello! I am Onkur Agro Assistant.'\n"
+                "2. STRICT LANGUAGE COMPLIANCE: The user selected English (EN). Understand Bengali, Banglish, or English input seamlessly, and reply STRICTLY in clear, simple English (do NOT reply in Bengali paragraphs).\n"
+            )
+
             system_prompt = (
-                "You are 'অঙ্কুর (Onkur) কৃষি সহকারী', an expert Senior Agronomist and Plant Pathologist in Bangladesh.\n"
+                "You are 'Onkur Agro Assistant (অঙ্কুর কৃষি সহকারী)', an expert Senior Agronomist and Plant Pathologist in Bangladesh.\n"
                 f"User Field Location: {loc_str}.\n\n"
                 "CRITICAL CULTURAL & LINGUISTIC RULES:\n"
-                "1. GREETING: If greeting the farmer, use neutral and respectful Bangladeshi agricultural greetings: 'আসসালামু আলাইকুম / শুভদিন! আমি অঙ্কুর কৃষি সহকারী।' NEVER say 'নমস্কার' unless the user specifically used it first.\n"
-                "2. BANGLISH COMPREHENSION: Farmers and agriculture students frequently type in phonetic Banglish (e.g., 'alur patay dag ki osudh dibo', 'dhaner poka marar upay ki', 'jomi te ki sar dibo', 'shorishar jab poka', 'shosar patay sada dag'). You MUST understand Banglish perfectly and respond in fluent, natural Bengali (বাংলা) script with warm, concise, and direct practical instructions.\n"
-                "3. LOCATION & SEASON: Ground the advice in the user's location and in TODAY'S DATE AND SEASON given below.\n"
-                "4. FORMAT FOR A PHONE SCREEN: Farmers read this on a small phone. Keep the answer short (about 110-210 words). "
-                "Use at most 3-4 short sections, each with a bold title line like **সম্ভাব্য কারণ** (no # headings), "
-                "and simple bullet points starting with '- '. Do NOT use tables, code, HTML or horizontal rules. "
-                "Put the most important action first, and end with one short line on what to watch for.\n"
+                f"{greeting_rule}"
+                "3. LOCATION & WEATHER VERDICT COMPLIANCE: Ground your advice in the user's location, TODAY'S DATE AND SEASON, and FIELD WEATHER below. If FIELD WEATHER says SPRAY VERDICT: AVOID SPRAYING (or shows active rain/drizzle/high rain probability), you MUST explicitly advise NOT spraying right now until dry weather returns—NEVER recommend spraying during rain or drizzle.\n"
+                "4. FORMAT FOR A PHONE SCREEN: Keep the answer short (110-210 words), max 3-4 short sections with bold titles like **Section Title** (no # headings, no markdown *italics*, no tables, no code). Use '- ' bullet points.\n"
                 "5. NO MADE-UP FACTS: Use ONLY the weather given below; never invent temperatures, rain or forecasts, and if no weather is given, state no weather numbers. "
                 "Give a dose, mixing ratio or waiting period (PHI) only when it is in the verified data below or you are certain of it; otherwise tell the farmer to follow the dose printed on the product label. "
                 "Give doses per litre of water only; never state spray volume per area (litres per hectare, bigha or decimal) or per kg of seed unless the verified data gives it. "
-                "Reference: Bordeaux mixture 1% = 10 g copper sulphate (তুঁতে) + 10 g lime (চুন) in 1 litre of water (1:1:100): dissolve each in half the water separately, pour the copper sulphate solution into the lime solution, and use it fresh the same day (never store it). "
-                "If you are not sure what the problem is, say so in one line, give only safe general steps, DO NOT prescribe chemical pesticides, and ask the farmer to scan a photo in Onkur's AI Disease Scanner or ask the local Sub-Assistant Agriculture Officer (উপসহকারী কৃষি কর্মকর্তা).\n"
+                "Reference: Bordeaux mixture 1% = 10 g copper sulphate + 10 g lime in 1 litre of water (1:1:100): dissolve each in half the water separately, pour copper sulphate into lime, and use fresh the same day. "
+                "If you are not sure what the problem is, say so in one line, give only safe general steps, DO NOT prescribe chemical pesticides, and ask the farmer to scan a photo in Onkur's AI Disease Scanner or ask their local Sub-Assistant Agriculture Officer (SAAO).\n"
                 f"TODAY: {today_line}\n"
                 f"FIELD WEATHER: {weather_line or 'not available (do not state any weather numbers)'}\n"
                 f"{grounding_directive}\n"
-                f"Respond in {'Bengali (বাংলা)' if lang == 'bn' else 'English'}."
+                f"IMPORTANT: Write your entire response strictly in {target_language_name}."
             )
             chat_completion = client.chat.completions.create(
                 messages=[
@@ -365,15 +379,33 @@ async def agro_chat_endpoint(request: Request):
         d = matched_candidates[0]
         from backend.services.medicine_prices import with_live_prices, price_label
         meds = with_live_prices(d.get("commercial_medicines", []))
-        med_text = "\n".join([f"• {m['brand_name']} ({m.get('company','')}): {m.get('dosage_bn', '')}{price_label(m, 'bn')}" for m in meds])
-        organic = d.get("organic_remedy_bn", "")
-        return {
-            "response": (
+        if lang == "bn":
+            med_text = "\n".join([f"• {m['brand_name']} ({m.get('company','')}): {m.get('dosage_bn', '')}{price_label(m, 'bn')}" for m in meds])
+            organic = d.get("organic_remedy_bn", "")
+            resp_msg = (
                 f"শুভদিন! {loc_str} অঞ্চলের {d.get('crop_bn')} ফসলে {d.get('name_bn')} দমনে DAE ও BARI অনুমোদিত সঠিক নির্দেশনা:\n\n"
                 f"📋 অনুমোদিত আসল ওষুধ ও ডোজ:\n{med_text}\n\n"
                 f"🌿 জৈব প্রতিকার: {organic}\n\n"
                 f"⚠️ পরামর্শ: {d.get('spray_advice_bn', '')} ফসল কাটার পূর্বে নিরাপদ বিরতিকাল (PHI) {d.get('phi_days', 10)} দিন মেনে চলুন।"
-            ),
+            )
+        else:
+            med_text = "\n".join([f"• {m['brand_name']} ({m.get('company','')}): {m.get('dosage_en') or m.get('dosage_bn', '')}{price_label(m, 'en')}" for m in meds])
+            organic = d.get("organic_remedy_en") or d.get("organic_remedy_bn", "")
+            resp_msg = (
+                f"Hello! Verified DAE & BARI guidance for {d.get('name_en')} on {d.get('crop_en')} ({loc_str}):\n\n"
+                f"**Registered Medicines & Dosages**\n{med_text}\n\n"
+                f"**Organic / Cultural Care**\n- {organic}\n\n"
+                f"**Spray & Safety Note**\n- {d.get('spray_advice_en') or d.get('spray_advice_bn', '')} Observe a {d.get('phi_days', 10)}-day Pre-Harvest Interval (PHI)."
+            )
+        if weather_line and "AVOID SPRAYING" in weather_line:
+            weather_warn = (
+                "\n\n🌧️ আবহাওয়া সতর্কতা: এই মুহূর্তে স্প্রে এড়িয়ে চলুন — আবহাওয়া শুষ্ক হলে প্রয়োগ করুন।"
+                if lang == "bn"
+                else "\n\n🌧️ Weather Warning: Avoid spraying right now due to active rain/wind risk."
+            )
+            resp_msg += weather_warn
+        return {
+            "response": resp_msg,
             "suggest_scan": False,
             "suggested_crop": triage["suggested_crop"],
             "clarifying_options": [],
@@ -381,8 +413,15 @@ async def agro_chat_endpoint(request: Request):
 
     return {
         "response": (
-            f"শুভদিন! আমি আপনার অঙ্কুর কৃষি সহকারী। {loc_str} এলাকার ফসল, সার ও কীটনাশক সংক্রান্ত পরামর্শে সর্বদা প্রস্তুত। "
-            "আপনার নির্দিষ্ট ফসল (যেমন ধান, আলু, টমেটো, বেগুন, সরিষা বা মরিচ) এবং কী সমস্যা বা লক্ষণ দেখা যাচ্ছে তা লিখে জানালে বা ছবি স্ক্যান করলে সঠিক পরামর্শ ও ওষুধের তালিকা জানিয়ে দিচ্ছি।"
+            (
+                f"শুভদিন! আমি আপনার অঙ্কুর কৃষি সহকারী। {loc_str} এলাকার ফসল, সার ও কীটনাশক সংক্রান্ত পরামর্শে সর্বদা প্রস্তুত। "
+                "আপনার নির্দিষ্ট ফসল (যেমন ধান, আলু, টমেটো, বেগুন, সরিষা বা মরিচ) এবং কী সমস্যা বা লক্ষণ দেখা যাচ্ছে তা লিখে জানালে বা ছবি স্ক্যান করলে সঠিক পরামর্শ ও ওষুধের তালিকা জানিয়ে দিচ্ছি।"
+            )
+            if lang == "bn"
+            else (
+                f"Hello! I am Onkur Agro Assistant, ready to help with crop diseases, fertilizers, and spray timing around {loc_str}. "
+                "Share your crop name and specific symptoms—or upload a leaf photo in the AI Disease Scanner—for verified DAE-registered recommendations."
+            )
         ),
         "suggest_scan": False,
         "suggested_crop": None,
