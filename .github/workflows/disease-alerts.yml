@@ -5,17 +5,34 @@ name: Disease alerts
 
 on:
   schedule:
-    # 7 am, 10 am, 1 pm, 4 pm and 7 pm in Bangladesh (UTC+6)
-    - cron: "0 1,4,7,10,13 * * *"
+    # About 7 am, 10 am, 1 pm, 4 pm and 7 pm in Bangladesh (UTC+6). GitHub delays or drops jobs
+    # most at the start of the hour, so these run at 17 minutes past.
+    - cron: "17 1,4,7,10,13 * * *"
   workflow_dispatch:
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - name: Check fields and send alerts
         run: |
+          # A sleeping Render server takes about a minute to start and refuses requests
+          # quickly until then, so keep asking for up to 4 minutes instead of a few tries.
+          awake=
+          end=$((SECONDS + 240))
+          while [ $SECONDS -lt $end ]; do
+            if curl -fsS --max-time 60 https://agro-ai-backend-5uto.onrender.com/api/health > /dev/null; then
+              awake=1
+              echo "Backend is awake after ${SECONDS}s"
+              break
+            fi
+            sleep 10
+          done
+          if [ -z "$awake" ]; then
+            echo "Backend did not answer in 4 minutes"
+            exit 1
+          fi
           for i in 1 2 3; do
             if out=$(curl -fsS --max-time 120 -X POST https://agro-ai-backend-5uto.onrender.com/api/alerts/run); then
               echo "$out"

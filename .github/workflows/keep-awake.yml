@@ -11,17 +11,23 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 7
     steps:
       - name: Ping the backend health check
         run: |
-          for i in 1 2 3; do
-            if curl -fsS --max-time 90 https://agro-ai-backend-5uto.onrender.com/api/health > /dev/null; then
-              echo "Backend is awake"
-              exit 0
+          # A sleeping Render server takes about a minute to start and refuses requests
+          # quickly until then, so keep asking for up to 4 minutes instead of a few tries.
+          awake=
+          end=$((SECONDS + 240))
+          while [ $SECONDS -lt $end ]; do
+            if curl -fsS --max-time 60 https://agro-ai-backend-5uto.onrender.com/api/health > /dev/null; then
+              awake=1
+              echo "Backend is awake after ${SECONDS}s"
+              break
             fi
-            echo "Try $i failed, retrying"
             sleep 10
           done
-          echo "Backend did not answer"
-          exit 1
+          if [ -z "$awake" ]; then
+            echo "Backend did not answer in 4 minutes"
+            exit 1
+          fi
